@@ -1,0 +1,486 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { getDb, runInTransaction } from '../../config/db.js';
+import { requireAdminAuth, requireRole } from '../../middleware/auth.js';
+import { validate } from '../../middleware/validate.js';
+import { AppError, sendSuccess } from '../../middleware/errorHandler.js';
+import { logAdminAction } from '../../services/auditService.js';
+import { getStorageStatus } from '../../services/storageService.js';
+
+const router = Router();
+router.use('/admin', requireAdminAuth);
+
+const ALL_ROLES = ['super_admin', 'catalog_manager', 'order_manager', 'support'];
+
+// --- Dashboard Overview (Real DB records only) ---
+router.get('/admin/dashboard', requireRole(...ALL_ROLES), (_req, res) => {
+  const db = getDb();
+  const totalOrders = db.prepare('SELECT COUNT(*) AS c FROM orders').get().c;
+  const pendingOrders = db
+    .prepare("SELECT COUNT(*) AS c FROM orders WHERE status IN ('pending_payment', 'confirmed', 'crafting')")
+    .get().c;
+  const verifiedRevenuePaise = db
+    .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM payments WHERE status = 'captured'")
+    .get().total;
+  const totalCustomers = db.prepare('SELECT COUNT(*) AS c FROM customers').get().c;
+  const totalProducts = db.prepare('SELECT COUNT(*) AS c FROM products').get().c;
+  const demoProducts = db.prepare('SELECT COUNT(*) AS c FROM products WHERE is_demo = 1').get().c;
+  const pendingSettings = db
+    .prepare("SELECT COUNT(*) AS c FROM store_settings WHERE approval_status = 'Pending Client Approval'")
+    .get().c;
+
+  const recentOrders = db
+    .prepare(
+      `SELECT o.order_number AS orderNumber, o.status, o.total_paise AS totalPaise,
+              o.created_at AS createdAt, c.email, c.phone
+       FROM orders o
+       LEFT JOIN customers c ON c.id = o.customer_id
+       ORDER BY o.id DESC LIMIT 10`
+    )
+    .all();
+
+  const lowStock = db
+    .prepare(
+      `SELECT v.sku, v.metal_purity AS metalPurity, v.stock_qty AS stockQty,
+              p.name AS productName, p.is_demo AS isDemo
+       FROM product_variants v
+       JOIN products p ON p.id = v.product_id
+       WHERE v.is_active = 1 AND v.stock_qty <= 3
+       ORDER BY v.stock_qty ASC, v.id DESC LIMIT 10`
+    )
+    .all()
+    .map((r) => ({ ...r, isDemo: r.isDemo === 1 }));
+
+  return sendSuccess(res, {
+    kpis: {
+      totalOrders,
+      pendingOrders,
+      verifiedRevenuePaise,
+      totalCustomers,
+      totalProducts,
+      demoProducts,
+      pendingSettings,
+    },
+    recentOrders,
+    lowStock,
+  });
+});
+
+// --- Pricing, Metal Rates, Making Charges, GST & Store Settings (super_admin ONLY) ---
+const metalRateSchema = z.object({
+  metalType: z.enum(['yellow_gold', 'white_gold', 'rose_gold', 'platinum']),
+  purity: z.enum(['14K', '18K', '22K', '950']),
+  ratePerGramPaise: z.number().int().positive(),
+  approvalStatus: z.enum(['Pending Client Approval', 'Approved']).default('Pending Client Approval'),
+});
+
+const makingRuleSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  ruleType: z.enum(['percentage', 'per_gram', 'fixed']),
+  value: z.number().positive(),
+  minChargePaise: z.number().int().nonnegative().optional().nullable(),
+  approvalStatus: z.enum(['Pending Client Approval', 'Approved']).default('Pending Client Approval'),
+});
+
+const gstSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  hsnCode: z.string().trim().min(2).max(20),
+  rateBps: z.number().int().min(0).max(5000),
+  makingRateBps: z.number().int().min(0).max(5000).optional().nullable(),
+  approvalStatus: z.enum(['Pending Client Approval', 'Approved']).default('Pending Client Approval'),
+});
+
+router.get('/admin/pricing', requireRole('super_admin'), (_req, res) => {
+  const db = getDb();
+  return sendSuccess(res, {
+    metalRates: db.prepare('SELECT * FROM metal_rates ORDER BY metal_type, purity').all(),
+    makingChargeRules: db.prepare('SELECT * FROM making_charge_rules ORDER BY id DESC').all(),
+    gstConfigs: db.prepare('SELECT * FROM gst_configs ORDER BY id DESC').all(),
+    settings: db.prepare('SELECT * FROM store_settings ORDER BY key').all(),
+  });
+});
+
+router.put('/admin/pricing/metal-rates', requireRole('super_admin'), validate({ body: metalRateSchema }), (req, res) => {
+  const db = getDb();
+  const b = req.body;
+  db.prepare(
+    `INSERT INTO metal_rates (metal_type, purity, rate_per_gram_paise, is_configured, approval_status, effective_from, updated_by)
+     VALUES (?, ?, ?, 1, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ?)
+     ON CONFLICT(metal_type, purity) DO UPDATE SET
+       rate_per_gram_paise = excluded.rate_per_gram_paise,
+       is_configured = 1,
+       approval_status = excluded.approval_status,
+       effective_from = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
+       updated_by = excluded.updated_by,
+       updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+  ).run(b.metalType, b.purity, b.ratePerGramPaise, b.approvalStatus, req.admin.sub);
+
+  logAdminAction(db, { adminUserId: req.admin.sub, action: 'metal_rate.upsert', entityType: 'metal_rate', meta: b });
+  return sendSuccess(res, b);
+});
+
+router.post('/admin/pricing/making-charges', requireRole('super_admin'), validate({ body: makingRuleSchema }), (req, res) => {
+  const db = getDb();
+  const b = req.body;
+  const ins = db
+    .prepare(
+      `INSERT INTO making_charge_rules (name, rule_type, value, min_charge_paise, is_configured, approval_status, is_active)
+       VALUES (?, ?, ?, ?, 1, ?, 1)`
+    )
+    .run(b.name, b.ruleType, b.value, b.minChargePaise ?? null, b.approvalStatus);
+  logAdminAction(db, { adminUserId: req.admin.sub, action: 'making_rule.create', entityType: 'making_charge_rule', entityId: ins.lastInsertRowid, meta: b });
+  return sendSuccess(res, { id: ins.lastInsertRowid, ...b }, undefined, 201);
+});
+
+router.post('/admin/pricing/gst-configs', requireRole('super_admin'), validate({ body: gstSchema }), (req, res) => {
+  const db = getDb();
+  const b = req.body;
+  const ins = db
+    .prepare(
+      `INSERT INTO gst_configs (name, hsn_code, rate_bps, making_rate_bps, is_configured, approval_status, is_active)
+       VALUES (?, ?, ?, ?, 1, ?, 1)`
+    )
+    .run(b.name, b.hsnCode, b.rateBps, b.makingRateBps ?? null, b.approvalStatus);
+  logAdminAction(db, { adminUserId: req.admin.sub, action: 'gst_config.create', entityType: 'gst_config', entityId: ins.lastInsertRowid, meta: b });
+  return sendSuccess(res, { id: ins.lastInsertRowid, ...b }, undefined, 201);
+});
+
+// --- Orders & Shipments ---
+router.get('/admin/orders', requireRole('super_admin', 'order_manager', 'support'), (_req, res) => {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT o.id, o.order_number AS orderNumber, o.status, o.total_paise AS totalPaise,
+              o.currency, o.created_at AS createdAt, c.full_name AS customerName,
+              c.email AS customerEmail, c.phone AS customerPhone,
+              p.status AS paymentStatus, s.awb_tracking_id AS awbTrackingId,
+              s.courier_partner AS courierPartner
+       FROM orders o
+       LEFT JOIN customers c ON c.id = o.customer_id
+       LEFT JOIN payments p ON p.order_id = o.id
+       LEFT JOIN shipments s ON s.order_id = o.id
+       ORDER BY o.id DESC`
+    )
+    .all();
+  return sendSuccess(res, rows, { total: rows.length });
+});
+
+const statusUpdateSchema = z.object({
+  status: z.enum(['confirmed', 'crafting', 'certified', 'shipped', 'delivered', 'cancelled']),
+  note: z.string().trim().max(500).optional(),
+  certificateReference: z.string().trim().max(120).optional(),
+});
+
+router.patch('/admin/orders/:id/status', requireRole('super_admin', 'order_manager'), validate({ body: statusUpdateSchema }), (req, res, next) => {
+  const db = getDb();
+  const id = Number(req.params.id);
+  const order = db.prepare('SELECT id, order_number, status FROM orders WHERE id = ?').get(id);
+  if (!order) return next(new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.'));
+
+  // Certified stage MUST include verified certificate information
+  if (req.body.status === 'certified' && !req.body.certificateReference) {
+    return next(
+      new AppError(
+        400,
+        'CERTIFICATE_REQUIRED',
+        'Moving an order to Certified requires a verified certificate reference.'
+      )
+    );
+  }
+
+  const note =
+    req.body.status === 'certified'
+      ? `Certified (${req.body.certificateReference})${req.body.note ? ` — ${req.body.note}` : ''}`
+      : req.body.note || `Updated to ${req.body.status}`;
+
+  runInTransaction(db, () => {
+    db.prepare(
+      "UPDATE orders SET status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
+    ).run(req.body.status, id);
+    db.prepare(
+      `INSERT INTO order_status_history (order_id, status, note, updated_by_admin_id)
+       VALUES (?, ?, ?, ?)`
+    ).run(id, req.body.status, note, req.admin.sub);
+  });
+
+  logAdminAction(db, {
+    adminUserId: req.admin.sub,
+    action: 'order.status_update',
+    entityType: 'order',
+    entityId: id,
+    meta: { from: order.status, to: req.body.status, certificateReference: req.body.certificateReference || null },
+  });
+
+  return sendSuccess(res, { id, orderNumber: order.order_number, status: req.body.status });
+});
+
+const shipmentSchema = z.object({
+  courierPartner: z.string().trim().min(2).max(80),
+  awbTrackingId: z.string().trim().min(2).max(120),
+  trackingUrl: z.string().trim().max(400).optional().nullable(),
+});
+
+router.post('/admin/orders/:id/shipment', requireRole('super_admin', 'order_manager'), validate({ body: shipmentSchema }), (req, res, next) => {
+  const db = getDb();
+  const id = Number(req.params.id);
+  const order = db.prepare('SELECT id FROM orders WHERE id = ?').get(id);
+  if (!order) return next(new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.'));
+
+  const b = req.body;
+  const existing = db.prepare('SELECT id FROM shipments WHERE order_id = ?').get(id);
+  if (existing) {
+    db.prepare(
+      `UPDATE shipments SET courier_partner = ?, awb_tracking_id = ?, tracking_url = ?, status = 'shipped',
+       shipped_at = COALESCE(shipped_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+       updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+       WHERE id = ?`
+    ).run(b.courierPartner, b.awbTrackingId, b.trackingUrl || null, existing.id);
+  } else {
+    db.prepare(
+      `INSERT INTO shipments (order_id, courier_partner, awb_tracking_id, tracking_url, status, shipped_at)
+       VALUES (?, ?, ?, ?, 'shipped', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`
+    ).run(id, b.courierPartner, b.awbTrackingId, b.trackingUrl || null);
+  }
+
+  logAdminAction(db, { adminUserId: req.admin.sub, action: 'shipment.update', entityType: 'order', entityId: id, meta: b });
+  return sendSuccess(res, { orderId: id, ...b });
+});
+
+// --- Customers ---
+router.get('/admin/customers', requireRole('super_admin', 'order_manager', 'support'), (req, res) => {
+  const db = getDb();
+  const q = String(req.query.q || '').trim();
+  const params = [];
+  let where = '1 = 1';
+  if (q) {
+    where = '(c.full_name LIKE ? OR c.email LIKE ? OR c.phone LIKE ?)';
+    const like = `%${q}%`;
+    params.push(like, like, like);
+  }
+  const rows = db
+    .prepare(
+      `SELECT c.id, c.full_name AS fullName, c.email, c.phone, c.is_active AS isActive,
+              c.created_at AS createdAt, COUNT(o.id) AS orderCount
+       FROM customers c
+       LEFT JOIN orders o ON o.customer_id = c.id
+       WHERE ${where}
+       GROUP BY c.id
+       ORDER BY c.id DESC`
+    )
+    .all(...params)
+    .map((r) => ({ ...r, isActive: r.isActive === 1 }));
+  return sendSuccess(res, rows, { total: rows.length });
+});
+
+// --- Coupons (super_admin ONLY) ---
+const couponSchema = z.object({
+  code: z.string().trim().min(2).max(40).transform((s) => s.toUpperCase()),
+  description: z.string().trim().max(240).optional().nullable(),
+  discountType: z.enum(['percent', 'fixed']),
+  discountValue: z.number().positive(),
+  maxDiscountPaise: z.number().int().nonnegative().optional().nullable(),
+  minOrderPaise: z.number().int().nonnegative().default(0),
+  usageLimit: z.number().int().positive().optional().nullable(),
+  validUntil: z.string().optional().nullable(),
+  isActive: z.boolean().default(true),
+});
+
+router.get('/admin/coupons', requireRole('super_admin'), (_req, res) => {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT id, code, description, discount_type AS discountType, discount_value AS discountValue,
+              max_discount_paise AS maxDiscountPaise, min_order_paise AS minOrderPaise,
+              usage_limit AS usageLimit, used_count AS usedCount, valid_until AS validUntil,
+              is_active AS isActive
+       FROM coupons ORDER BY id DESC`
+    )
+    .all()
+    .map((r) => ({ ...r, isActive: r.isActive === 1 }));
+  return sendSuccess(res, rows);
+});
+
+router.post('/admin/coupons', requireRole('super_admin'), validate({ body: couponSchema }), (req, res, next) => {
+  try {
+    const db = getDb();
+    const b = req.body;
+    const ins = db
+      .prepare(
+        `INSERT INTO coupons (code, description, discount_type, discount_value, max_discount_paise, min_order_paise, usage_limit, valid_until, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        b.code, b.description || null, b.discountType, b.discountValue, b.maxDiscountPaise ?? null,
+        b.minOrderPaise, b.usageLimit ?? null, b.validUntil || null, b.isActive ? 1 : 0
+      );
+    logAdminAction(db, { adminUserId: req.admin.sub, action: 'coupon.create', entityType: 'coupon', entityId: ins.lastInsertRowid, meta: { code: b.code } });
+    return sendSuccess(res, { id: ins.lastInsertRowid, ...b }, undefined, 201);
+  } catch (err) {
+    if (String(err.message).includes('UNIQUE')) {
+      return next(new AppError(409, 'DUPLICATE_COUPON', 'Coupon code already exists.'));
+    }
+    next(err);
+  }
+});
+
+// --- Homepage CMS ---
+const cmsSchema = z.object({
+  sectionType: z.string().trim().min(2).max(40),
+  title: z.string().trim().max(160).optional().nullable(),
+  subtitle: z.string().trim().max(320).optional().nullable(),
+  mediaUrl: z.string().trim().max(500).optional().nullable(),
+  ctaLabel: z.string().trim().max(60).optional().nullable(),
+  ctaHref: z.string().trim().max(240).optional().nullable(),
+  displayOrder: z.number().int().min(0).default(0),
+  isActive: z.boolean().default(true),
+});
+
+router.get('/admin/cms/sections', requireRole('super_admin', 'catalog_manager'), (_req, res) => {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT id, page_key AS pageKey, section_type AS sectionType, title, subtitle,
+              media_url AS mediaUrl, cta_label AS ctaLabel, cta_href AS ctaHref,
+              display_order AS displayOrder, is_active AS isActive
+       FROM cms_sections ORDER BY display_order ASC, id ASC`
+    )
+    .all()
+    .map((r) => ({ ...r, isActive: r.isActive === 1 }));
+  return sendSuccess(res, rows);
+});
+
+router.post('/admin/cms/sections', requireRole('super_admin', 'catalog_manager'), validate({ body: cmsSchema }), (req, res) => {
+  const db = getDb();
+  const b = req.body;
+  const ins = db
+    .prepare(
+      `INSERT INTO cms_sections (page_key, section_type, title, subtitle, media_url, cta_label, cta_href, display_order, is_active)
+       VALUES ('home', ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(b.sectionType, b.title || null, b.subtitle || null, b.mediaUrl || null, b.ctaLabel || null, b.ctaHref || null, b.displayOrder, b.isActive ? 1 : 0);
+  logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms.create', entityType: 'cms_section', entityId: ins.lastInsertRowid });
+  return sendSuccess(res, { id: ins.lastInsertRowid, ...b }, undefined, 201);
+});
+
+// --- Storage Readiness Status ---
+router.get('/admin/storage/status', requireRole('super_admin', 'catalog_manager'), (_req, res) => {
+  return sendSuccess(res, getStorageStatus());
+});
+
+// --- Structured Sales & GST Report Summary (for Printable PDF view) ---
+router.get('/admin/reports/sales/summary', requireRole('super_admin', 'order_manager'), (req, res) => {
+  const db = getDb();
+  const from = req.query.from ? String(req.query.from) : null;
+  const to = req.query.to ? String(req.query.to) : null;
+
+  const conditions = ['1 = 1'];
+  const params = [];
+  if (from) {
+    conditions.push('o.created_at >= ?');
+    params.push(from);
+  }
+  if (to) {
+    conditions.push('o.created_at <= ?');
+    params.push(to);
+  }
+
+  const rows = db
+    .prepare(
+      `SELECT o.order_number AS orderNumber, o.status, o.currency,
+              o.taxable_amount_paise AS taxableAmountPaise,
+              o.cgst_paise AS cgstPaise, o.sgst_paise AS sgstPaise, o.igst_paise AS igstPaise,
+              o.total_paise AS totalPaise, o.gstin, o.created_at AS createdAt,
+              COALESCE(p.status, 'none') AS paymentStatus
+       FROM orders o
+       LEFT JOIN payments p ON p.order_id = o.id
+       WHERE ${conditions.join(' AND ')}
+       ORDER BY o.id DESC`
+    )
+    .all(...params);
+
+  const buckets = {
+    paid: { count: 0, totalPaise: 0, taxablePaise: 0, gstPaise: 0 },
+    pending: { count: 0, totalPaise: 0 },
+    failed: { count: 0, totalPaise: 0 },
+    cancelled: { count: 0, totalPaise: 0 },
+  };
+
+  for (const r of rows) {
+    if (r.status === 'cancelled') {
+      buckets.cancelled.count += 1;
+      buckets.cancelled.totalPaise += r.totalPaise;
+    } else if (r.paymentStatus === 'captured') {
+      buckets.paid.count += 1;
+      buckets.paid.totalPaise += r.totalPaise;
+      buckets.paid.taxablePaise += r.taxableAmountPaise;
+      buckets.paid.gstPaise += r.cgstPaise + r.sgstPaise + r.igstPaise;
+    } else if (r.paymentStatus === 'failed') {
+      buckets.failed.count += 1;
+      buckets.failed.totalPaise += r.totalPaise;
+    } else {
+      buckets.pending.count += 1;
+      buckets.pending.totalPaise += r.totalPaise;
+    }
+  }
+
+  return sendSuccess(res, {
+    generatedAt: new Date().toISOString(),
+    dateRange: { from, to },
+    currency: 'INR',
+    buckets,
+    orders: rows,
+  });
+});
+
+// --- Reports (CSV export backed by verified DB records) ---
+router.get('/admin/reports/sales.csv', requireRole('super_admin', 'order_manager'), (_req, res) => {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT o.order_number, o.status, o.currency,
+              o.taxable_amount_paise, o.cgst_paise, o.sgst_paise, o.igst_paise, o.total_paise,
+              COALESCE(p.status, 'none') AS payment_status,
+              o.gstin, o.created_at
+       FROM orders o
+       LEFT JOIN payments p ON p.order_id = o.id
+       ORDER BY o.id DESC`
+    )
+    .all();
+
+  const header = 'order_number,status,payment_status,currency,taxable_inr,cgst_inr,sgst_inr,igst_inr,total_inr,gstin,created_at';
+  const lines = rows.map((r) => [
+    r.order_number,
+    r.status,
+    r.payment_status,
+    r.currency,
+    (r.taxable_amount_paise / 100).toFixed(2),
+    (r.cgst_paise / 100).toFixed(2),
+    (r.sgst_paise / 100).toFixed(2),
+    (r.igst_paise / 100).toFixed(2),
+    (r.total_paise / 100).toFixed(2),
+    r.gstin || '',
+    r.created_at,
+  ].join(','));
+
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="calliro_india_sales_gst_report.csv"');
+  return res.send([header, ...lines].join('\n'));
+});
+
+// --- Audit Logs (super_admin ONLY) ---
+router.get('/admin/audit-logs', requireRole('super_admin'), (_req, res) => {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT l.id, l.action, l.entity_type AS entityType, l.entity_id AS entityId,
+              l.meta_json AS metaJson, l.created_at AS createdAt,
+              u.email AS adminEmail, u.name AS adminName
+       FROM admin_audit_logs l
+       LEFT JOIN admin_users u ON u.id = l.admin_user_id
+       ORDER BY l.id DESC LIMIT 100`
+    )
+    .all();
+  return sendSuccess(res, rows);
+});
+
+export default router;

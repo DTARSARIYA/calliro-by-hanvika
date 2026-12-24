@@ -1,0 +1,46 @@
+import { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { Header } from '@/components/layout/Header';
+import { Footer } from '@/components/layout/Footer';
+import { Container } from '@/components/ui/Container';
+import { PdpView } from '@/components/catalog/PdpView';
+import { apiFetch } from '@/lib/api';
+import { useDocumentMeta } from '@/lib/useDocumentMeta';
+import NotFound from '@/app/not-found';
+import type { ProductDetail } from '@/types';
+
+export default function ProductDetailPage() {
+  const { slug = '' } = useParams<{ slug: string }>();
+  const [product, setProduct] = useState<ProductDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [missing, setMissing] = useState(false);
+
+  useEffect(() => {
+    setLoading(true);
+    setMissing(false);
+    apiFetch<ProductDetail>(`/products/${encodeURIComponent(slug)}`)
+      .then((res) => setProduct(res.data))
+      .catch(() => setMissing(true))
+      .finally(() => setLoading(false));
+  }, [slug]);
+
+  useDocumentMeta(product?.seo.title || product?.name || 'Product Details', product?.seo.description || undefined);
+
+  if (missing) return <NotFound />;
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <Header />
+      <main className="flex-1 py-10">
+        <Container>
+          {loading || !product ? (
+            <p className="py-16 text-center text-sm text-stone">Loading product…</p>
+          ) : (
+            <PdpView product={product} />
+          )}
+        </Container>
+      </main>
+      <Footer />
+    </div>
+  );
+}

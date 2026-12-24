@@ -1,0 +1,36 @@
+{
+  "name": "calliro-india-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Calliro by Harvika (India) — Node.js Express REST API & SQLite backend",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "db:migrate": "node src/db/migrate.js",
+    "db:seed:demo": "node src/db/seed.js",
+    "db:clear:demo": "node src/db/clearDemo.js",
+    "admin:create": "node src/db/createAdmin.js",
+    "test:db": "node src/db/verify.js",
+    "test:sprint2": "node src/db/verifySprint2.js",
+    "test:sprint3": "node src/db/verifySprint3.js",
+    "test:sprint4": "node src/db/verifySprint4.js",
+    "test:sprint5": "node src/db/verifySprint5.js",
+    "test:master": "node src/db/verifyMaster.js",
+    "test:e2e": "node src/db/verifyFinalE2E.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "zod": "^3.24.2"
+  }
+}
