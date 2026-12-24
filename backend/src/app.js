@@ -23,10 +23,26 @@ import adminMediaRoutes, { UPLOADS_ROOT } from './routes/admin/adminMedia.routes
 export function createApp() {
   const app = express();
 
-  app.use(helmet());
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    })
+  );
+  const allowedOrigins = env.frontendOrigin
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  if (env.nodeEnv !== 'production') {
+    if (!allowedOrigins.includes('http://localhost:3000')) allowedOrigins.push('http://localhost:3000');
+    if (!allowedOrigins.includes('http://127.0.0.1:3000')) allowedOrigins.push('http://127.0.0.1:3000');
+  }
+
   app.use(
     cors({
-      origin: env.frontendOrigin,
+      origin: (origin, cb) => {
+        if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
+        return cb(new Error('Not allowed by CORS'));
+      },
       credentials: true,
     })
   );

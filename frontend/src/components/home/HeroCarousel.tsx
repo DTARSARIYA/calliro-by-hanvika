@@ -11,6 +11,7 @@ export interface CmsHeroInput {
   mediaUrl?: string | null;
   ctaLabel: string | null;
   ctaHref: string | null;
+  config?: { pureImage?: boolean } | null;
 }
 
 interface Slide {
@@ -22,9 +23,21 @@ interface Slide {
   secondaryLabel: string;
   secondaryHref: string;
   image: string | null;
+  pureImage?: boolean;
 }
 
 const DEFAULT_SLIDES: Slide[] = [
+  {
+    eyebrow: '',
+    title: 'Plain Gold Designs',
+    subtitle: '',
+    ctaLabel: 'Explore Jewellery',
+    ctaHref: '/jewelry',
+    secondaryLabel: '',
+    secondaryHref: '',
+    image: '/images/calliro/hero-plain-gold.jpg',
+    pureImage: true,
+  },
   {
     eyebrow: 'Calliro by Harvika • India',
     title: 'Lab-Grown Diamond Fine Jewellery',
@@ -61,6 +74,7 @@ export function HeroCarousel({ cmsHeroes = [] }: { cmsHeroes?: CmsHeroInput[] })
       secondaryLabel: 'Book Consultation',
       secondaryHref: '/appointments',
       image: h.mediaUrl || null,
+      pureImage: Boolean(h.config?.pureImage),
     }));
 
   const slides = dynamicSlides.length > 0 ? dynamicSlides : DEFAULT_SLIDES;
@@ -83,45 +97,60 @@ export function HeroCarousel({ cmsHeroes = [] }: { cmsHeroes?: CmsHeroInput[] })
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      {slide.image && (
-        <>
+      {slide.pureImage && slide.image ? (
+        <Link href={slide.ctaHref} className="block w-full">
           <img
             key={slide.image}
             src={slide.image}
             alt={slide.title}
-            className="animate-ken-burns absolute inset-0 h-full w-full object-cover object-center"
+            className="h-[340px] w-full object-cover object-center sm:h-[460px] lg:h-[520px]"
           />
-          <div className="absolute inset-0 bg-ink/55" />
+        </Link>
+      ) : (
+        <>
+          {slide.image && (
+            <>
+              <img
+                key={slide.image}
+                src={slide.image}
+                alt={slide.title}
+                className="animate-ken-burns absolute inset-0 h-full w-full object-cover object-top"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-ink/75 via-ink/35 to-transparent" />
+            </>
+          )}
+
+          <Container className="relative z-10 flex min-h-[340px] flex-col justify-center py-16 sm:min-h-[460px] sm:py-20 lg:min-h-[520px]">
+            <div key={active} className="max-w-2xl">
+              <p className="animate-fade-up mb-3 text-[10px] font-medium uppercase tracking-[0.28em] text-[#E8D6B3]">
+                {slide.eyebrow}
+              </p>
+              <h1 className="animate-fade-up-delay-1 font-display text-4xl font-normal leading-[1.08] text-ivory sm:text-5xl lg:text-6xl">
+                {slide.title}
+              </h1>
+              <p className="animate-fade-up-delay-2 mt-5 max-w-lg text-sm leading-relaxed text-ivory/85 sm:text-base">
+                {slide.subtitle}
+              </p>
+              <div className="animate-fade-up-delay-3 mt-8 flex flex-wrap gap-3">
+                <Link
+                  href={slide.ctaHref}
+                  className="inline-flex items-center gap-2 bg-ivory px-7 py-3 text-[11px] font-medium uppercase tracking-[0.16em] text-heritage transition-colors hover:bg-champagne hover:text-surface"
+                >
+                  {slide.ctaLabel} <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                {slide.secondaryLabel && (
+                  <Link
+                    href={slide.secondaryHref}
+                    className="inline-flex items-center border border-ivory/60 px-7 py-3 text-[11px] font-medium uppercase tracking-[0.16em] text-ivory transition-colors hover:bg-ivory/15"
+                  >
+                    {slide.secondaryLabel}
+                  </Link>
+                )}
+              </div>
+            </div>
+          </Container>
         </>
       )}
-
-      <Container className="relative z-10 flex min-h-[420px] flex-col justify-center py-16 sm:min-h-[500px] sm:py-20">
-        <div key={active} className="max-w-2xl">
-          <p className="animate-fade-up mb-3 text-[10px] font-medium uppercase tracking-[0.28em] text-[#E8D6B3]">
-            {slide.eyebrow}
-          </p>
-          <h1 className="animate-fade-up-delay-1 font-display text-4xl font-normal leading-[1.08] text-ivory sm:text-5xl lg:text-6xl">
-            {slide.title}
-          </h1>
-          <p className="animate-fade-up-delay-2 mt-5 max-w-lg text-sm leading-relaxed text-ivory/85 sm:text-base">
-            {slide.subtitle}
-          </p>
-          <div className="animate-fade-up-delay-3 mt-8 flex flex-wrap gap-3">
-            <Link
-              href={slide.ctaHref}
-              className="inline-flex items-center gap-2 bg-ivory px-7 py-3 text-[11px] font-medium uppercase tracking-[0.16em] text-heritage transition-colors hover:bg-champagne hover:text-surface"
-            >
-              {slide.ctaLabel} <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-            <Link
-              href={slide.secondaryHref}
-              className="inline-flex items-center border border-ivory/60 px-7 py-3 text-[11px] font-medium uppercase tracking-[0.16em] text-ivory transition-colors hover:bg-ivory/15"
-            >
-              {slide.secondaryLabel}
-            </Link>
-          </div>
-        </div>
-      </Container>
 
       {slides.length > 1 && (
         <>

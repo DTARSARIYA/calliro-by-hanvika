@@ -43,6 +43,7 @@ import AdminCustomersPage from '@/app/admin/customers/page';
 import AdminCouponsPage from '@/app/admin/coupons/page';
 import AdminCmsPage from '@/app/admin/cms/page';
 import AdminReportsPage from '@/app/admin/reports/page';
+import AdminSettingsPage from '@/app/admin/settings/page';
 import AdminAppointmentsPage from '@/app/admin/appointments/page';
 import AdminCustomRingsPage from '@/app/admin/custom-rings/page';
 import AdminAuditLogsPage from '@/app/admin/audit-logs/page';
@@ -114,6 +115,7 @@ export default function App() {
               <Route path="coupons" element={<AdminCouponsPage />} />
               <Route path="cms" element={<AdminCmsPage />} />
               <Route path="reports" element={<AdminReportsPage />} />
+              <Route path="settings" element={<AdminSettingsPage />} />
               <Route path="appointments" element={<AdminAppointmentsPage />} />
               <Route path="custom-rings" element={<AdminCustomRingsPage />} />
               <Route path="audit-logs" element={<AdminAuditLogsPage />} />

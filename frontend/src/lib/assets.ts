@@ -1,20 +1,35 @@
 /**
  * Centralized Visual Asset Registry for Calliro by Harvika (India).
  *
- * All 7 previous temporary AI-generated images have been removed per request.
- * Do NOT add copyrighted third-party images without written licence.
- * Add authorized Calliro photography under `frontend/public/images/calliro/`
- * and map paths here — or upload product/banner images directly via the Admin Panel.
+ * Product photography should be uploaded via the Admin Panel (/admin/products/[id]).
+ * Homepage editorial/category assets live under `frontend/public/images/calliro/`.
  */
 export const CALLIRO_ASSETS = {
-  heroEditorial: null as string | null,
+  heroEditorial: '/images/calliro/hero-plain-gold.jpg' as string | null,
   editorialHeritage: null as string | null,
   customStudio: null as string | null,
+  signature: {
+    solitaires: '/images/calliro/occ-engagement.jpg',
+    engagement: '/images/calliro/cat-engagement-rings.avif',
+    mangalsutras: '/images/calliro/sig-mangalsutras.jpg',
+  },
+  occasions: {
+    Engagement: '/images/calliro/occ-engagement.jpg',
+    Wedding: '/images/calliro/occ-wedding.jpg',
+    Anniversary: '/images/calliro/occ-anniversary.jpg',
+    Everyday: '/images/calliro/occ-everyday.jpg',
+  } as Record<string, string>,
+  explore: {
+    'Virtual Consultation': '/images/calliro/exp-video.jpg',
+    'Custom Ring Studio': 'http://localhost:5000/uploads/cms/cat-womens-bands.jpg',
+    'Style Discovery Quiz': 'http://localhost:5000/uploads/cms/banner-mangalsutras.jpg',
+  } as Record<string, string>,
   categories: {
     'engagement-rings': '/images/calliro/cat-engagement-rings.avif',
     mangalsutras: '/images/calliro/cat-mangalsutras.avif',
     earrings: '/images/calliro/cat-earrings.avif',
     bracelets: '/images/calliro/cat-bracelets.avif',
+    pendants: '/images/calliro/cat-pendants.jpg',
     necklaces: '/images/calliro/cat-necklaces.avif',
     'mens-bands': '/images/calliro/cat-mens-bands.avif',
     'nose-pins': '/images/calliro/cat-nose-pins.avif',

@@ -9,7 +9,7 @@ import { DiamondShapesSection } from '@/components/home/DiamondShapesSection';
 import { FaqAccordion } from '@/components/home/FaqAccordion';
 import { ProductCard } from '@/components/catalog/ProductCard';
 import { apiFetch } from '@/lib/api';
-import { getCategoryImage } from '@/lib/assets';
+import { CALLIRO_ASSETS, getCategoryImage } from '@/lib/assets';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
 import type { Category, ProductListItem } from '@/types';
 
@@ -170,14 +170,21 @@ export default function HomePage() {
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <Link
                 href="/jewelry/solitaires"
-                className="group flex min-h-[340px] flex-col justify-end rounded-lg bg-heritage p-8 text-white lg:aspect-square"
+                className="group relative flex min-h-[340px] flex-col justify-end overflow-hidden rounded-lg bg-heritage p-8 text-white lg:aspect-square"
               >
-                <p className="text-[10px] uppercase tracking-[0.22em] text-[#E8D6B3]">Signature Edit</p>
-                <h3 className="mt-2 font-display text-4xl font-medium">Solitaires</h3>
-                <p className="mt-2 max-w-xs text-xs text-white/75">
+                <img
+                  src={CALLIRO_ASSETS.signature.solitaires}
+                  alt="Solitaires"
+                  loading="lazy"
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
+                <p className="relative z-10 text-[10px] uppercase tracking-[0.22em] text-[#E8D6B3]">Signature Edit</p>
+                <h3 className="relative z-10 mt-2 font-display text-4xl font-medium">Solitaires</h3>
+                <p className="relative z-10 mt-2 max-w-xs text-xs text-white/85">
                   Timeless single-diamond silhouettes crafted for everyday brilliance.
                 </p>
-                <span className="mt-4 text-[11px] uppercase tracking-[0.14em] underline underline-offset-4">
+                <span className="relative z-10 mt-4 text-[11px] uppercase tracking-[0.14em] underline underline-offset-4">
                   Explore Solitaires
                 </span>
               </Link>
@@ -185,21 +192,35 @@ export default function HomePage() {
               <div className="grid grid-cols-1 gap-4">
                 <Link
                   href="/jewelry/engagement-rings"
-                  className="group flex min-h-[200px] flex-col justify-end rounded-lg border border-hairline bg-[#F6F1E7] p-8 transition-colors hover:border-heritage lg:aspect-[2.04/1]"
+                  className="group relative flex min-h-[200px] flex-col justify-end overflow-hidden rounded-lg border border-hairline bg-[#F6F1E7] p-8 transition-colors hover:border-heritage lg:aspect-[2.04/1]"
                 >
-                  <p className="text-[10px] uppercase tracking-[0.22em] text-champagne-dark">Bridal</p>
-                  <h3 className="mt-1 font-display text-3xl font-medium text-ink">Engagement Rings</h3>
-                  <span className="mt-3 text-[11px] uppercase tracking-[0.14em] text-heritage underline underline-offset-4">
+                  <img
+                    src={CALLIRO_ASSETS.signature.engagement}
+                    alt="Engagement Rings"
+                    loading="lazy"
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/25 to-transparent" />
+                  <p className="relative z-10 text-[10px] uppercase tracking-[0.22em] text-[#E8D6B3]">Bridal</p>
+                  <h3 className="relative z-10 mt-1 font-display text-3xl font-medium text-white">Engagement Rings</h3>
+                  <span className="relative z-10 mt-3 text-[11px] uppercase tracking-[0.14em] text-white underline underline-offset-4">
                     Explore Rings
                   </span>
                 </Link>
                 <Link
                   href="/jewelry/mangalsutras"
-                  className="group flex min-h-[200px] flex-col justify-end rounded-lg border border-hairline bg-[#FEF5F1] p-8 transition-colors hover:border-heritage lg:aspect-[2.04/1]"
+                  className="group relative flex min-h-[200px] flex-col justify-end overflow-hidden rounded-lg border border-hairline bg-[#FEF5F1] p-8 transition-colors hover:border-heritage lg:aspect-[2.04/1]"
                 >
-                  <p className="text-[10px] uppercase tracking-[0.22em] text-champagne-dark">Heritage</p>
-                  <h3 className="mt-1 font-display text-3xl font-medium text-ink">Modern Mangalsutras</h3>
-                  <span className="mt-3 text-[11px] uppercase tracking-[0.14em] text-heritage underline underline-offset-4">
+                  <img
+                    src={CALLIRO_ASSETS.signature.mangalsutras}
+                    alt="Modern Mangalsutras"
+                    loading="lazy"
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/25 to-transparent" />
+                  <p className="relative z-10 text-[10px] uppercase tracking-[0.22em] text-[#E8D6B3]">Heritage</p>
+                  <h3 className="relative z-10 mt-1 font-display text-3xl font-medium text-white">Modern Mangalsutras</h3>
+                  <span className="relative z-10 mt-3 text-[11px] uppercase tracking-[0.14em] text-white underline underline-offset-4">
                     Explore Mangalsutras
                   </span>
                 </Link>
@@ -280,18 +301,32 @@ export default function HomePage() {
               Diamond Jewellery by Occasion
             </h2>
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              {OCCASIONS.map((o) => (
-                <Link
-                  key={o.name}
-                  href={`/search?q=${encodeURIComponent(o.q)}`}
-                  className="group flex aspect-[5/7] flex-col justify-end rounded-lg border border-hairline bg-[#F6F1E7] p-6 transition-colors hover:border-heritage"
-                >
-                  <h3 className="font-display text-3xl font-medium text-ink group-hover:text-heritage">
-                    {o.name}
-                  </h3>
-                  <p className="mt-1 text-xs text-stone">{o.note}</p>
-                </Link>
-              ))}
+              {OCCASIONS.map((o) => {
+                const occImg = CALLIRO_ASSETS.occasions[o.name];
+                return (
+                  <Link
+                    key={o.name}
+                    href={`/search?q=${encodeURIComponent(o.q)}`}
+                    className="group relative flex aspect-[5/7] flex-col justify-end overflow-hidden rounded-lg border border-hairline bg-[#F6F1E7] p-6 transition-colors hover:border-heritage"
+                  >
+                    {occImg && (
+                      <>
+                        <img
+                          src={occImg}
+                          alt={o.name}
+                          loading="lazy"
+                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
+                      </>
+                    )}
+                    <h3 className={`relative z-10 font-display text-3xl font-medium ${occImg ? 'text-white' : 'text-ink group-hover:text-heritage'}`}>
+                      {o.name}
+                    </h3>
+                    <p className={`relative z-10 mt-1 text-xs ${occImg ? 'text-white/85' : 'text-stone'}`}>{o.note}</p>
+                  </Link>
+                );
+              })}
             </div>
           </Container>
         </section>
@@ -322,20 +357,35 @@ export default function HomePage() {
                   cta: 'Take Style Quiz',
                   href: '/style-quiz',
                 },
-              ].map((card) => (
-                <div key={card.title} className="flex flex-col justify-between rounded-lg border border-hairline bg-white p-7">
-                  <div>
-                    <h3 className="font-display text-2xl font-medium text-ink">{card.title}</h3>
-                    <p className="mt-2 text-xs leading-relaxed text-stone">{card.desc}</p>
+              ].map((card) => {
+                const expImg = CALLIRO_ASSETS.explore[card.title];
+                return (
+                  <div key={card.title} className="flex flex-col justify-between overflow-hidden rounded-lg border border-hairline bg-white">
+                    {expImg && (
+                      <div className="aspect-[4/3] w-full overflow-hidden">
+                        <img
+                          src={expImg}
+                          alt={card.title}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                        />
+                      </div>
+                    )}
+                    <div className="flex flex-1 flex-col justify-between p-7">
+                      <div>
+                        <h3 className="font-display text-2xl font-medium text-ink">{card.title}</h3>
+                        <p className="mt-2 text-xs leading-relaxed text-stone">{card.desc}</p>
+                      </div>
+                      <Link
+                        href={card.href}
+                        className="mt-6 inline-flex w-fit rounded border border-heritage px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-heritage transition-colors hover:bg-heritage hover:text-white"
+                      >
+                        {card.cta}
+                      </Link>
+                    </div>
                   </div>
-                  <Link
-                    href={card.href}
-                    className="mt-6 inline-flex w-fit rounded border border-heritage px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-heritage transition-colors hover:bg-heritage hover:text-white"
-                  >
-                    {card.cta}
-                  </Link>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </Container>
         </section>

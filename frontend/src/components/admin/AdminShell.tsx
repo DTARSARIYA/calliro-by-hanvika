@@ -11,6 +11,7 @@ import {
   LogOut,
   Menu,
   Package,
+  Settings,
   ShieldAlert,
   ShoppingCart,
   Sparkles,
@@ -35,6 +36,7 @@ const NAV_ITEMS = [
   { label: 'Coupons', href: '/admin/coupons', icon: Tag, roles: ['super_admin'] },
   { label: 'Homepage CMS', href: '/admin/cms', icon: LayoutTemplate, roles: ['super_admin', 'catalog_manager'] },
   { label: 'Reports & GST', href: '/admin/reports', icon: FileBarChart2, roles: ['super_admin', 'order_manager'] },
+  { label: 'Store Settings', href: '/admin/settings', icon: Settings, roles: ['super_admin'] },
   { label: 'Audit Logs', href: '/admin/audit-logs', icon: ShieldAlert, roles: ['super_admin'] },
 ];
 

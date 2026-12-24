@@ -483,4 +483,159 @@ router.get('/admin/audit-logs', requireRole('super_admin'), (_req, res) => {
   return sendSuccess(res, rows);
 });
 
+// --- Store Settings & Client Self-Service Setup (super_admin ONLY) ---
+const DEFAULT_CLIENT_SETTINGS = [
+  { key: 'seller_legal_name', description: 'Registered Indian legal entity name for invoices' },
+  { key: 'seller_gstin', description: 'Company GSTIN for tax invoices' },
+  { key: 'seller_state_code', description: 'Seller GST state code (e.g. 24 for Gujarat, 27 for Maharashtra)' },
+  { key: 'final_domain_name', description: 'Production domain name (e.g. https://callirobyharvika.com)' },
+  { key: 'experience_center_addresses', description: 'Experience Center / store addresses' },
+  { key: 'contact_email', description: 'Customer support email shown on storefront & invoices' },
+  { key: 'contact_phone', description: 'Customer support phone number (India)' },
+  { key: 'whatsapp_number', description: 'WhatsApp Business number for concierge inquiries' },
+  { key: 'brand_instagram', description: 'Official Instagram URL' },
+  { key: 'courier_partner', description: 'Selected courier partner: Shiprocket / Delhivery / BlueDart' },
+  { key: 'free_shipping_threshold_paise', description: 'Free shipping threshold in INR paise' },
+  { key: 'return_window_days', description: 'Exact return window in days' },
+  { key: 'buyback_percentage', description: 'Buyback percentage policy' },
+  { key: 'lifetime_exchange_formula', description: 'Lifetime exchange calculation formula' },
+  { key: 'gst_policy_and_hsn', description: 'Approved GST slabs and HSN codes summary' },
+  { key: 'making_charge_policy', description: 'Approved making-charge rules summary' },
+  { key: 'checkout_live_enabled', description: 'Live checkout gate (server env CHECKOUT_LIVE_ENABLED must be true)' },
+];
+
+const settingUpsertSchema = z.object({
+  key: z.string().trim().min(2).max(80).regex(/^[a-z0-9_]+$/),
+  value: z.string().max(4000).nullable(),
+  approvalStatus: z.enum(['Pending Client Approval', 'Approved']).default('Pending Client Approval'),
+  description: z.string().trim().max(300).optional(),
+});
+
+router.get('/admin/settings', requireRole('super_admin'), (_req, res) => {
+  const db = getDb();
+  const rows = db.prepare('SELECT key, value_json, approval_status, description, updated_at FROM store_settings ORDER BY key').all();
+  const rowMap = new Map(rows.map((r) => [r.key, r]));
+
+  const settings = DEFAULT_CLIENT_SETTINGS.map((def) => {
+    const existing = rowMap.get(def.key);
+    let value = '';
+    if (existing?.value_json !== null && existing?.value_json !== undefined) {
+      try {
+        const parsed = JSON.parse(existing.value_json);
+        value = typeof parsed === 'string' ? parsed : JSON.stringify(parsed);
+      } catch {
+        value = String(existing.value_json);
+      }
+    }
+    return {
+      key: def.key,
+      value,
+      approvalStatus: existing?.approval_status || 'Pending Client Approval',
+      description: existing?.description || def.description,
+      updatedAt: existing?.updated_at || null,
+    };
+  });
+
+  // Also include any custom keys already in DB outside the default list
+  for (const r of rows) {
+    if (!DEFAULT_CLIENT_SETTINGS.some((d) => d.key === r.key)) {
+      let value = '';
+      if (r.value_json !== null && r.value_json !== undefined) {
+        try {
+          const parsed = JSON.parse(r.value_json);
+          value = typeof parsed === 'string' ? parsed : JSON.stringify(parsed);
+        } catch {
+          value = String(r.value_json);
+        }
+      }
+      settings.push({
+        key: r.key,
+        value,
+        approvalStatus: r.approval_status,
+        description: r.description || '',
+        updatedAt: r.updated_at || null,
+      });
+    }
+  }
+
+  const checklist = {
+    publishedProducts: db.prepare("SELECT COUNT(*) AS c FROM products WHERE status = 'active' AND is_demo = 0").get().c,
+    totalCategories: db.prepare('SELECT COUNT(*) AS c FROM categories').get().c,
+    collectionsCount: db.prepare('SELECT COUNT(*) AS c FROM collections').get().c,
+    metalRatesApproved: db.prepare("SELECT COUNT(*) AS c FROM metal_rates WHERE approval_status = 'Approved'").get().c,
+    metalRatesTotal: db.prepare('SELECT COUNT(*) AS c FROM metal_rates').get().c,
+    gstApproved: db.prepare("SELECT COUNT(*) AS c FROM gst_configs WHERE approval_status = 'Approved'").get().c,
+    gstTotal: db.prepare('SELECT COUNT(*) AS c FROM gst_configs').get().c,
+    makingApproved: db.prepare("SELECT COUNT(*) AS c FROM making_charge_rules WHERE approval_status = 'Approved'").get().c,
+    makingTotal: db.prepare('SELECT COUNT(*) AS c FROM making_charge_rules').get().c,
+    pendingSettings: settings.filter((s) => s.approvalStatus !== 'Approved' || !s.value.trim()).length,
+    totalSettings: settings.length,
+  };
+
+  // Read-only integration status from environment (NEVER return secret values)
+  const integrations = {
+    checkoutLiveEnabled: process.env.CHECKOUT_LIVE_ENABLED === 'true',
+    razorpay: {
+      mode: process.env.RAZORPAY_MODE || 'sandbox',
+      configured: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
+    },
+    shipping: {
+      provider: process.env.SHIPPING_PROVIDER || 'unconfigured',
+      configured: Boolean(
+        process.env.SHIPPING_PROVIDER &&
+          process.env.SHIPPING_PROVIDER !== 'unconfigured' &&
+          process.env.SHIPPING_API_KEY
+      ),
+    },
+    otp: {
+      provider: process.env.OTP_PROVIDER || 'local_dev_console',
+      configured: Boolean(process.env.SMS_API_KEY || (process.env.EMAIL_SMTP_HOST && process.env.EMAIL_SMTP_USER)),
+    },
+    storage: getStorageStatus(),
+    whatsapp: {
+      configured: Boolean(process.env.WHATSAPP_API_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID),
+    },
+  };
+
+  return sendSuccess(res, { settings, checklist, integrations });
+});
+
+router.put('/admin/settings', requireRole('super_admin'), validate({ body: settingUpsertSchema }), (req, res, next) => {
+  const db = getDb();
+  const { key, value, approvalStatus, description } = req.body;
+
+  // Server safety guard: cannot enable live checkout from Admin UI unless env allows it
+  if (key === 'checkout_live_enabled' && value?.trim().toLowerCase() === 'true' && process.env.CHECKOUT_LIVE_ENABLED !== 'true') {
+    return next(
+      new AppError(
+        403,
+        'CHECKOUT_GATE_LOCKED',
+        'Live checkout cannot be enabled from Admin UI while server env CHECKOUT_LIVE_ENABLED is false.'
+      )
+    );
+  }
+
+  const normalized = value === null || value.trim() === '' ? null : JSON.stringify(value.trim());
+  const defaultDesc = DEFAULT_CLIENT_SETTINGS.find((d) => d.key === key)?.description || '';
+
+  db.prepare(
+    `INSERT INTO store_settings (key, value_json, approval_status, description, updated_at)
+     VALUES (?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+     ON CONFLICT(key) DO UPDATE SET
+       value_json = excluded.value_json,
+       approval_status = excluded.approval_status,
+       description = COALESCE(NULLIF(excluded.description, ''), store_settings.description),
+       updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+  ).run(key, normalized, approvalStatus, description ?? defaultDesc);
+
+  logAdminAction(db, {
+    adminUserId: req.admin.sub,
+    action: 'store_setting.upsert',
+    entityType: 'store_setting',
+    meta: { key, approvalStatus, hasValue: Boolean(normalized) },
+  });
+
+  return sendSuccess(res, { key, value: value?.trim() || '', approvalStatus });
+});
+
 export default router;
