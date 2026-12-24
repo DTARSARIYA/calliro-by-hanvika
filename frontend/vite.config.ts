@@ -11,9 +11,10 @@ export default defineConfig({
     },
   },
   server: {
-    port: 3000,
-    strictPort: false,
-  },
+  host: "127.0.0.1",
+  port: 3000,
+  strictPort: true
+},
   build: {
     outDir: 'dist',
     sourcemap: false,
