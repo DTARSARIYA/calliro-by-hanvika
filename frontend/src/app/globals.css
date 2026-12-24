@@ -2,12 +2,12 @@
 
 @theme inline {
   /* Calliro Contemporary Indian Luxury Palette */
-  --color-ivory: #F8F6F2;          /* Porcelain */
+  --color-ivory: #F6F1E7;          /* Primary Brand Cream */
   --color-surface: #FFFFFF;        /* Pure Gallery Surface */
   --color-ink: #292321;            /* Espresso */
   --color-stone: #6E6561;          /* Warm Muted Slate */
   --color-hairline: #E9E4DC;       /* Soft Stone */
-  --color-heritage: #38232F;       /* Deep Plum */
+  --color-heritage: #5A413F;       /* Secondary Brand Color */
   --color-rose: #A77A7B;           /* Antique Rose */
   --color-champagne: #B69A70;      /* Muted Champagne */
   --color-champagne-dark: #8F744E; /* Accessible Champagne Ink */
