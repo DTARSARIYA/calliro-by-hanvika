@@ -8,15 +8,19 @@ import type { CatalogFacets, ProductListItem } from '@/types';
 interface CatalogBrowserProps {
   initialCategory?: string;
   initialQuery?: string;
+  initialPurity?: string;
+  introImage?: string;
   heading: string;
   subheading?: string;
 }
 
-const DEFAULT_PURITIES = ['14K', '18K', '22K'];
+const DEFAULT_PURITIES = ['9KT', '14K', '18K', '22K'];
 
 export function CatalogBrowser({
   initialCategory = '',
   initialQuery = '',
+  initialPurity = '',
+  introImage,
   heading,
   subheading,
 }: CatalogBrowserProps) {
@@ -34,7 +38,9 @@ export function CatalogBrowser({
 
   // Filter state
   const [query, setQuery] = useState(initialQuery);
-  const [selectedPurities, setSelectedPurities] = useState<string[]>([]);
+  const [selectedPurities, setSelectedPurities] = useState<string[]>(
+    initialPurity ? [initialPurity.toUpperCase()] : []
+  );
   const [selectedShapes, setSelectedShapes] = useState<string[]>([]);
   const [occasion, setOccasion] = useState('');
   const [minPrice, setMinPrice] = useState('');
@@ -125,6 +131,8 @@ export function CatalogBrowser({
     (maxCarat ? 1 : 0) +
     (readyToShip ? 1 : 0);
 
+  const purityChoices = [...new Set([...facets.purities, '9KT'])];
+
   const filterPanel = (
     <div className="space-y-6">
       <div className="flex items-center justify-between border-b border-hairline pb-3">
@@ -173,13 +181,14 @@ export function CatalogBrowser({
           Metal Purity
         </p>
         <div className="flex flex-wrap gap-2">
-          {DEFAULT_PURITIES.map((p) => {
+          {purityChoices.map((p) => {
             const active = selectedPurities.includes(p);
             return (
               <button
                 key={p}
                 type="button"
                 onClick={() => toggleValue(selectedPurities, p, setSelectedPurities)}
+                aria-pressed={active}
                 className={`rounded-sm border px-3 py-1.5 text-xs font-medium transition-colors ${
                   active
                     ? 'border-heritage bg-heritage text-ivory'
@@ -207,6 +216,7 @@ export function CatalogBrowser({
                   key={s}
                   type="button"
                   onClick={() => toggleValue(selectedShapes, s, setSelectedShapes)}
+                  aria-pressed={active}
                   className={`rounded-sm border px-2.5 py-1.5 text-xs transition-colors ${
                     active
                       ? 'border-heritage bg-heritage text-ivory'
@@ -302,70 +312,78 @@ export function CatalogBrowser({
   return (
     <div>
       {/* Header bar */}
-      <div className="mb-8 flex flex-col justify-between gap-4 border-b border-hairline pb-6 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="font-display text-4xl font-medium text-ink">{heading}</h1>
-          {subheading && <p className="mt-2 max-w-2xl text-sm text-stone">{subheading}</p>}
+      <section className={`mb-7 grid overflow-hidden bg-[#f4f0eb] sm:mb-9 ${introImage ? 'md:grid-cols-[1.15fr_0.85fr]' : ''}`}>
+        <div className="flex flex-col justify-center px-5 py-7 sm:px-8 sm:py-9">
+          <h1 className="font-display text-3xl font-medium leading-tight text-ink sm:text-4xl">{heading}</h1>
+          {subheading && <p className="mt-2 max-w-2xl text-xs leading-relaxed text-stone sm:text-sm">{subheading}</p>}
+          <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-ink/10 pt-4 text-[9px] uppercase tracking-[0.07em] text-ink sm:text-[10px]">
+            <span className="inline-flex items-center gap-1.5">Insured shipping</span>
+            <span className="inline-flex items-center gap-1.5">Certified diamonds</span>
+            <span className="inline-flex items-center gap-1.5">Easy assistance</span>
+          </div>
         </div>
+        {introImage && (
+          <div className="hidden min-h-[205px] overflow-hidden md:block">
+            <img src={introImage} alt="" className="h-full w-full object-cover" />
+          </div>
+        )}
+      </section>
 
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
+        <div className="flex items-center gap-3">
           <span className="tabular-nums text-xs text-stone">
             {total} {total === 1 ? 'item' : 'items'}
           </span>
-
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-            aria-label="Sort products"
-            className="rounded-sm border border-hairline bg-surface px-3 py-2 text-xs text-ink focus:border-champagne focus:outline-none"
-          >
-            <option value="featured">Sort: Featured</option>
-            <option value="newest">Sort: Newest</option>
-            <option value="carat_desc">Sort: Carat High to Low</option>
-            <option value="price_asc">Sort: Price Low to High</option>
-            <option value="price_desc">Sort: Price High to Low</option>
-          </select>
-
           <button
             type="button"
             onClick={() => setMobileFiltersOpen(true)}
-            className="inline-flex items-center gap-2 rounded-sm border border-ink px-3 py-2 text-xs font-medium uppercase tracking-[0.1em] text-ink lg:hidden"
+            className="inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.1em] text-ink lg:hidden"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
             Filters {activeFilterCount > 0 ? `(${activeFilterCount})` : ''}
           </button>
         </div>
+        <select
+          value={sort}
+          onChange={(e) => setSort(e.target.value)}
+          aria-label="Sort products"
+          className="border-0 bg-transparent py-1 text-[10px] font-medium uppercase tracking-[0.08em] text-ink focus:outline-none"
+        >
+          <option value="featured">Sort: Featured</option>
+          <option value="newest">Sort: Newest</option>
+          <option value="carat_desc">Sort: Carat High to Low</option>
+          <option value="price_asc">Sort: Price Low to High</option>
+          <option value="price_desc">Sort: Price High to Low</option>
+        </select>
       </div>
 
       {/* Main Layout */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-4">
-        <aside className="hidden rounded-sm border border-hairline bg-surface p-5 lg:block lg:self-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-4 lg:gap-8">
+        <aside className="hidden border-t border-hairline bg-white py-4 lg:block lg:self-start">
           {filterPanel}
         </aside>
 
         <div className="lg:col-span-3">
           {loading ? (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 2xl:grid-cols-4">
               {[1, 2, 3].map((n) => (
-                <div key={n} className="aspect-[4/5] animate-pulse rounded-sm border border-hairline bg-surface" />
+                <div key={n} className="aspect-square animate-pulse bg-[#f2f0ed]" />
               ))}
             </div>
           ) : error ? (
-            <div className="rounded-sm border border-crimson/40 bg-[#FAEEEE] p-6 text-sm text-crimson">
+            <div className="border border-crimson/40 bg-[#FAEEEE] p-6 text-sm text-crimson">
               {error}
             </div>
           ) : products.length === 0 ? (
-            <div className="rounded-sm border border-dashed border-hairline bg-surface p-12 text-center">
-              <p className="font-display text-2xl text-ink">No matching designs found</p>
-              <p className="mt-2 text-xs text-stone">
-                Try adjusting or clearing your filters to view available records.
-              </p>
+            <div className="border-t border-hairline px-4 py-16 text-center">
+              <p className="font-display text-2xl text-ink">No designs to show just yet</p>
+              <p className="mt-2 text-xs text-stone">New pieces will appear here when they are available in the Calliro collection.</p>
               <Button variant="outline" onClick={clearFilters} className="mt-5">
-                Clear All Filters
+                Clear filters
               </Button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 2xl:grid-cols-4">
               {products.map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}

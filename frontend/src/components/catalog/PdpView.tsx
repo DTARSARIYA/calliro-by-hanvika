@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/Button';
 import { ProductCard } from '@/components/catalog/ProductCard';
 import { RecentlyViewed, recordRecentlyViewed } from '@/components/catalog/RecentlyViewed';
 import { apiFetch } from '@/lib/api';
-import { getCategoryImage } from '@/lib/assets';
 import { formatBpsAsPercent, formatInrFromPaise, formatMetalType } from '@/lib/format';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
@@ -37,6 +36,7 @@ export function PdpView({ product }: { product: ProductDetail }) {
 
   const ringSizes = [...new Set(product.variants.map((v) => v.ringSize).filter(Boolean))] as string[];
   const activeImage = product.images[activeImageIdx] || null;
+  const galleryImages = product.images.slice(activeImageIdx, activeImageIdx + 2);
 
   useEffect(() => {
     if (product.isDemo) return;
@@ -90,31 +90,53 @@ export function PdpView({ product }: { product: ProductDetail }) {
       </nav>
 
       {/* Main Split */}
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(340px,0.75fr)] lg:gap-12">
         {/* Gallery */}
-        <div className="space-y-4 lg:col-span-7">
-          <div className="group relative aspect-[4/5] w-full overflow-hidden border border-hairline bg-surface">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={activeImage?.url || getCategoryImage(product.category.slug)}
-              alt={activeImage?.altText || `${product.name} — illustrative preview`}
-              className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
-            />
-
-            <button
-              type="button"
-              onClick={() => setLightboxOpen(true)}
-              aria-label="Zoom product image"
-              className="absolute bottom-4 right-4 flex items-center gap-1.5 bg-surface/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink shadow-sm hover:bg-surface"
-            >
-              <Maximize2 className="h-3.5 w-3.5" /> Zoom
-            </button>
-
-            <div className="absolute left-4 top-4 flex flex-wrap gap-2">
-              {product.isDemo && <Badge tone="amber">DEMO DATA • Not For Sale</Badge>}
-              {product.isReadyToShip && <Badge tone="sage">Ready to Ship</Badge>}
+        <div className="space-y-3">
+          {galleryImages.length > 0 ? (
+            <div className={`grid gap-3 ${galleryImages.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            {galleryImages.map((image, offset) => {
+              const imageIndex = activeImageIdx + offset;
+              return (
+                <div key={image.id ?? imageIndex} className="group relative aspect-square overflow-hidden bg-[#f7f6f4]">
+                  <button
+                    type="button"
+                    onClick={() => setActiveImageIdx(imageIndex)}
+                    onDoubleClick={() => setLightboxOpen(true)}
+                    aria-label={`View ${product.name}, image ${imageIndex + 1}`}
+                    className="h-full w-full"
+                  >
+                    <img
+                      src={image.url}
+                      alt={image.altText || `${product.name} view ${imageIndex + 1}`}
+                      className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.02]"
+                    />
+                  </button>
+                  {offset === 0 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setLightboxOpen(true)}
+                        aria-label="Zoom product image"
+                        className="absolute bottom-3 right-3 flex items-center gap-1.5 bg-white/95 px-3 py-2 text-[9px] font-medium uppercase tracking-[0.1em] text-ink"
+                      >
+                        <Maximize2 className="h-3.5 w-3.5" /> Zoom
+                      </button>
+                      <div className="absolute left-3 top-3 flex flex-wrap gap-2">
+                        {product.isDemo && <Badge tone="amber">Demo record</Badge>}
+                        {product.isReadyToShip && <Badge tone="sage">Ready to ship</Badge>}
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })}
             </div>
-          </div>
+          ) : (
+            <div className="flex aspect-square items-center justify-center bg-[#f7f6f4] px-5 text-center text-sm text-stone">
+              Product photography is not available yet.
+            </div>
+          )}
 
           {lightboxOpen && (
             <div
@@ -131,7 +153,7 @@ export function PdpView({ product }: { product: ProductDetail }) {
               </button>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={activeImage?.url || getCategoryImage(product.category.slug)}
+                src={activeImage?.url || ''}
                 alt={activeImage?.altText || product.name}
                 className="max-h-[90vh] max-w-[90vw] object-contain"
                 onClick={(e) => e.stopPropagation()}
@@ -140,21 +162,21 @@ export function PdpView({ product }: { product: ProductDetail }) {
           )}
 
           {product.images.length > 1 && (
-            <div className="grid grid-cols-5 gap-3">
+            <div className="no-scrollbar flex gap-2 overflow-x-auto">
               {product.images.map((img, idx) => (
                 <button
                   key={img.id ?? idx}
                   type="button"
                   onClick={() => setActiveImageIdx(idx)}
-                  className={`aspect-square overflow-hidden rounded-sm border ${
-                    idx === activeImageIdx ? 'border-heritage' : 'border-hairline'
+                  aria-label={`Show product image ${idx + 1}`}
+                  className={`h-[68px] w-[68px] shrink-0 overflow-hidden border ${
+                    idx === activeImageIdx ? 'border-ink' : 'border-hairline'
                   }`}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={img.url}
                     alt={img.altText || `${product.name} view ${idx + 1}`}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-contain"
                   />
                 </button>
               ))}
@@ -163,13 +185,13 @@ export function PdpView({ product }: { product: ProductDetail }) {
         </div>
 
         {/* Purchase Panel */}
-        <div className="space-y-6 lg:col-span-5">
+        <div className="space-y-5 lg:sticky lg:top-36 lg:self-start">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-champagne-dark">
               {product.category.name}
               {product.occasion ? ` • ${product.occasion}` : ''}
             </p>
-            <h1 className="mt-2 font-display text-3xl font-medium leading-tight text-ink sm:text-4xl">
+            <h1 className="mt-2 font-display text-3xl font-medium leading-tight text-ink sm:text-[34px]">
               {product.name}
             </h1>
             {selectedVariant && (
@@ -322,7 +344,7 @@ export function PdpView({ product }: { product: ProductDetail }) {
           )}
 
           {/* Pincode Delivery Check */}
-          <div className="rounded-sm border border-hairline bg-surface p-4">
+          <div className="border-y border-hairline py-4">
             <p className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">
               <Truck className="h-4 w-4 text-champagne-dark" />
               Check Delivery Pincode (India)
@@ -348,7 +370,7 @@ export function PdpView({ product }: { product: ProductDetail }) {
           </div>
 
           {/* Transparent INR Price Breakup */}
-          <div className="rounded-sm border border-hairline bg-surface p-4">
+          <div className="border-y border-hairline py-4">
             <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">
               Transparent Price Breakup (INR ₹)
             </p>
@@ -389,7 +411,7 @@ export function PdpView({ product }: { product: ProductDetail }) {
           </div>
 
           {/* Description & Specs */}
-          <div className="rounded-sm border border-hairline bg-surface p-4">
+          <div className="border-y border-hairline py-4">
             <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">
               Specifications &amp; Diamond Details
             </p>

@@ -1,72 +1,65 @@
 import Link from '@/compat/link';
-import { Badge } from '@/components/ui/Badge';
-import { getCategoryImage } from '@/lib/assets';
+import { Gem, Heart, ShoppingBag } from 'lucide-react';
 import { formatInrFromPaise } from '@/lib/format';
 import type { ProductListItem } from '@/types';
 
+/**
+ * 1:1 square `#F7F7F7` product card matching reference retail proportions.
+ * Never fabricates MRP, strikethrough prices, discounts, or star ratings.
+ */
 export function ProductCard({ product }: { product: ProductListItem }) {
   const isCalculated = product.priceBreakup?.status === 'calculated';
-  const imageSrc = product.primaryImage?.url || getCategoryImage(product.category.slug);
-  const imageAlt = product.primaryImage?.altText || `${product.name} — illustrative preview`;
+  const imageSrc = product.primaryImage?.url || null;
 
   return (
-    <Link
-      href={`/products/${product.slug}`}
-      className="group flex flex-col bg-surface transition-all duration-300"
-    >
-      <div className="relative aspect-[4/5] w-full overflow-hidden border border-hairline bg-ivory">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={imageSrc}
-          alt={imageAlt}
-          loading="lazy"
-          className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-        />
+    <Link href={`/products/${product.slug}`} className="group flex flex-col">
+      <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-[#F7F7F7]">
+        {imageSrc ? (
+          <img
+            src={imageSrc}
+            alt={product.primaryImage?.altText || product.name}
+            loading="lazy"
+            className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+          />
+        ) : (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-stone/45">
+            <Gem className="h-9 w-9 stroke-[1.1]" />
+            <span className="text-[10px] uppercase tracking-[0.14em]">Photo Pending</span>
+          </div>
+        )}
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-ink/25 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+        {(product.isReadyToShip || product.isDemo) && (
+          <span className="absolute left-2.5 top-2.5 rounded-full bg-[#F6F1E5] px-2.5 py-0.5 text-[10px] font-medium text-heritage">
+            {product.isDemo ? 'DEMO' : 'Ready to Ship'}
+          </span>
+        )}
 
-        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-          {product.isDemo && <Badge tone="amber">DEMO DATA</Badge>}
-          {product.isReadyToShip && <Badge tone="sage">Ready to Ship</Badge>}
-        </div>
+        <span
+          aria-hidden="true"
+          className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-ink shadow-xs transition-colors group-hover:text-heritage"
+        >
+          <Heart className="h-4 w-4 stroke-[1.6]" />
+        </span>
 
-        <span className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap bg-surface/95 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-ink opacity-0 shadow-sm transition-all duration-300 group-hover:opacity-100">
-          View Details
+        <span
+          aria-hidden="true"
+          className="absolute bottom-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-ink shadow-xs transition-colors group-hover:bg-heritage group-hover:text-white"
+        >
+          <ShoppingBag className="h-3.5 w-3.5 stroke-[1.7]" />
         </span>
       </div>
 
-      <div className="flex flex-1 flex-col justify-between pt-4 pb-2">
-        <div>
-          <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-stone">
-            {product.category.name}
-            {product.occasion ? ` • ${product.occasion}` : ''}
-          </p>
-          <h3 className="mt-1 font-display text-[22px] font-medium leading-snug text-ink transition-colors group-hover:text-champagne-dark">
-            {product.name}
-          </h3>
-          <p className="mt-1 text-xs text-stone">
-            {product.availablePurities.join(' / ')}
-            {product.defaultVariant?.diamondShape ? ` • ${product.defaultVariant.diamondShape}` : ''}
-            {product.defaultVariant?.diamondCarat ? ` • ${product.defaultVariant.diamondCarat} ct` : ''}
-          </p>
-        </div>
-
-        <div className="mt-3 flex items-center justify-between border-t border-hairline pt-2.5">
-          <span
-            className={`tabular-nums text-xs font-semibold ${
-              isCalculated ? 'text-ink' : 'text-champagne-dark'
-            }`}
-          >
-            {isCalculated
-              ? formatInrFromPaise(product.displayPricePaise)
-              : product.isDemo
-              ? 'Demo • Not for sale'
-              : 'Price on confirmation'}
-          </span>
-          <span className="text-[10px] uppercase tracking-[0.14em] text-stone group-hover:text-ink">
-            Explore →
-          </span>
-        </div>
+      <div className="pt-3">
+        <p className="tabular-nums text-[15px] font-semibold text-ink">
+          {isCalculated ? formatInrFromPaise(product.displayPricePaise) : 'Price pending'}
+        </p>
+        <h3 className="mt-0.5 line-clamp-1 font-sans text-[13px] font-normal text-stone group-hover:text-ink">
+          {product.name}
+        </h3>
+        <p className="mt-1 text-[11px] text-stone/80">
+          {product.availablePurities.join(' / ')}
+          {product.defaultVariant?.diamondCarat ? ` • ${product.defaultVariant.diamondCarat} ct` : ''}
+        </p>
       </div>
     </Link>
   );

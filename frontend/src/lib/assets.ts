@@ -1,29 +1,26 @@
 /**
- * Central Temporary Visual Asset Map for Calliro by Harvika (India).
+ * Centralized Visual Asset Registry for Calliro by Harvika (India).
  *
- * All files are stored locally under `frontend/public/images/calliro/`
- * so there are zero unstable external URLs.
- * Replace these files or paths once actual Calliro photography is delivered.
+ * All 7 previous temporary AI-generated images have been removed per request.
+ * Do NOT add copyrighted third-party images without written licence.
+ * Add authorized Calliro photography under `frontend/public/images/calliro/`
+ * and map paths here — or upload product/banner images directly via the Admin Panel.
  */
 export const CALLIRO_ASSETS = {
-  heroEditorial: '/images/calliro/hero-editorial.jpg',
-  editorialHeritage: '/images/calliro/editorial-heritage.jpg',
-  customStudio: '/images/calliro/custom-studio.jpg',
+  heroEditorial: null as string | null,
+  editorialHeritage: null as string | null,
+  customStudio: null as string | null,
   categories: {
-    solitaires: '/images/calliro/cat-solitaires.jpg',
-    'engagement-rings': '/images/calliro/cat-solitaires.jpg',
-    'cocktail-rings': '/images/calliro/cat-solitaires.jpg',
-    mangalsutras: '/images/calliro/cat-necklaces.jpg',
-    earrings: '/images/calliro/cat-earrings.jpg',
-    bracelets: '/images/calliro/cat-bracelets.jpg',
-    pendants: '/images/calliro/cat-necklaces.jpg',
-    necklaces: '/images/calliro/cat-necklaces.jpg',
-    'nose-pins': '/images/calliro/cat-earrings.jpg',
-    'mens-bands': '/images/calliro/cat-bracelets.jpg',
-    'womens-bands': '/images/calliro/cat-solitaires.jpg',
+    'engagement-rings': '/images/calliro/cat-engagement-rings.avif',
+    mangalsutras: '/images/calliro/cat-mangalsutras.avif',
+    earrings: '/images/calliro/cat-earrings.avif',
+    bracelets: '/images/calliro/cat-bracelets.avif',
+    necklaces: '/images/calliro/cat-necklaces.avif',
+    'mens-bands': '/images/calliro/cat-mens-bands.avif',
+    'nose-pins': '/images/calliro/cat-nose-pins.avif',
   } as Record<string, string>,
 };
 
-export function getCategoryImage(slug: string): string {
-  return CALLIRO_ASSETS.categories[slug] || CALLIRO_ASSETS.categories.solitaires;
+export function getCategoryImage(slug: string): string | null {
+  return CALLIRO_ASSETS.categories[slug] || null;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import Link from '@/compat/link';
-import { getCategoryImage } from '@/lib/assets';
+import { Gem } from 'lucide-react';
 
 interface RecentItem {
   slug: string;
@@ -44,20 +44,18 @@ export function RecentlyViewed({ currentSlug }: { currentSlug: string }) {
       <h2 className="mb-6 font-display text-3xl font-normal text-ink">Recently Viewed</h2>
       <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
         {items.map((item) => (
-          <Link key={item.slug} href={`/products/${item.slug}`} className="group block">
-            <div className="aspect-[4/5] overflow-hidden border border-hairline bg-surface">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={item.imageUrl || getCategoryImage(item.categorySlug)}
-                alt={item.name}
-                loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
+          <Link key={item.slug} href={`/products/${item.slug}`} className="group block border border-hairline bg-surface">
+            <div className="flex aspect-[4/5] items-center justify-center overflow-hidden bg-ivory">
+              {item.imageUrl ? (
+                <img src={item.imageUrl} alt={item.name} loading="lazy" className="h-full w-full object-cover" />
+              ) : (
+                <Gem className="h-7 w-7 stroke-[1.1] text-stone/45" />
+              )}
             </div>
-            <p className="mt-2.5 text-[10px] uppercase tracking-[0.14em] text-stone">
-              {item.categoryName}
-            </p>
-            <p className="font-display text-lg text-ink group-hover:text-heritage">{item.name}</p>
+            <div className="p-3">
+              <p className="text-[10px] uppercase tracking-[0.14em] text-stone">{item.categoryName}</p>
+              <p className="font-display text-lg text-ink group-hover:text-heritage">{item.name}</p>
+            </div>
           </Link>
         ))}
       </div>

@@ -5,6 +5,7 @@ import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { CatalogBrowser } from '@/components/catalog/CatalogBrowser';
 import { apiFetch } from '@/lib/api';
+import { getCategoryImage } from '@/lib/assets';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
 import type { Category } from '@/types';
 
@@ -35,6 +36,7 @@ export default function CategoryPage() {
             <CatalogBrowser
               key={category}
               initialCategory={category}
+              introImage={cat?.imageUrl || getCategoryImage(category) || undefined}
               heading={cat?.name || category}
               subheading={cat?.description || undefined}
             />

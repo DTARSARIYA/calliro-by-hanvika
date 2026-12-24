@@ -11,6 +11,7 @@ export function SearchAutocomplete({ className = '' }: { className?: string }) {
   const [results, setResults] = useState<AutocompleteResult | null>(null);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -28,11 +29,13 @@ export function SearchAutocomplete({ className = '' }: { className?: string }) {
     if (trimmed.length < 2) {
       setResults(null);
       setLoading(false);
+      setError(null);
       return;
     }
 
     const timer = setTimeout(async () => {
       setLoading(true);
+      setError(null);
       try {
         const res = await apiFetch<AutocompleteResult>(
           `/search/autocomplete?q=${encodeURIComponent(trimmed)}`
@@ -41,6 +44,8 @@ export function SearchAutocomplete({ className = '' }: { className?: string }) {
         setOpen(true);
       } catch {
         setResults(null);
+        setError('Search is temporarily unavailable. Please try again.');
+        setOpen(true);
       } finally {
         setLoading(false);
       }
@@ -78,6 +83,7 @@ export function SearchAutocomplete({ className = '' }: { className?: string }) {
             onClick={() => {
               setQuery('');
               setResults(null);
+              setError(null);
               setOpen(false);
             }}
             aria-label="Clear search"
@@ -88,10 +94,12 @@ export function SearchAutocomplete({ className = '' }: { className?: string }) {
         )}
       </form>
 
-      {open && (loading || results) && (
+      {open && (loading || results || error) && (
         <div className="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-96 overflow-y-auto rounded-sm border border-hairline bg-surface shadow-lg">
           {loading ? (
             <p className="px-4 py-3 text-xs text-stone">Searching…</p>
+          ) : error ? (
+            <p role="status" className="px-4 py-3 text-xs text-crimson">{error}</p>
           ) : results && results.categories.length === 0 && results.products.length === 0 ? (
             <p className="px-4 py-3 text-xs text-stone">No matches found for “{query}”.</p>
           ) : (

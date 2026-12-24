@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 @theme inline {
-  /* Calliro Contemporary Indian Luxury Palette */
-  --color-ivory: #F6F1E7;          /* Primary Brand Cream */
+  /* Calliro approved brand palette */
+  --color-ivory: #F6F1E5;          /* Primary Brand Color */
   --color-surface: #FFFFFF;        /* Pure Gallery Surface */
-  --color-ink: #292321;            /* Espresso */
-  --color-stone: #6E6561;          /* Warm Muted Slate */
-  --color-hairline: #E9E4DC;       /* Soft Stone */
+  --color-ink: #24211F;
+  --color-stone: #706A66;
+  --color-hairline: #E8E5E1;
   --color-heritage: #5A413F;       /* Secondary Brand Color */
   --color-rose: #A77A7B;           /* Antique Rose */
   --color-champagne: #B69A70;      /* Muted Champagne */
