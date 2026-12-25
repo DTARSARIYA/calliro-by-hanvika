@@ -2,6 +2,7 @@ import Link from '@/compat/link';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
+import { buttonClasses } from '@/components/ui/Button';
 
 export default function ContactPage() {
   return (
@@ -10,10 +11,10 @@ export default function ContactPage() {
       <main className="flex-1 py-20">
         <Container className="max-w-3xl space-y-8">
           <div>
-            <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.26em] text-champagne-dark">
+            <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.1em] text-champagne-dark">
               Concierge
             </p>
-            <h1 className="font-display text-5xl font-normal text-ink">Contact Us</h1>
+            <h1 className="font-display text-3xl font-normal text-ink sm:text-5xl">Contact Us</h1>
           </div>
           <div className="border border-hairline bg-surface p-8 space-y-4">
             <p className="text-sm leading-relaxed text-stone">
@@ -26,7 +27,7 @@ export default function ContactPage() {
             </p>
             <Link
               href="/appointments"
-              className="inline-flex bg-heritage px-6 py-3 text-[11px] font-medium uppercase tracking-[0.18em] text-ivory hover:bg-ink"
+              className={buttonClasses('primary', 'md')}
             >
               Book Consultation
             </Link>

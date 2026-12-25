@@ -10,10 +10,10 @@ export default function AboutPage() {
       <main className="flex-1 py-20">
         <Container className="max-w-3xl space-y-8">
           <div>
-            <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.26em] text-champagne-dark">
+            <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.1em] text-champagne-dark">
               The Maison
             </p>
-            <h1 className="font-display text-5xl font-normal text-ink">Calliro by Harvika</h1>
+            <h1 className="font-display text-3xl font-normal text-ink sm:text-5xl">Calliro by Harvika</h1>
           </div>
           <p className="text-base leading-relaxed text-stone">
             Calliro by Harvika is an independent, India-focused lab-grown diamond fine jewellery
@@ -27,7 +27,7 @@ export default function AboutPage() {
           <div className="border-t border-hairline pt-8">
             <Link
               href="/appointments"
-              className="inline-flex border-b border-heritage pb-1 text-xs font-medium uppercase tracking-[0.18em] text-heritage hover:border-champagne hover:text-champagne-dark"
+              className="inline-flex border-b border-heritage pb-1 text-[13px] font-medium text-heritage hover:border-champagne hover:text-champagne-dark"
             >
               Request a Private Consultation →
             </Link>

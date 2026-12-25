@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
 import Link from '@/compat/link';
-import { Calendar, Gem, ShieldCheck, Sparkles } from 'lucide-react';
+import { Calendar, Gem, IndianRupee, ShieldCheck } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
+import { Button, buttonClasses } from '@/components/ui/Button';
+import { Reveal } from '@/components/ui/Reveal';
 import { HeroCarousel, type CmsHeroInput } from '@/components/home/HeroCarousel';
+import { CollectionsCoverflow } from '@/components/home/CollectionsCoverflow';
 import { DiamondShapesSection } from '@/components/home/DiamondShapesSection';
+import { BrandPromisesSection } from '@/components/home/BrandPromisesSection';
 import { FaqAccordion } from '@/components/home/FaqAccordion';
 import { ProductCard } from '@/components/catalog/ProductCard';
 import { apiFetch } from '@/lib/api';
@@ -30,10 +34,95 @@ const PRODUCT_TABS = [
 ];
 
 const TICKER_ITEMS = [
-  'Lab-Grown Diamond Fine Jewellery',
-  'Transparent INR Price Breakup',
-  'Dedicated Video Consultation',
-  'Certified Records Verified Only',
+  'Lab-Grown Diamond Jewellery',
+  'Clear INR Pricing',
+  'Video Appointments',
+  'Verified Certificates Only',
+];
+
+// Intentional 12-column editorial rhythm for 11 categories: 2 (7+5) + 3 (4+4+4) + 2 (5+7) + 4 (3+3+3+3)
+const EDITORIAL_CATEGORY_ORDER: {
+  slug: string;
+  lgSpan: string;
+  mdSpan: string;
+  mobileSpan: string;
+  height: string;
+  objPos?: string;
+}[] = [
+  { slug: 'engagement-rings', lgSpan: 'lg:col-span-7', mdSpan: 'md:col-span-3', mobileSpan: 'col-span-2', height: 'aspect-[16/10] md:aspect-auto md:h-[340px] lg:h-[420px]' },
+  { slug: 'earrings', lgSpan: 'lg:col-span-5', mdSpan: 'md:col-span-3', mobileSpan: 'col-span-1', height: 'aspect-[4/5] md:aspect-auto md:h-[340px] lg:h-[420px]' },
+  { slug: 'pendants', lgSpan: 'lg:col-span-4', mdSpan: 'md:col-span-2', mobileSpan: 'col-span-1', height: 'aspect-[4/5] md:aspect-auto md:h-[260px] lg:h-[320px]' },
+  { slug: 'necklaces', lgSpan: 'lg:col-span-4', mdSpan: 'md:col-span-2', mobileSpan: 'col-span-1', height: 'aspect-[4/5] md:aspect-auto md:h-[260px] lg:h-[320px]' },
+  { slug: 'bracelets', lgSpan: 'lg:col-span-4', mdSpan: 'md:col-span-2', mobileSpan: 'col-span-1', height: 'aspect-[4/5] md:aspect-auto md:h-[260px] lg:h-[320px]' },
+  { slug: 'mangalsutras', lgSpan: 'lg:col-span-5', mdSpan: 'md:col-span-3', mobileSpan: 'col-span-2', height: 'aspect-[16/10] md:aspect-auto md:h-[300px] lg:h-[360px]' },
+  { slug: 'solitaires', lgSpan: 'lg:col-span-7', mdSpan: 'md:col-span-3', mobileSpan: 'col-span-2', height: 'aspect-[16/10] md:aspect-auto md:h-[300px] lg:h-[360px]', objPos: 'object-center' },
+  { slug: 'cocktail-rings', lgSpan: 'lg:col-span-3', mdSpan: 'md:col-span-3', mobileSpan: 'col-span-1', height: 'aspect-[4/4] md:aspect-auto md:h-[240px] lg:h-[260px]' },
+  { slug: 'nose-pins', lgSpan: 'lg:col-span-3', mdSpan: 'md:col-span-3', mobileSpan: 'col-span-1', height: 'aspect-[4/4] md:aspect-auto md:h-[240px] lg:h-[260px]' },
+  { slug: 'mens-bands', lgSpan: 'lg:col-span-3', mdSpan: 'md:col-span-3', mobileSpan: 'col-span-1', height: 'aspect-[4/4] md:aspect-auto md:h-[240px] lg:h-[260px]' },
+  { slug: 'womens-bands', lgSpan: 'lg:col-span-3', mdSpan: 'md:col-span-3', mobileSpan: 'col-span-1', height: 'aspect-[4/4] md:aspect-auto md:h-[240px] lg:h-[260px]' },
+];
+
+const SIGNATURE_COLLECTIONS: Category[] = [
+  {
+    id: 1001,
+    name: 'Solitaires',
+    slug: 'solitaires',
+    description: 'Classic single-diamond designs crafted for everyday wear.',
+    imageUrl: CALLIRO_ASSETS.signature.solitaires,
+    displayOrder: 1,
+    productCount: 0,
+    demoProductCount: 0,
+  },
+  {
+    id: 1002,
+    name: 'Engagement Rings',
+    slug: 'engagement-rings',
+    description: 'Bridal diamond rings designed to mark lasting promises.',
+    imageUrl: CALLIRO_ASSETS.signature.engagement,
+    displayOrder: 2,
+    productCount: 0,
+    demoProductCount: 0,
+  },
+  {
+    id: 1003,
+    name: 'Modern Mangalsutras',
+    slug: 'mangalsutras',
+    description: 'Everyday heritage diamond mangalsutras for modern Indian elegance.',
+    imageUrl: CALLIRO_ASSETS.signature.mangalsutras,
+    displayOrder: 3,
+    productCount: 0,
+    demoProductCount: 0,
+  },
+  {
+    id: 1004,
+    name: 'Diamond Earrings',
+    slug: 'earrings',
+    description: 'Studs, drops, and everyday sparkle crafted for effortless wear.',
+    imageUrl: CALLIRO_ASSETS.categories.earrings,
+    displayOrder: 4,
+    productCount: 0,
+    demoProductCount: 0,
+  },
+  {
+    id: 1005,
+    name: 'Tennis Bracelets',
+    slug: 'bracelets',
+    description: 'Fluid lines of lab-grown diamonds designed for stacking or solo shine.',
+    imageUrl: CALLIRO_ASSETS.categories.bracelets,
+    displayOrder: 5,
+    productCount: 0,
+    demoProductCount: 0,
+  },
+  {
+    id: 1006,
+    name: 'Heritage Necklaces',
+    slug: 'necklaces',
+    description: 'Refined diamond necklaces made for celebrations and lasting keepsakes.',
+    imageUrl: CALLIRO_ASSETS.categories.necklaces,
+    displayOrder: 6,
+    productCount: 0,
+    demoProductCount: 0,
+  },
 ];
 
 export default function HomePage() {
@@ -100,140 +189,109 @@ export default function HomePage() {
               <span>Verified Certificates Only</span>
             </div>
             <div className="flex items-center justify-center gap-2.5 text-xs font-medium text-ink">
-              <Sparkles className="h-5 w-5 shrink-0 stroke-[1.4] text-heritage" />
-              <span>Transparent INR Breakup</span>
+              <IndianRupee className="h-5 w-5 shrink-0 stroke-[1.4] text-heritage" />
+              <span>Clear INR Price Breakup</span>
             </div>
             <div className="flex items-center justify-center gap-2.5 text-xs font-medium text-ink">
               <Calendar className="h-5 w-5 shrink-0 stroke-[1.4] text-heritage" />
-              <span>Private Specialist Guidance</span>
+              <span>Private Video Appointments</span>
             </div>
           </Container>
         </section>
 
-        {/* S3: Shop Diamond Jewellery Online — 4x2 Portrait Grid */}
-        <section className="bg-white py-14">
+        {/* S3: Shop Diamond Jewellery Online — Original Editorial 12-Col Grid */}
+        <section className="bg-white py-16">
           <Container>
-            <h2 className="mb-8 text-center font-display text-[28px] font-semibold text-ink sm:text-[31.5px]">
-              Shop Diamond Jewellery Online
-            </h2>
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              {categories.map((cat) => {
-                const imgSrc = cat.imageUrl || getCategoryImage(cat.slug);
-                return (
-                  <Link
-                    key={cat.id}
-                    href={`/jewelry/${cat.slug}`}
-                    className="group flex flex-col overflow-hidden rounded-lg border border-hairline bg-[#F6F1E7] transition-colors hover:border-heritage"
-                  >
-                    <div className="relative flex aspect-[6/7] w-full flex-col items-center justify-end overflow-hidden p-5 text-center">
-                      {imgSrc ? (
-                        <>
+            <div className="mb-10 flex flex-col items-center text-center">
+              <h2 className="font-display text-[32px] font-normal leading-tight tracking-[-0.01em] text-ink sm:text-[40px]">
+                Shop Diamond Jewellery Online
+              </h2>
+              <p className="mt-2 max-w-md font-sans text-xs text-stone sm:text-sm">
+                Explore every Calliro silhouette crafted for everyday wear and lasting milestones.
+              </p>
+            </div>
+
+            {(() => {
+              const bySlug = new Map(categories.map((c) => [c.slug, c]));
+              const orderedSlots = EDITORIAL_CATEGORY_ORDER.map((slot) => {
+                const cat = bySlug.get(slot.slug);
+                return cat ? { ...slot, cat } : null;
+              }).filter((item): item is NonNullable<typeof item> => item !== null);
+
+              const placedSlugs = new Set(orderedSlots.map((s) => s.slug));
+              const extras = categories
+                .filter((c) => !placedSlugs.has(c.slug))
+                .map((cat) => ({
+                  slug: cat.slug,
+                  lgSpan: 'lg:col-span-4',
+                  mdSpan: 'md:col-span-3',
+                  mobileSpan: 'col-span-1',
+                  height: 'aspect-[4/4] md:aspect-auto md:h-[260px]',
+                  objPos: 'object-center',
+                  cat,
+                }));
+
+              const allItems = [...orderedSlots, ...extras];
+
+              return (
+                <div className="grid grid-cols-2 gap-3.5 sm:gap-4 md:grid-cols-6 lg:grid-cols-12 lg:gap-5">
+                  {allItems.map((item) => {
+                    const imgSrc = item.cat.imageUrl || getCategoryImage(item.cat.slug);
+                    const isLarge = item.lgSpan === 'lg:col-span-7' || item.lgSpan === 'lg:col-span-5';
+                    return (
+                      <Link
+                        key={item.cat.id}
+                        href={`/jewelry/${item.cat.slug}`}
+                        className={`group relative block overflow-hidden rounded-[6px] bg-[#F6F1E5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heritage focus-visible:ring-offset-2 ${item.mobileSpan} ${item.mdSpan} ${item.lgSpan} ${item.height}`}
+                      >
+                        {imgSrc ? (
                           <img
                             src={imgSrc}
-                            alt={cat.name}
+                            alt={item.cat.name}
                             loading="lazy"
-                            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            className={`absolute inset-0 h-full w-full object-cover ${item.objPos || 'object-center'} transition-transform duration-700 ease-out group-hover:scale-[1.04]`}
                           />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
-                          <h3 className="relative z-10 font-display text-2xl font-medium text-white">
-                            {cat.name}
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center">
+                            <Gem className="h-9 w-9 stroke-[1] text-heritage/35" />
+                          </div>
+                        )}
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent transition-opacity duration-500 group-hover:from-black/70" />
+                        <div className="absolute bottom-0 left-0 right-0 z-10 p-4 sm:p-6">
+                          <h3
+                            className={`font-display font-normal leading-tight text-white ${
+                              isLarge ? 'text-2xl sm:text-[32px]' : 'text-lg sm:text-[22px]'
+                            }`}
+                          >
+                            {item.cat.name}
                           </h3>
-                          <span className="relative z-10 mt-1 text-[10px] uppercase tracking-[0.14em] text-white/90">
-                            Explore →
+                          <span className="mt-1 inline-block border-b border-white/60 pb-0.5 font-sans text-[11px] font-medium tracking-[0.04em] text-white/95 transition-colors group-hover:border-white group-hover:text-white">
+                            Explore
                           </span>
-                        </>
-                      ) : (
-                        <>
-                          <Gem className="mb-auto mt-auto h-10 w-10 stroke-[1] text-heritage/35 transition-transform duration-300 group-hover:scale-110" />
-                          <h3 className="font-display text-2xl font-medium text-ink group-hover:text-heritage">
-                            {cat.name}
-                          </h3>
-                          <span className="mt-1 text-[10px] uppercase tracking-[0.14em] text-stone">
-                            Explore →
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </Container>
         </section>
 
-        {/* S4: Signature Collections — 2-Col Asymmetric Bento */}
-        <section className="bg-white py-10">
-          <Container>
-            <h2 className="mb-8 text-center font-display text-[28px] font-semibold text-ink sm:text-[31.5px]">
-              Signature Collections
-            </h2>
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <Link
-                href="/jewelry/solitaires"
-                className="group relative flex min-h-[340px] flex-col justify-end overflow-hidden rounded-lg bg-heritage p-8 text-white lg:aspect-square"
-              >
-                <img
-                  src={CALLIRO_ASSETS.signature.solitaires}
-                  alt="Solitaires"
-                  loading="lazy"
-                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
-                <p className="relative z-10 text-[10px] uppercase tracking-[0.22em] text-[#E8D6B3]">Signature Edit</p>
-                <h3 className="relative z-10 mt-2 font-display text-4xl font-medium">Solitaires</h3>
-                <p className="relative z-10 mt-2 max-w-xs text-xs text-white/85">
-                  Timeless single-diamond silhouettes crafted for everyday brilliance.
-                </p>
-                <span className="relative z-10 mt-4 text-[11px] uppercase tracking-[0.14em] underline underline-offset-4">
-                  Explore Solitaires
-                </span>
-              </Link>
-
-              <div className="grid grid-cols-1 gap-4">
-                <Link
-                  href="/jewelry/engagement-rings"
-                  className="group relative flex min-h-[200px] flex-col justify-end overflow-hidden rounded-lg border border-hairline bg-[#F6F1E7] p-8 transition-colors hover:border-heritage lg:aspect-[2.04/1]"
-                >
-                  <img
-                    src={CALLIRO_ASSETS.signature.engagement}
-                    alt="Engagement Rings"
-                    loading="lazy"
-                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/25 to-transparent" />
-                  <p className="relative z-10 text-[10px] uppercase tracking-[0.22em] text-[#E8D6B3]">Bridal</p>
-                  <h3 className="relative z-10 mt-1 font-display text-3xl font-medium text-white">Engagement Rings</h3>
-                  <span className="relative z-10 mt-3 text-[11px] uppercase tracking-[0.14em] text-white underline underline-offset-4">
-                    Explore Rings
-                  </span>
-                </Link>
-                <Link
-                  href="/jewelry/mangalsutras"
-                  className="group relative flex min-h-[200px] flex-col justify-end overflow-hidden rounded-lg border border-hairline bg-[#FEF5F1] p-8 transition-colors hover:border-heritage lg:aspect-[2.04/1]"
-                >
-                  <img
-                    src={CALLIRO_ASSETS.signature.mangalsutras}
-                    alt="Modern Mangalsutras"
-                    loading="lazy"
-                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/25 to-transparent" />
-                  <p className="relative z-10 text-[10px] uppercase tracking-[0.22em] text-[#E8D6B3]">Heritage</p>
-                  <h3 className="relative z-10 mt-1 font-display text-3xl font-medium text-white">Modern Mangalsutras</h3>
-                  <span className="relative z-10 mt-3 text-[11px] uppercase tracking-[0.14em] text-white underline underline-offset-4">
-                    Explore Mangalsutras
-                  </span>
-                </Link>
-              </div>
-            </div>
-          </Container>
-        </section>
+        {/* S4: Signature Collections — Layered Coverflow Carousel */}
+        <Reveal>
+          <CollectionsCoverflow
+            categories={SIGNATURE_COLLECTIONS}
+            title="Signature Collections"
+            subtitle="Discover signature silhouettes crafted for everyday wear and lasting milestones."
+          />
+        </Reveal>
 
         {/* S5: Featured Product Tabs + 1:1 Square Product Cards */}
         <section className="bg-white py-14">
           <Container>
             <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <h2 className="font-display text-[28px] font-semibold text-ink sm:text-[31.5px]">
+              <h2 className="font-display text-[30px] font-normal tracking-[-0.01em] text-ink sm:text-[36px]">
                 Diamond Jewellery
               </h2>
               <div className="flex flex-wrap gap-5 border-b border-hairline">
@@ -261,10 +319,10 @@ export default function HomePage() {
                 ))}
               </div>
             ) : (
-              <div className="rounded-lg border border-dashed border-hairline bg-[#F7F7F7] px-6 py-14 text-center">
-                <p className="font-display text-2xl text-ink">No Published Products Yet</p>
+              <div className="border-y border-hairline px-6 py-16 text-center">
+                <p className="font-display text-2xl font-normal text-ink">No Published Products Yet</p>
                 <p className="mt-1.5 text-xs text-stone">
-                  Genuine products published via the Calliro Admin Panel will automatically populate here.
+                  Genuine products published via the Calliro Admin Panel will automatically appear here.
                 </p>
               </div>
             )}
@@ -272,19 +330,21 @@ export default function HomePage() {
             <div className="mt-8 text-center">
               <Link
                 href="/jewelry"
-                className="inline-flex rounded bg-heritage px-8 py-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-ink"
+                className={buttonClasses('primary', 'lg')}
               >
-                Shop All Jewellery
+                View All Jewellery
               </Link>
             </div>
           </Container>
         </section>
 
         {/* S6: Diamond by Shapes and Cuts — 8-Col Warm Blush */}
-        <DiamondShapesSection />
+        <Reveal>
+          <DiamondShapesSection />
+        </Reveal>
 
-        {/* S7: 46px Primary Marquee Strip */}
-        <div className="overflow-hidden border-y border-hairline bg-[#F6F1E5] py-3 text-[11px] font-medium uppercase tracking-[0.18em] text-heritage">
+        {/* S7: 44px Primary Marquee Strip */}
+        <div className="overflow-hidden border-y border-hairline bg-[#F6F1E5] py-3 text-[11px] font-medium tracking-[0.06em] text-heritage">
           <div className="animate-marquee">
             {[...TICKER_ITEMS, ...TICKER_ITEMS].map((txt, i) => (
               <span key={i} className="mx-8 whitespace-nowrap">
@@ -297,17 +357,17 @@ export default function HomePage() {
         {/* S8: Diamond Jewellery by Occasion — 4-Col Tall Portrait */}
         <section className="bg-white py-14">
           <Container>
-            <h2 className="mb-8 text-center font-display text-[28px] font-semibold text-ink sm:text-[31.5px]">
+            <h2 className="mb-8 text-center font-display text-[30px] font-normal tracking-[-0.01em] text-ink sm:text-[36px]">
               Diamond Jewellery by Occasion
             </h2>
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-5">
               {OCCASIONS.map((o) => {
                 const occImg = CALLIRO_ASSETS.occasions[o.name];
                 return (
                   <Link
                     key={o.name}
                     href={`/search?q=${encodeURIComponent(o.q)}`}
-                    className="group relative flex aspect-[5/7] flex-col justify-end overflow-hidden rounded-lg border border-hairline bg-[#F6F1E7] p-6 transition-colors hover:border-heritage"
+                    className="group relative flex aspect-[5/7] flex-col justify-end overflow-hidden rounded-[2px] bg-[#F6F1E5] p-4 sm:p-6"
                   >
                     {occImg && (
                       <>
@@ -315,15 +375,15 @@ export default function HomePage() {
                           src={occImg}
                           alt={o.name}
                           loading="lazy"
-                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
                       </>
                     )}
-                    <h3 className={`relative z-10 font-display text-3xl font-medium ${occImg ? 'text-white' : 'text-ink group-hover:text-heritage'}`}>
+                    <h3 className={`relative z-10 break-words font-display text-lg font-normal leading-tight sm:text-2xl lg:text-3xl ${occImg ? 'text-white' : 'text-ink group-hover:text-heritage'}`}>
                       {o.name}
                     </h3>
-                    <p className={`relative z-10 mt-1 text-xs ${occImg ? 'text-white/85' : 'text-stone'}`}>{o.note}</p>
+                    <p className={`relative z-10 mt-1 text-[11px] leading-snug sm:text-xs ${occImg ? 'text-white/85' : 'text-stone'}`}>{o.note}</p>
                   </Link>
                 );
               })}
@@ -331,59 +391,61 @@ export default function HomePage() {
           </Container>
         </section>
 
-        {/* S9: More Ways To Explore Calliro — 3-Col Primary Band */}
-        <section className="bg-[#F6F1E5] py-14">
+        {/* S8.5: Calliro Promises — 6-Col Trust Medallion Strip */}
+        <Reveal>
+          <BrandPromisesSection />
+        </Reveal>
+
+        {/* S9: Personalised Services — Open Editorial 3-Column Layout */}
+        <section className="bg-[#F6F1E5] py-16">
           <Container>
-            <h2 className="mb-8 text-center font-display text-[28px] font-semibold text-ink sm:text-[31.5px]">
-              More Ways To Explore Calliro
+            <h2 className="mb-10 text-center font-display text-[30px] font-normal tracking-[-0.01em] text-ink sm:text-[36px]">
+              Personalised Services
             </h2>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
               {[
                 {
                   title: 'Virtual Consultation',
                   desc: 'Connect with a Calliro specialist via video call before selecting your piece.',
-                  cta: 'Schedule Video Call',
+                  cta: 'Schedule a call',
                   href: '/appointments',
                 },
                 {
                   title: 'Custom Ring Studio',
                   desc: 'Choose your setting, metal purity, diamond shape, carat, and engraving.',
-                  cta: 'Build Your Ring',
+                  cta: 'Start designing',
                   href: '/custom-ring-builder',
                 },
                 {
-                  title: 'Style Discovery Quiz',
+                  title: 'Style Guide Quiz',
                   desc: 'Match your occasion and preference against live Calliro catalogue records.',
-                  cta: 'Take Style Quiz',
+                  cta: 'Take the quiz',
                   href: '/style-quiz',
                 },
               ].map((card) => {
-                const expImg = CALLIRO_ASSETS.explore[card.title];
+                const expImg = CALLIRO_ASSETS.explore[card.title] || CALLIRO_ASSETS.explore['Style Discovery Quiz'];
                 return (
-                  <div key={card.title} className="flex flex-col justify-between overflow-hidden rounded-lg border border-hairline bg-white">
+                  <Link key={card.title} href={card.href} className="group flex flex-col">
                     {expImg && (
-                      <div className="aspect-[4/3] w-full overflow-hidden">
+                      <div className="aspect-[4/3] w-full overflow-hidden rounded-[2px]">
                         <img
                           src={expImg}
                           alt={card.title}
                           loading="lazy"
-                          className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                         />
                       </div>
                     )}
-                    <div className="flex flex-1 flex-col justify-between p-7">
-                      <div>
-                        <h3 className="font-display text-2xl font-medium text-ink">{card.title}</h3>
-                        <p className="mt-2 text-xs leading-relaxed text-stone">{card.desc}</p>
-                      </div>
-                      <Link
-                        href={card.href}
-                        className="mt-6 inline-flex w-fit rounded border border-heritage px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-heritage transition-colors hover:bg-heritage hover:text-white"
-                      >
+                    <div className="pt-5">
+                      <h3 className="font-display text-2xl font-normal text-ink group-hover:text-heritage">
+                        {card.title}
+                      </h3>
+                      <p className="mt-1.5 text-xs leading-relaxed text-stone">{card.desc}</p>
+                      <span className="mt-3 inline-block border-b border-heritage/60 pb-0.5 text-[12px] font-medium text-heritage transition-colors group-hover:border-ink group-hover:text-ink">
                         {card.cta}
-                      </Link>
+                      </span>
                     </div>
-                  </div>
+                  </Link>
                 );
               })}
             </div>
@@ -398,7 +460,7 @@ export default function HomePage() {
           <Container>
             <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-2">
               <div>
-                <h2 className="font-display text-[31px] font-semibold text-ink">
+                <h2 className="font-display text-[30px] font-normal tracking-[-0.01em] text-ink sm:text-[34px]">
                   Join the Calliro Community
                 </h2>
                 <p className="mt-2 max-w-md text-sm text-stone">
@@ -407,21 +469,18 @@ export default function HomePage() {
                 </p>
               </div>
               <form onSubmit={subscribe} className="space-y-2">
-                <div className="flex flex-col gap-2 sm:flex-row">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Enter your email address"
-                    className="flex-1 rounded border border-hairline bg-white px-4 py-3 text-sm text-ink focus:border-heritage focus:outline-none"
+                    className="flex-1 rounded-full border border-hairline bg-white px-5 py-3 text-sm text-ink focus:border-heritage focus:outline-none"
                   />
-                  <button
-                    type="submit"
-                    className="rounded bg-heritage px-7 py-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-white hover:bg-ink"
-                  >
+                  <Button type="submit" variant="primary" size="md">
                     Subscribe
-                  </button>
+                  </Button>
                 </div>
                 {nlStatus && <p className="text-xs text-heritage">{nlStatus}</p>}
               </form>

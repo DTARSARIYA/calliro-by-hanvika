@@ -48,8 +48,8 @@ export default function AdminCustomRingsPage() {
             {rows.length === 0 ? (
               <tr><td colSpan={5} className="px-4 py-6 text-center text-stone">No custom ring requests yet.</td></tr>
             ) : rows.map((r) => (
-              <tr key={r.id}>
-                <td className="px-4 py-3 font-mono">{r.referenceCode}</td>
+              <tr key={r.id} className="transition-colors hover:bg-ivory/55">
+                <td className="px-4 py-3 font-sans tabular-nums">{r.referenceCode}</td>
                 <td className="px-4 py-3">{r.settingStyle}</td>
                 <td className="px-4 py-3">{r.metalPurity} • {r.diamondShape} • {r.diamondCarat} ct</td>
                 <td className="px-4 py-3">Size {r.ringSize}{r.engravingText ? ` • "${r.engravingText}"` : ''}</td>

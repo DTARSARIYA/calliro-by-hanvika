@@ -73,7 +73,7 @@ export default function CertificateVaultPage() {
                       </div>
                       <p className="mt-3 font-display text-xl text-ink">{c.productName || 'Certified Piece'}</p>
                       <p className="mt-1 text-xs text-stone">Lab: {c.certLab || '—'} • #{c.certNumber || '—'}</p>
-                      <p className="mt-1 font-mono text-[11px] text-ink">QR Ref: {c.qrToken}</p>
+                      <p className="mt-1 font-sans tabular-nums text-[11px] text-ink">QR Ref: {c.qrToken}</p>
                     </div>
                   ))}
                 </div>

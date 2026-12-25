@@ -4,6 +4,7 @@ import { BadgeCheck, LockKeyhole, PackageCheck, RefreshCw, ShieldCheck, Trash2 }
 import { Container } from '@/components/ui/Container';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 import { useCart } from '@/context/CartContext';
 import { formatInrFromPaise, formatMetalType } from '@/lib/format';
 
@@ -27,11 +28,11 @@ export default function CartPage() {
     <div className="flex min-h-screen flex-col bg-white">
       <header className="border-b border-hairline bg-white">
         <Container className="flex min-h-[76px] items-center justify-between gap-5">
-          <Link href="/" className="font-display text-[22px] tracking-[0.14em] text-heritage">CALLIRO</Link>
-          <ol aria-label="Checkout progress" className="flex items-center gap-3 text-[9px] font-medium uppercase tracking-[0.1em] sm:gap-6 sm:text-[10px]">
-            <li className="flex items-center gap-1.5 text-ink"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-heritage text-[9px] text-white">1</span>Bag</li>
-            <li className="flex items-center gap-1.5 text-stone"><span className="flex h-5 w-5 items-center justify-center rounded-full border border-hairline text-[9px]">2</span>Shipping</li>
-            <li className="flex items-center gap-1.5 text-stone"><span className="flex h-5 w-5 items-center justify-center rounded-full border border-hairline text-[9px]">3</span>Payment</li>
+          <BrandLogo href="/" tone="heritage" size="sm" />
+          <ol aria-label="Checkout progress" className="flex items-center gap-2.5 text-[10px] font-medium sm:gap-7 sm:text-[11px]">
+            <li className="border-b border-heritage pb-0.5 text-ink">01 Bag</li>
+            <li className="text-stone">02 Shipping</li>
+            <li className="text-stone">03 Payment</li>
           </ol>
           <span className="hidden items-center gap-1.5 text-[10px] text-stone sm:inline-flex"><LockKeyhole className="h-3.5 w-3.5" /> Secure</span>
         </Container>
@@ -41,16 +42,13 @@ export default function CartPage() {
           <h1 className="mb-7 font-display text-3xl font-medium text-ink sm:text-4xl">Your shopping bag</h1>
 
           {cart.items.length === 0 ? (
-            <div className="mx-auto max-w-2xl border border-hairline bg-[#faf9f7] px-5 py-12 text-center sm:px-12 sm:py-16">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#f2ede7]">
-                <PackageCheck className="h-6 w-6 text-heritage" strokeWidth={1.4} />
-              </div>
-              <p className="mt-5 font-display text-2xl text-ink">Your bag is empty</p>
+            <div className="mx-auto max-w-2xl border-y border-hairline bg-transparent px-5 py-14 text-center sm:px-12 sm:py-16">
+              <p className="font-display text-3xl font-normal text-ink">Your bag is empty</p>
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-stone">
                 Take a look through the Calliro collection and find a piece to make your own.
               </p>
               <Link href="/jewelry" className="mt-6 inline-block">
-                <Button>Explore jewellery</Button>
+                <Button>Shop Jewellery</Button>
               </Link>
               <div className="mt-10 grid grid-cols-3 gap-3 border-t border-hairline pt-6 text-[9px] uppercase tracking-[0.06em] text-stone sm:text-[10px]">
                 <span className="flex flex-col items-center gap-2"><BadgeCheck className="h-4 w-4 text-heritage" />Verified details</span>

@@ -75,7 +75,7 @@ export function SearchAutocomplete({ className = '' }: { className?: string }) {
           }}
           placeholder="Search solitaires, 18K, oval..."
           aria-label="Search jewelry"
-          className="w-full rounded-sm border border-hairline bg-ivory py-2 pl-9 pr-8 text-xs text-ink placeholder:text-stone/70 focus:border-champagne focus:outline-none"
+          className="w-full rounded-sm border border-hairline bg-ivory py-2 pl-9 pr-8 text-xs text-ink placeholder:text-stone/70 transition-colors hover:border-heritage/40 focus:border-champagne focus:outline-none"
         />
         {query && (
           <button

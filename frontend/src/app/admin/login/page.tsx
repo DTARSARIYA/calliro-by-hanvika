@@ -33,7 +33,7 @@ export default function AdminLoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-ivory px-4">
       <div className="w-full max-w-md rounded-sm border border-hairline bg-surface p-8">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-champagne-dark">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-champagne-dark">
           Calliro by Harvika • India
         </p>
         <h1 className="mt-1 font-display text-3xl font-medium text-ink">Admin Sign In</h1>

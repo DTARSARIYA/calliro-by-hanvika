@@ -86,7 +86,7 @@ export default function AdminDiamondsPage() {
               {rows.length === 0 ? (
                 <tr><td colSpan={5} className="px-4 py-6 text-center text-stone">No diamonds recorded yet.</td></tr>
               ) : rows.map((d) => (
-                <tr key={d.id}>
+                <tr key={d.id} className="transition-colors hover:bg-ivory/55">
                   <td className="px-4 py-3 font-medium text-ink">{d.sku}</td>
                   <td className="px-4 py-3">{d.shape}</td>
                   <td className="px-4 py-3 tabular-nums">{d.carat} ct</td>

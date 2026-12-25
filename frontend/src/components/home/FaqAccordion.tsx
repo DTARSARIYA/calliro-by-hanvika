@@ -29,15 +29,11 @@ export function FaqAccordion() {
       <Container>
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
           <div className="lg:col-span-5">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-champagne-dark">
-              Calliro Guidance
-            </p>
-            <h2 className="mt-2 font-display text-[31px] font-semibold leading-tight text-ink">
-              Lab Grown Diamond FAQs
+            <h2 className="font-display text-[30px] font-normal leading-tight tracking-[-0.01em] text-ink sm:text-[34px]">
+              Frequently Asked Questions
             </h2>
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-stone">
-              Straightforward answers on how Calliro approaches lab-grown diamonds, pricing
-              transparency, and consultations.
+              Common questions about lab-grown diamonds, pricing, certifications, and appointments.
             </p>
           </div>
 
@@ -49,9 +45,9 @@ export function FaqAccordion() {
                   <button
                     type="button"
                     onClick={() => setOpenIdx(isOpen ? null : idx)}
-                    className="flex w-full items-center justify-between gap-4 py-5 text-left"
+                    className="group flex w-full cursor-pointer items-center justify-between gap-4 py-5 text-left transition-colors"
                   >
-                    <span className="text-[16px] font-medium text-ink">{item.q}</span>
+                    <span className="text-[16px] font-medium text-ink transition-colors group-hover:text-heritage">{item.q}</span>
                     {isOpen ? (
                       <Minus className="h-4 w-4 shrink-0 text-heritage" />
                     ) : (

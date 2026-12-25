@@ -308,8 +308,8 @@ export default function AdminProductEditPage() {
                 </thead>
                 <tbody className="divide-y divide-hairline">
                   {product.variants.map((v) => (
-                    <tr key={v.id}>
-                      <td className="py-2 font-mono">{v.sku}</td>
+                    <tr key={v.id} className="transition-colors hover:bg-ivory/55">
+                      <td className="py-2 font-sans tabular-nums">{v.sku}</td>
                       <td>{v.metalType}</td>
                       <td>{v.metalPurity}</td>
                       <td>{v.ringSize || '—'}</td>

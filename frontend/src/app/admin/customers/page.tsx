@@ -51,7 +51,7 @@ export default function AdminCustomersPage() {
               {rows.length === 0 ? (
                 <tr><td colSpan={5} className="px-4 py-6 text-center text-stone">No customers found.</td></tr>
               ) : rows.map((c) => (
-                <tr key={c.id}>
+                <tr key={c.id} className="transition-colors hover:bg-ivory/55">
                   <td className="px-4 py-3 font-medium text-ink">{c.fullName || '—'}</td>
                   <td className="px-4 py-3 text-stone">{c.email || '—'}</td>
                   <td className="px-4 py-3 text-stone">{c.phone || '—'}</td>

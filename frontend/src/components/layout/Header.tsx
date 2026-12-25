@@ -1,16 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from '@/compat/link';
-import { ChevronDown, ChevronLeft, ChevronRight, Heart, Menu, ShoppingBag, Sparkles, User, X } from 'lucide-react';
+import { Heart, Menu, ShoppingBag, User, X } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { SearchAutocomplete } from '@/components/catalog/SearchAutocomplete';
 import { CartDrawer } from '@/components/checkout/CartDrawer';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
+import { buttonClasses } from '@/components/ui/Button';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 
 const ANNOUNCEMENTS = [
-  'Calliro by Harvika • Lab-Grown Diamond Fine Jewellery',
-  'Transparent INR (₹) Price Breakup on Every Eligible Piece',
-  'Book a Private Video Consultation with Our Specialists',
+  'Calliro by Harvika — Lab-Grown Diamond Fine Jewellery',
+  'Full INR price breakup shown on every eligible design',
+  'Book a private video appointment with our jewellery team',
 ];
 
 const NAV_ITEMS = [
@@ -29,35 +31,35 @@ const NAV_ITEMS = [
 
 export function Header() {
   const [tickerIdx, setTickerIdx] = useState(0);
+  const [tickerPaused, setTickerPaused] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [megaOpen, setMegaOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const { customer } = useAuth();
   const { cart } = useCart();
 
+  useEffect(() => {
+    if (tickerPaused) return;
+    const timer = setInterval(() => {
+      setTickerIdx((i) => (i + 1) % ANNOUNCEMENTS.length);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [tickerPaused]);
+
   return (
     <header className="sticky top-0 z-40 w-full bg-white" onMouseLeave={() => setMegaOpen(false)}>
-      {/* Tier 1: 35px Solid Black Announcement Carousel */}
-      <div className="flex h-[35px] items-center justify-between bg-black px-4 text-white">
-        <button
-          type="button"
-          onClick={() => setTickerIdx((i) => (i - 1 + ANNOUNCEMENTS.length) % ANNOUNCEMENTS.length)}
-          aria-label="Previous announcement"
-          className="text-white/75 hover:text-white"
+      {/* Tier 1: 35px Solid Black Announcement Carousel (auto-rotates every 4s) */}
+      <div
+        className="flex h-[35px] items-center justify-center overflow-hidden bg-black px-4 text-white"
+        onMouseEnter={() => setTickerPaused(true)}
+        onMouseLeave={() => setTickerPaused(false)}
+      >
+        <p
+          key={tickerIdx}
+          className="animate-fade-down truncate text-center text-[12px] font-medium tracking-[0.02em]"
         >
-          <ChevronLeft className="h-3.5 w-3.5" />
-        </button>
-        <p className="truncate px-3 text-center text-[12px] font-medium tracking-[0.02em]">
           {ANNOUNCEMENTS[tickerIdx]}
         </p>
-        <button
-          type="button"
-          onClick={() => setTickerIdx((i) => (i + 1) % ANNOUNCEMENTS.length)}
-          aria-label="Next announcement"
-          className="text-white/75 hover:text-white"
-        >
-          <ChevronRight className="h-3.5 w-3.5" />
-        </button>
       </div>
 
       {/* Tier 2: 64px Main Utility Bar */}
@@ -73,14 +75,7 @@ export function Header() {
               {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
 
-            <Link href="/" className="shrink-0 leading-none">
-              <span className="font-display text-[26px] font-semibold tracking-[0.1em] text-heritage">
-                Calliro
-              </span>
-              <span className="ml-1.5 hidden text-[9px] uppercase tracking-[0.22em] text-stone sm:inline">
-                by Harvika
-              </span>
-            </Link>
+            <BrandLogo href="/" tone="heritage" size="md" />
 
             <div className="hidden w-full max-w-sm md:block">
               <SearchAutocomplete />
@@ -90,16 +85,18 @@ export function Header() {
           <div className="flex shrink-0 items-center gap-2.5 sm:gap-3.5">
             <Link
               href="/custom-ring-builder"
-              className="hidden items-center gap-1.5 rounded-full bg-[#F6F1E5] px-3.5 py-1.5 text-[11px] font-medium text-heritage transition-colors hover:bg-[#ECE3CF] xl:inline-flex"
+              className="hidden whitespace-nowrap px-2 py-1.5 text-[12px] font-medium text-ink transition-colors hover:text-heritage xl:inline-flex"
             >
-              <Sparkles className="h-3.5 w-3.5" /> Build Your Jewelry
+              Custom Studio
             </Link>
-            <Link
-              href="/appointments"
-              className="hidden rounded-full border border-hairline px-3.5 py-1.5 text-[11px] font-medium text-ink transition-colors hover:border-heritage xl:inline-flex"
-            >
-              Book Consultation
-            </Link>
+            <div className="hidden xl:flex">
+              <Link
+                href="/appointments"
+                className={buttonClasses('outline', 'sm')}
+              >
+                Book a Visit
+              </Link>
+            </div>
             <Link
               href={customer ? '/account' : '/login'}
               aria-label="Account"
@@ -132,43 +129,41 @@ export function Header() {
       </div>
 
       {/* Tier 3: 41px Centered Single-Line Category Navigation Bar */}
-      <div className="hidden h-[41px] items-center justify-center border-b border-hairline bg-white lg:flex">
-        <Container className="flex items-center justify-center gap-5 overflow-x-auto no-scrollbar">
+      <div
+        className="relative hidden lg:block"
+        onMouseLeave={() => setMegaOpen(false)}
+      >
+      <div className="flex h-[41px] items-center justify-center border-b border-hairline bg-white">
+        <Container className="flex items-center justify-center gap-3.5 overflow-x-auto no-scrollbar xl:gap-5">
           {NAV_ITEMS.slice(0, 9).map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              onMouseEnter={() => item.href === '/jewelry' && setMegaOpen(true)}
-              className="whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.06em] text-ink transition-colors hover:text-heritage"
+              onMouseEnter={() => setMegaOpen(item.href === '/jewelry')}
+              className="link-underline whitespace-nowrap py-1.5 text-[10.5px] font-medium uppercase tracking-[0.06em] text-ink transition-colors duration-200 hover:text-heritage xl:text-[11px]"
             >
               {item.label}
             </Link>
           ))}
-          <button
-            type="button"
-            onClick={() => setMegaOpen((v) => !v)}
-            className="flex items-center gap-1 whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.06em] text-ink hover:text-heritage"
-          >
-            More <ChevronDown className="h-3 w-3" />
-          </button>
           <Link
             href="/style-quiz"
-            className="whitespace-nowrap rounded-full bg-[#F6F1E5] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-heritage hover:bg-[#ECE3CF]"
+            onMouseEnter={() => setMegaOpen(false)}
+            className="link-underline whitespace-nowrap py-1.5 text-[10.5px] font-medium uppercase tracking-[0.06em] text-heritage transition-colors duration-200 hover:text-ink xl:text-[11px]"
           >
-            Style Quiz
+            Style Guide
           </Link>
         </Container>
       </div>
 
-      {/* Mega Menu */}
+      {/* Mega Menu (Overlay — prevents layout shift) */}
       {megaOpen && (
-        <div className="animate-fade-down hidden border-b border-hairline bg-white shadow-lg lg:block">
-          <Container className="grid grid-cols-4 gap-8 py-8">
-            <div className="col-span-3">
-              <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-stone">
+        <div className="animate-fade-down absolute left-0 right-0 top-full z-50 border-b border-hairline bg-white shadow-lg">
+          <Container className="grid grid-cols-1 gap-8 py-8 lg:grid-cols-4">
+            <div className="lg:col-span-3">
+              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-stone">
                 All Categories
               </p>
-              <div className="grid grid-cols-3 gap-x-6 gap-y-2.5 text-sm">
+              <div className="grid grid-cols-2 gap-x-6 gap-y-2.5 text-sm lg:grid-cols-3">
                 {NAV_ITEMS.map((cat) => (
                   <Link
                     key={cat.href}
@@ -182,8 +177,8 @@ export function Header() {
               </div>
             </div>
             <div className="space-y-2.5 border-l border-hairline pl-6 text-xs">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-stone">
-                Experiences
+              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-stone">
+                Services
               </p>
               <Link href="/custom-ring-builder" onClick={() => setMegaOpen(false)} className="block text-ink hover:text-heritage">Custom Ring Builder</Link>
               <Link href="/appointments" onClick={() => setMegaOpen(false)} className="block text-ink hover:text-heritage">Video Consultation</Link>
@@ -194,6 +189,7 @@ export function Header() {
           </Container>
         </div>
       )}
+      </div>
 
       {/* Mobile Search */}
       <div className="border-b border-hairline px-4 py-2 md:hidden">
@@ -214,11 +210,11 @@ export function Header() {
                 {item.label}
               </Link>
             ))}
-            <Link href="/custom-ring-builder" onClick={() => setMobileOpen(false)} className="border border-hairline bg-[#FEF5F1] px-3 py-2.5 font-medium text-heritage">
-              Build Your Jewelry
+            <Link href="/custom-ring-builder" onClick={() => setMobileOpen(false)} className="rounded-sm border border-heritage/30 px-3 py-2.5 font-medium text-heritage">
+              Custom Studio
             </Link>
-            <Link href="/appointments" onClick={() => setMobileOpen(false)} className="border border-hairline px-3 py-2.5">
-              Book Consultation
+            <Link href="/appointments" onClick={() => setMobileOpen(false)} className="rounded-sm border border-hairline px-3 py-2.5">
+              Book a Visit
             </Link>
           </div>
         </nav>

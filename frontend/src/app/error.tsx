@@ -1,3 +1,5 @@
+import { buttonClasses } from '@/components/ui/Button';
+
 export default function GlobalError({
   reset,
 }: {
@@ -6,7 +8,7 @@ export default function GlobalError({
 }) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-ivory px-6 text-center">
-      <p className="text-[10px] font-medium uppercase tracking-[0.26em] text-champagne-dark">
+      <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-champagne-dark">
         Unexpected Error
       </p>
       <h1 className="mt-3 font-display text-4xl font-normal text-ink">
@@ -18,7 +20,7 @@ export default function GlobalError({
       <button
         type="button"
         onClick={reset}
-        className="mt-6 bg-heritage px-6 py-3 text-[11px] font-medium uppercase tracking-[0.18em] text-ivory hover:bg-ink"
+        className={buttonClasses('primary', 'md', 'mt-6')}
       >
         Try Again
       </button>

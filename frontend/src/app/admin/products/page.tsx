@@ -179,7 +179,7 @@ export default function AdminProductsPage() {
             </thead>
             <tbody className="divide-y divide-hairline">
               {products.map((p) => (
-                <tr key={p.id}>
+                <tr key={p.id} className="transition-colors hover:bg-ivory/55">
                   <td className="px-4 py-3 font-medium text-ink">
                     {p.name} {p.isDemo && <Badge tone="amber" className="ml-1">DEMO</Badge>}
                   </td>

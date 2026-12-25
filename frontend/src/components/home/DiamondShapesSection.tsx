@@ -14,10 +14,10 @@ const SHAPES = [
 
 export function DiamondShapesSection() {
   return (
-    <section className="bg-[#FBF4F0] py-16">
+    <section className="bg-[#F6F1E5] py-12 sm:py-16">
       <Container>
-        <div className="mb-12 text-center">
-          <h2 className="font-display text-[32px] font-semibold leading-tight text-ink sm:text-[38px]">
+        <div className="mb-8 text-center sm:mb-12">
+          <h2 className="font-display text-[30px] font-normal leading-tight tracking-[-0.01em] text-ink sm:text-[38px]">
             Diamond by Shapes and Cuts
           </h2>
           <p className="mt-2 text-sm text-ink/75">
@@ -32,7 +32,7 @@ export function DiamondShapesSection() {
               href={`/search?q=${encodeURIComponent(s.q)}`}
               className="group flex flex-col items-center gap-3 text-center"
             >
-              <div className="flex h-[108px] w-[108px] items-center justify-center transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110">
+              <div className="flex h-[88px] w-[88px] items-center justify-center transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110 sm:h-[108px] sm:w-[108px]">
                 <img
                   src={s.image}
                   alt={`${s.name} cut lab-grown diamond`}

@@ -96,8 +96,8 @@ export default function AdminCouponsPage() {
                 {rows.length === 0 ? (
                   <tr><td colSpan={5} className="px-4 py-6 text-center text-stone">No coupons created yet.</td></tr>
                 ) : rows.map((c) => (
-                  <tr key={c.id}>
-                    <td className="px-4 py-3 font-mono font-medium text-ink">{c.code}</td>
+                  <tr key={c.id} className="transition-colors hover:bg-ivory/55">
+                    <td className="px-4 py-3 font-sans tabular-nums font-medium text-ink">{c.code}</td>
                     <td className="px-4 py-3">{c.discountType === 'percent' ? `${c.discountValue}%` : `₹${c.discountValue}`}</td>
                     <td className="px-4 py-3 tabular-nums">{c.usedCount}{c.usageLimit ? ` / ${c.usageLimit}` : ''}</td>
                     <td className="px-4 py-3"><Badge tone={c.isActive ? 'sage' : 'neutral'}>{c.isActive ? 'Active' : 'Inactive'}</Badge></td>

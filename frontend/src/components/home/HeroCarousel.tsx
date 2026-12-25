@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import Link from '@/compat/link';
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
+import { buttonClasses } from '@/components/ui/Button';
 
 export interface CmsHeroInput {
   id: number;
@@ -39,24 +40,24 @@ const DEFAULT_SLIDES: Slide[] = [
     pureImage: true,
   },
   {
-    eyebrow: 'Calliro by Harvika • India',
+    eyebrow: 'New Collection',
     title: 'Lab-Grown Diamond Fine Jewellery',
     subtitle:
-      'Contemporary everyday luxury and Indian heritage silhouettes with transparent INR pricing and dedicated concierge guidance.',
-    ctaLabel: 'Explore Jewellery',
+      'Fine diamond rings, earrings, necklaces, and heritage pieces priced clearly in INR.',
+    ctaLabel: 'Shop Jewellery',
     ctaHref: '/jewelry',
-    secondaryLabel: 'Custom Ring Builder',
+    secondaryLabel: 'Custom Ring Studio',
     secondaryHref: '/custom-ring-builder',
     image: null,
   },
   {
-    eyebrow: 'Bespoke Studio',
-    title: 'Design Your Signature Piece',
+    eyebrow: 'Made to Order',
+    title: 'Design Your Own Ring',
     subtitle:
-      'Select your setting style, metal purity, diamond shape, carat weight, and ring size for a specialist quotation.',
-    ctaLabel: 'Start Building',
+      'Pick your setting, gold purity, diamond shape, carat weight, and ring size to request a quote.',
+    ctaLabel: 'Open Ring Studio',
     ctaHref: '/custom-ring-builder',
-    secondaryLabel: 'Book Consultation',
+    secondaryLabel: 'Book a Visit',
     secondaryHref: '/appointments',
     image: null,
   },
@@ -66,12 +67,12 @@ export function HeroCarousel({ cmsHeroes = [] }: { cmsHeroes?: CmsHeroInput[] })
   const dynamicSlides: Slide[] = cmsHeroes
     .filter((h) => h.sectionType === 'hero' && h.title)
     .map((h) => ({
-      eyebrow: 'Calliro by Harvika • Featured',
+      eyebrow: 'Featured Collection',
       title: h.title || '',
       subtitle: h.subtitle || '',
-      ctaLabel: h.ctaLabel || 'Explore Collection',
+      ctaLabel: h.ctaLabel || 'Shop Collection',
       ctaHref: h.ctaHref || '/jewelry',
-      secondaryLabel: 'Book Consultation',
+      secondaryLabel: 'Book a Visit',
       secondaryHref: '/appointments',
       image: h.mediaUrl || null,
       pureImage: Boolean(h.config?.pureImage),
@@ -93,7 +94,7 @@ export function HeroCarousel({ cmsHeroes = [] }: { cmsHeroes?: CmsHeroInput[] })
 
   return (
     <section
-      className="relative w-full overflow-hidden border-b border-hairline bg-heritage"
+      className="group relative w-full overflow-hidden border-b border-hairline bg-heritage"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
@@ -122,7 +123,7 @@ export function HeroCarousel({ cmsHeroes = [] }: { cmsHeroes?: CmsHeroInput[] })
 
           <Container className="relative z-10 flex min-h-[340px] flex-col justify-center py-16 sm:min-h-[460px] sm:py-20 lg:min-h-[520px]">
             <div key={active} className="max-w-2xl">
-              <p className="animate-fade-up mb-3 text-[10px] font-medium uppercase tracking-[0.28em] text-[#E8D6B3]">
+              <p className="animate-fade-up mb-3 text-[11px] font-medium uppercase tracking-[0.12em] text-[#E8D6B3]">
                 {slide.eyebrow}
               </p>
               <h1 className="animate-fade-up-delay-1 font-display text-4xl font-normal leading-[1.08] text-ivory sm:text-5xl lg:text-6xl">
@@ -134,14 +135,14 @@ export function HeroCarousel({ cmsHeroes = [] }: { cmsHeroes?: CmsHeroInput[] })
               <div className="animate-fade-up-delay-3 mt-8 flex flex-wrap gap-3">
                 <Link
                   href={slide.ctaHref}
-                  className="inline-flex items-center gap-2 bg-ivory px-7 py-3 text-[11px] font-medium uppercase tracking-[0.16em] text-heritage transition-colors hover:bg-champagne hover:text-surface"
+                  className={buttonClasses('ivory', 'lg')}
                 >
-                  {slide.ctaLabel} <ArrowRight className="h-3.5 w-3.5" />
+                  {slide.ctaLabel}
                 </Link>
                 {slide.secondaryLabel && (
                   <Link
                     href={slide.secondaryHref}
-                    className="inline-flex items-center border border-ivory/60 px-7 py-3 text-[11px] font-medium uppercase tracking-[0.16em] text-ivory transition-colors hover:bg-ivory/15"
+                    className={buttonClasses('ivory-outline', 'lg')}
                   >
                     {slide.secondaryLabel}
                   </Link>
@@ -158,17 +159,17 @@ export function HeroCarousel({ cmsHeroes = [] }: { cmsHeroes?: CmsHeroInput[] })
             type="button"
             onClick={() => setActive((i) => (i - 1 + slides.length) % slides.length)}
             aria-label="Previous slide"
-            className="absolute left-4 top-1/2 z-20 hidden -translate-y-1/2 border border-ivory/35 bg-ink/20 p-2 text-ivory hover:bg-ink/40 sm:block"
+            className="absolute left-3 top-1/2 z-20 -translate-x-1 -translate-y-1/2 cursor-pointer p-2 text-ivory/90 opacity-100 transition-all duration-300 hover:text-white focus-visible:opacity-100 focus-visible:outline-none sm:left-5 sm:opacity-0 sm:group-hover:translate-x-0 sm:group-hover:opacity-100"
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-6 w-6 stroke-[1.5]" />
           </button>
           <button
             type="button"
             onClick={() => setActive((i) => (i + 1) % slides.length)}
             aria-label="Next slide"
-            className="absolute right-4 top-1/2 z-20 hidden -translate-y-1/2 border border-ivory/35 bg-ink/20 p-2 text-ivory hover:bg-ink/40 sm:block"
+            className="absolute right-3 top-1/2 z-20 -translate-y-1/2 translate-x-1 cursor-pointer p-2 text-ivory/90 opacity-100 transition-all duration-300 hover:text-white focus-visible:opacity-100 focus-visible:outline-none sm:right-5 sm:opacity-0 sm:group-hover:translate-x-0 sm:group-hover:opacity-100"
           >
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-6 w-6 stroke-[1.5]" />
           </button>
           <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 gap-2">
             {slides.map((s, idx) => (

@@ -1,19 +1,32 @@
 import type { ButtonHTMLAttributes } from 'react';
 
-type Variant = 'primary' | 'secondary' | 'outline';
+export type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'outline'
+  | 'ivory'
+  | 'ivory-outline'
+  | 'ghost'
+  | 'danger';
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: Variant;
+export type ButtonSize = 'sm' | 'md' | 'lg';
+
+export function buttonClasses(
+  variant: ButtonVariant = 'primary',
+  size: ButtonSize = 'md',
+  className = ''
+) {
+  return `calliro-btn calliro-btn--${variant} calliro-btn--${size} ${className}`.trim();
 }
 
-const variantStyles: Record<Variant, string> = {
-  primary: 'bg-heritage text-ivory hover:bg-ink border border-heritage',
-  secondary: 'bg-champagne text-surface hover:bg-champagne-dark border border-champagne',
-  outline: 'bg-transparent text-ink hover:bg-heritage hover:text-ivory hover:border-heritage border border-ink/70',
-};
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+}
 
 export function Button({
   variant = 'primary',
+  size = 'md',
   className = '',
   type = 'button',
   ...props
@@ -21,7 +34,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center rounded-none px-6 py-3 text-[11px] font-medium uppercase tracking-[0.18em] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${variantStyles[variant]} ${className}`}
+      className={buttonClasses(variant, size, className)}
       {...props}
     />
   );

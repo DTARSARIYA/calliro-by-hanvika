@@ -136,7 +136,7 @@ export default function AdminOrdersPage() {
               {orders.length === 0 ? (
                 <tr><td colSpan={7} className="px-4 py-6 text-center text-stone">No orders yet.</td></tr>
               ) : orders.map((o) => (
-                <tr key={o.id}>
+                <tr key={o.id} className="transition-colors hover:bg-ivory/55">
                   <td className="px-4 py-3 font-medium text-ink">{o.orderNumber}</td>
                   <td className="px-4 py-3 text-stone">{o.customerEmail || o.customerPhone || '—'}</td>
                   <td className="px-4 py-3 tabular-nums">{formatInrFromPaise(o.totalPaise)}</td>

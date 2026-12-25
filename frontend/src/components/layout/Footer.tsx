@@ -1,15 +1,15 @@
 import Link from '@/compat/link';
 import { Container } from '@/components/ui/Container';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 
 export function Footer() {
   return (
     <footer className="bg-heritage text-white">
-      <Container className="py-14">
-        <div className="grid grid-cols-2 gap-8 md:grid-cols-3 lg:grid-cols-6">
+      <Container className="py-10 sm:py-14">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-3 lg:grid-cols-6">
           <div className="col-span-2 md:col-span-3 lg:col-span-1">
-            <p className="font-display text-3xl font-semibold tracking-[0.08em]">C</p>
-            <p className="mt-2 text-xs text-white/75">Calliro by Harvika</p>
-            <p className="mt-1 text-[11px] text-white/60">Contemporary Indian Fine Jewellery</p>
+            <BrandLogo href="/" tone="ivory" size="md" />
+            <p className="mt-2.5 text-[11px] text-white/65">Contemporary Indian Fine Jewellery</p>
           </div>
 
           <div>

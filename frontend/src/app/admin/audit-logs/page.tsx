@@ -44,10 +44,10 @@ export default function AdminAuditLogsPage() {
               {rows.length === 0 ? (
                 <tr><td colSpan={4} className="px-4 py-6 text-center text-stone">No audit entries yet.</td></tr>
               ) : rows.map((r) => (
-                <tr key={r.id}>
+                <tr key={r.id} className="transition-colors hover:bg-ivory/55">
                   <td className="px-4 py-3 text-stone">{new Date(r.createdAt).toLocaleString('en-IN')}</td>
                   <td className="px-4 py-3">{r.adminEmail || 'system'}</td>
-                  <td className="px-4 py-3 font-mono text-ink">{r.action}</td>
+                  <td className="px-4 py-3 font-sans tabular-nums text-ink">{r.action}</td>
                   <td className="px-4 py-3 text-stone">{r.entityType} {r.entityId ? `#${r.entityId}` : ''}</td>
                 </tr>
               ))}

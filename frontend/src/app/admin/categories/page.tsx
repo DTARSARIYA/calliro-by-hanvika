@@ -82,10 +82,10 @@ export default function AdminCategoriesPage() {
             </thead>
             <tbody className="divide-y divide-hairline">
               {rows.map((r) => (
-                <tr key={r.id}>
+                <tr key={r.id} className="transition-colors hover:bg-ivory/55">
                   <td className="px-4 py-3 tabular-nums">{r.displayOrder}</td>
                   <td className="px-4 py-3 font-medium text-ink">{r.name}</td>
-                  <td className="px-4 py-3 font-mono text-stone">{r.slug}</td>
+                  <td className="px-4 py-3 font-sans tabular-nums text-stone">{r.slug}</td>
                   <td className="px-4 py-3 tabular-nums">{r.productCount}</td>
                   <td className="px-4 py-3"><Badge tone={r.isActive ? 'sage' : 'neutral'}>{r.isActive ? 'Active' : 'Hidden'}</Badge></td>
                 </tr>

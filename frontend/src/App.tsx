@@ -3,6 +3,8 @@ import { BrowserRouter, Outlet, Route, Routes, useLocation } from 'react-router-
 import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
 import { AdminAuthProvider } from '@/context/AdminAuthContext';
+import { Preloader } from '@/components/ui/Preloader';
+import { PageTransition } from '@/components/ui/PageTransition';
 
 import HomePage from '@/app/page';
 import AllJewelryPage from '@/app/jewelry/page';
@@ -22,6 +24,7 @@ import CustomRingBuilderPage from '@/app/custom-ring-builder/page';
 import ComparePage from '@/app/compare/page';
 import StyleQuizPage from '@/app/style-quiz/page';
 import VirtualTryOnPage from '@/app/virtual-try-on/page';
+import TypographyPreviewPage from '@/app/typography-preview/page';
 import NotFound from '@/app/not-found';
 
 import AccountPage from '@/app/account/page';
@@ -68,8 +71,10 @@ export default function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
+      <Preloader />
       <AuthProvider>
         <CartProvider>
+          <PageTransition>
           <Routes>
             {/* Public Storefront */}
             <Route path="/" element={<HomePage />} />
@@ -92,6 +97,7 @@ export default function App() {
             <Route path="/compare" element={<ComparePage />} />
             <Route path="/style-quiz" element={<StyleQuizPage />} />
             <Route path="/virtual-try-on" element={<VirtualTryOnPage />} />
+            <Route path="/typography-preview" element={<TypographyPreviewPage />} />
 
             {/* Customer Account */}
             <Route path="/account" element={<AccountPage />} />
@@ -124,6 +130,7 @@ export default function App() {
             {/* 404 Fallback */}
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </PageTransition>
         </CartProvider>
       </AuthProvider>
     </BrowserRouter>

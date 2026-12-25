@@ -11,10 +11,10 @@ import {
   LogOut,
   Menu,
   Package,
+  PenTool,
   Settings,
   ShieldAlert,
   ShoppingCart,
-  Sparkles,
   Tag,
   Users,
   X,
@@ -22,6 +22,7 @@ import {
 import { useAdminAuth } from '@/context/AdminAuthContext';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 
 const NAV_ITEMS = [
   { label: 'Dashboard', href: '/admin', icon: LayoutDashboard, roles: ['super_admin', 'catalog_manager', 'order_manager', 'support'] },
@@ -31,7 +32,7 @@ const NAV_ITEMS = [
   { label: 'Pricing & GST', href: '/admin/pricing', icon: IndianRupee, roles: ['super_admin'] },
   { label: 'Orders & Tracking', href: '/admin/orders', icon: ShoppingCart, roles: ['super_admin', 'order_manager', 'support'] },
   { label: 'Appointments', href: '/admin/appointments', icon: Calendar, roles: ['super_admin', 'order_manager', 'support'] },
-  { label: 'Custom Rings', href: '/admin/custom-rings', icon: Sparkles, roles: ['super_admin', 'catalog_manager', 'order_manager', 'support'] },
+  { label: 'Custom Rings', href: '/admin/custom-rings', icon: PenTool, roles: ['super_admin', 'catalog_manager', 'order_manager', 'support'] },
   { label: 'Customers', href: '/admin/customers', icon: Users, roles: ['super_admin', 'order_manager', 'support'] },
   { label: 'Coupons', href: '/admin/coupons', icon: Tag, roles: ['super_admin'] },
   { label: 'Homepage CMS', href: '/admin/cms', icon: LayoutTemplate, roles: ['super_admin', 'catalog_manager'] },
@@ -79,10 +80,8 @@ export function AdminShell({
   const sidebarContent = (
     <>
       <div className="border-b border-ivory/15 px-6 py-5">
-        <Link href="/admin" className="font-display text-2xl tracking-[0.08em]">
-          CALLIRO
-        </Link>
-        <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-ivory/60">
+        <BrandLogo href="/admin" tone="ivory" size="sm" />
+        <p className="mt-1.5 text-[10px] uppercase tracking-[0.16em] text-ivory/60">
           India Admin Panel
         </p>
       </div>
@@ -132,8 +131,8 @@ export function AdminShell({
 
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex md:hidden">
-          <div className="flex-1 bg-ink/40" onClick={() => setMobileOpen(false)} />
-          <aside className="relative flex w-64 flex-col bg-heritage text-ivory shadow-xl">
+          <div className="anim-backdrop flex-1 bg-ink/40" onClick={() => setMobileOpen(false)} />
+          <aside className="anim-drawer-right relative flex w-64 flex-col bg-heritage text-ivory shadow-xl">
             <button
               type="button"
               onClick={() => setMobileOpen(false)}

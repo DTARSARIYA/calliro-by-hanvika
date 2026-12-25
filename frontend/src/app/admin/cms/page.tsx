@@ -113,7 +113,7 @@ export default function AdminCmsPage() {
               {sections.length === 0 ? (
                 <tr><td colSpan={5} className="px-4 py-6 text-center text-stone">No CMS sections created yet.</td></tr>
               ) : sections.map((s) => (
-                <tr key={s.id}>
+                <tr key={s.id} className="transition-colors hover:bg-ivory/55">
                   <td className="px-4 py-3 tabular-nums">{s.displayOrder}</td>
                   <td className="px-4 py-3 uppercase text-stone">{s.sectionType}</td>
                   <td className="px-4 py-3 font-medium text-ink">{s.title || '—'}</td>

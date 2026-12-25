@@ -27,10 +27,10 @@ export default function FaqsPage() {
       <Header />
       <main className="flex-1 py-20">
         <Container className="max-w-3xl">
-          <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.26em] text-champagne-dark">
+          <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.1em] text-champagne-dark">
             Guidance
           </p>
-          <h1 className="font-display text-5xl font-normal text-ink">FAQs</h1>
+          <h1 className="font-display text-3xl font-normal text-ink sm:text-5xl">FAQs</h1>
           <div className="mt-12 divide-y divide-hairline border-y border-hairline">
             {FAQS.map((item) => (
               <div key={item.q} className="py-6">

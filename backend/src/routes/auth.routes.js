@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { getDb } from '../config/db.js';
@@ -7,103 +8,126 @@ import { validate } from '../middleware/validate.js';
 import { otpLimiter } from '../middleware/rateLimit.js';
 import { requireCustomerAuth } from '../middleware/auth.js';
 import { AppError, sendSuccess } from '../middleware/errorHandler.js';
-import { requestOtp, verifyOtp } from '../services/otpService.js';
 
 const router = Router();
 
-const requestOtpSchema = z.object({
-  channel: z.enum(['email', 'phone']),
-  target: z.string().min(5).max(120),
-});
-
-const verifyOtpSchema = z.object({
-  channel: z.enum(['email', 'phone']),
-  target: z.string().min(5).max(120),
-  code: z.string().regex(/^[0-9]{6}$/, 'OTP must be a 6-digit code.'),
-  fullName: z.string().trim().min(2).max(100).optional(),
-});
-
-router.post('/auth/otp/request', otpLimiter, validate({ body: requestOtpSchema }), (req, res, next) => {
-  try {
-    const db = getDb();
-    const result = requestOtp(db, {
-      target: req.body.target,
-      channel: req.body.channel,
-      purpose: 'login',
-    });
-    return sendSuccess(res, result);
-  } catch (err) {
-    next(err);
+function normalizeIndianPhone(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) {
+    return digits.slice(2);
   }
+  return digits;
+}
+
+const registerSchema = z.object({
+  fullName: z.string().trim().min(2, 'Full name is required.').max(100),
+  email: z.string().trim().email('Please enter a valid email address.').max(120),
+  phone: z.string().trim().min(10, 'Please enter a valid 10-digit Indian mobile number.').max(16),
+  password: z.string().min(8, 'Password must be at least 8 characters.').max(128),
 });
 
-router.post('/auth/otp/verify', otpLimiter, validate({ body: verifyOtpSchema }), (req, res, next) => {
+const loginSchema = z.object({
+  email: z.string().trim().email('Please enter a valid email address.').max(120),
+  password: z.string().min(1, 'Password is required.').max(128),
+});
+
+function issueCustomerToken(customer) {
+  return jwt.sign(
+    {
+      sub: customer.id,
+      scope: 'customer',
+      email: customer.email,
+      phone: customer.phone,
+    },
+    env.jwtSecret,
+    { expiresIn: env.jwtExpiresIn }
+  );
+}
+
+function serializeCustomer(customer) {
+  return {
+    id: customer.id,
+    fullName: customer.full_name,
+    email: customer.email,
+    phone: customer.phone,
+    isEmailVerified: customer.is_email_verified === 1,
+    isPhoneVerified: customer.is_phone_verified === 1,
+  };
+}
+
+router.post('/auth/register', otpLimiter, validate({ body: registerSchema }), async (req, res, next) => {
   try {
     if (!env.jwtSecret) {
       throw new AppError(
         503,
         'AUTH_NOT_CONFIGURED',
-        'JWT_SECRET is not configured in backend/.env. Cannot issue session token.'
+        'JWT_SECRET is not configured in backend/.env.'
+      );
+    }
+
+    const email = req.body.email.toLowerCase();
+    const phone = normalizeIndianPhone(req.body.phone);
+    if (!/^[6-9][0-9]{9}$/.test(phone)) {
+      throw new AppError(400, 'INVALID_PHONE', 'Please enter a valid 10-digit Indian mobile number.');
+    }
+
+    const db = getDb();
+    const existingEmail = db.prepare('SELECT id FROM customers WHERE LOWER(email) = ?').get(email);
+    if (existingEmail) {
+      throw new AppError(409, 'EMAIL_EXISTS', 'An account with this email already exists. Please sign in.');
+    }
+
+    const existingPhone = db.prepare('SELECT id FROM customers WHERE phone = ?').get(phone);
+    if (existingPhone) {
+      throw new AppError(409, 'PHONE_EXISTS', 'An account with this mobile number already exists.');
+    }
+
+    const passwordHash = await bcrypt.hash(req.body.password, 12);
+    const ins = db
+      .prepare(
+        `INSERT INTO customers (full_name, email, phone, password_hash, is_email_verified, is_phone_verified, is_active)
+         VALUES (?, ?, ?, ?, 0, 0, 1)`
+      )
+      .run(req.body.fullName, email, phone, passwordHash);
+
+    const customer = db.prepare('SELECT * FROM customers WHERE id = ?').get(ins.lastInsertRowid);
+    const token = issueCustomerToken(customer);
+
+    return sendSuccess(res, { token, customer: serializeCustomer(customer) }, undefined, 201);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/auth/login', otpLimiter, validate({ body: loginSchema }), async (req, res, next) => {
+  try {
+    if (!env.jwtSecret) {
+      throw new AppError(
+        503,
+        'AUTH_NOT_CONFIGURED',
+        'JWT_SECRET is not configured in backend/.env.'
       );
     }
 
     const db = getDb();
-    const { target, channel } = verifyOtp(db, {
-      target: req.body.target,
-      channel: req.body.channel,
-      code: req.body.code,
-      purpose: 'login',
-    });
+    const email = req.body.email.toLowerCase();
+    const customer = db.prepare('SELECT * FROM customers WHERE LOWER(email) = ?').get(email);
 
-    const column = channel === 'email' ? 'email' : 'phone';
-    const verifiedCol = channel === 'email' ? 'is_email_verified' : 'is_phone_verified';
-
-    let customer = db.prepare(`SELECT * FROM customers WHERE ${column} = ?`).get(target);
-    if (!customer) {
-      const insert = db
-        .prepare(
-          `INSERT INTO customers (full_name, ${column}, ${verifiedCol})
-           VALUES (?, ?, 1)`
-        )
-        .run(req.body.fullName || null, target);
-      customer = db.prepare('SELECT * FROM customers WHERE id = ?').get(insert.lastInsertRowid);
-    } else {
-      db.prepare(
-        `UPDATE customers
-         SET ${verifiedCol} = 1,
-             full_name = COALESCE(full_name, ?),
-             updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-         WHERE id = ?`
-      ).run(req.body.fullName || null, customer.id);
-      customer = db.prepare('SELECT * FROM customers WHERE id = ?').get(customer.id);
+    if (!customer || !customer.password_hash) {
+      throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
     }
 
     if (customer.is_active !== 1) {
       throw new AppError(403, 'ACCOUNT_DISABLED', 'Your account has been disabled.');
     }
 
-    const token = jwt.sign(
-      {
-        sub: customer.id,
-        scope: 'customer',
-        email: customer.email,
-        phone: customer.phone,
-      },
-      env.jwtSecret,
-      { expiresIn: env.jwtExpiresIn }
-    );
+    const ok = await bcrypt.compare(req.body.password, customer.password_hash);
+    if (!ok) {
+      throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
+    }
 
-    return sendSuccess(res, {
-      token,
-      customer: {
-        id: customer.id,
-        fullName: customer.full_name,
-        email: customer.email,
-        phone: customer.phone,
-        isEmailVerified: customer.is_email_verified === 1,
-        isPhoneVerified: customer.is_phone_verified === 1,
-      },
-    });
+    const token = issueCustomerToken(customer);
+    return sendSuccess(res, { token, customer: serializeCustomer(customer) });
   } catch (err) {
     next(err);
   }

@@ -137,7 +137,7 @@ export default function AdminReportsPage() {
                   </tr>
                 ) : (
                   data.orders.map((o) => (
-                    <tr key={o.orderNumber}>
+                    <tr key={o.orderNumber} className="transition-colors hover:bg-ivory/55">
                       <td className="px-4 py-3 font-medium text-ink">{o.orderNumber}</td>
                       <td className="px-4 py-3"><Badge tone="gold">{o.status}</Badge></td>
                       <td className="px-4 py-3">{o.paymentStatus}</td>

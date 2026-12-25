@@ -118,7 +118,7 @@ export default function AdminPricingPage() {
                   {data.settings.map((s) => (
                     <li key={s.key} className="flex flex-wrap items-center justify-between gap-2 py-3">
                       <div>
-                        <p className="font-mono text-ink">{s.key}</p>
+                        <p className="font-sans tabular-nums text-ink">{s.key}</p>
                         <p className="text-stone">{s.description}</p>
                       </div>
                       <Badge tone={s.approval_status === 'Approved' ? 'sage' : 'amber'}>

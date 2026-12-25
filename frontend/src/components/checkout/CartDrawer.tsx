@@ -2,6 +2,7 @@ import Link from '@/compat/link';
 import { Trash2, X } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { formatInrFromPaise, formatMetalType } from '@/lib/format';
+import { buttonClasses } from '@/components/ui/Button';
 
 export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { cart, removeItem } = useCart();
@@ -9,8 +10,8 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="flex-1 bg-ink/45 transition-opacity" onClick={onClose} />
-      <aside className="animate-fade-down flex h-full w-full max-w-md flex-col bg-surface shadow-2xl">
+      <div className="anim-backdrop flex-1 bg-ink/45" onClick={onClose} />
+      <aside className="anim-drawer-right flex h-full w-full max-w-md flex-col bg-surface shadow-2xl">
         <div className="flex items-center justify-between border-b border-hairline px-6 py-4">
           <p className="font-display text-2xl font-normal text-ink">
             Shopping Bag ({cart.itemCount})
@@ -30,9 +31,9 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
               <Link
                 href="/jewelry"
                 onClick={onClose}
-                className="mt-6 inline-flex bg-heritage px-6 py-3 text-[11px] font-medium uppercase tracking-[0.16em] text-ivory hover:bg-ink"
+                className={buttonClasses('primary', 'md', 'mt-6')}
               >
-                Explore Jewellery
+                Shop Jewellery
               </Link>
             </div>
           ) : (
@@ -77,14 +78,14 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
               <Link
                 href="/cart"
                 onClick={onClose}
-                className="border border-ink py-2.5 text-center text-[11px] font-medium uppercase tracking-[0.14em] text-ink hover:bg-ink hover:text-ivory"
+                className={buttonClasses('outline', 'sm', 'w-full')}
               >
                 View Bag
               </Link>
               <Link
                 href="/checkout"
                 onClick={onClose}
-                className="bg-heritage py-2.5 text-center text-[11px] font-medium uppercase tracking-[0.14em] text-ivory hover:bg-ink"
+                className={buttonClasses('primary', 'sm', 'w-full')}
               >
                 Checkout
               </Link>

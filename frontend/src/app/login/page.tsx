@@ -6,165 +6,174 @@ import { Container } from '@/components/ui/Container';
 import { Button } from '@/components/ui/Button';
 import { apiFetch } from '@/lib/api';
 import { useAuth, type CustomerProfile } from '@/context/AuthContext';
+import { useDocumentMeta } from '@/lib/useDocumentMeta';
 
 export default function LoginPage() {
+  useDocumentMeta('Sign In or Create Account | Calliro by Harvika');
   const router = useRouter();
   const { setSession } = useAuth();
-  const [channel, setChannel] = useState<'phone' | 'email'>('phone');
-  const [target, setTarget] = useState('');
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [fullName, setFullName] = useState('');
-  const [code, setCode] = useState('');
-  const [step, setStep] = useState<'request' | 'verify'>('request');
-  const [notice, setNotice] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function handleRequestOtp(e: React.FormEvent) {
-    e.preventDefault();
+  function switchMode(next: 'login' | 'register') {
+    setAuthMode(next);
     setError(null);
-    setNotice(null);
-    setBusy(true);
-    try {
-      const res = await apiFetch<{ adapterNotice: string | null }>('/auth/otp/request', {
-        method: 'POST',
-        body: JSON.stringify({ channel, target }),
-      });
-      setNotice(
-        res.data.adapterNotice ||
-          `OTP sent to your ${channel === 'email' ? 'email address' : 'mobile number'}.`
-      );
-      setStep('verify');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to request OTP.');
-    } finally {
-      setBusy(false);
-    }
   }
 
-  async function handleVerifyOtp(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setBusy(true);
     try {
-      const res = await apiFetch<{ token: string; customer: CustomerProfile }>('/auth/otp/verify', {
+      const endpoint = authMode === 'register' ? '/auth/register' : '/auth/login';
+      const body =
+        authMode === 'register'
+          ? { fullName: fullName.trim(), email: email.trim(), phone: phone.trim(), password }
+          : { email: email.trim(), password };
+
+      const res = await apiFetch<{ token: string; customer: CustomerProfile }>(endpoint, {
         method: 'POST',
-        body: JSON.stringify({
-          channel,
-          target,
-          code,
-          fullName: fullName.trim() || undefined,
-        }),
+        body: JSON.stringify(body),
       });
       setSession(res.data.token, res.data.customer);
       router.push('/account');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'OTP verification failed.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : authMode === 'register'
+            ? 'Unable to create account.'
+            : 'Unable to sign in.'
+      );
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-ivory">
       <Header />
       <main className="flex-1 py-16">
         <Container className="max-w-md">
-          <div className="rounded-sm border border-hairline bg-surface p-8">
-            <h1 className="font-display text-3xl font-medium text-ink">Customer Sign In</h1>
-            <p className="mt-2 text-xs text-stone">
-              Sign in securely with your Indian mobile number or email OTP.
+          <div className="rounded-[2px] border border-hairline bg-surface p-8">
+            <h1 className="font-display text-3xl font-normal text-ink">
+              {authMode === 'login' ? 'Sign In' : 'Create Account'}
+            </h1>
+            <p className="mt-1.5 text-xs text-stone">
+              {authMode === 'login'
+                ? 'Sign in with your email address and password.'
+                : 'Create your Calliro account to save addresses, wishlist, and orders.'}
             </p>
 
-            <div className="mt-6 grid grid-cols-2 gap-2">
-              {(['phone', 'email'] as const).map((mode) => (
+            {/* Sign In / Create Account Switcher */}
+            <div className="mt-6 flex border-b border-hairline">
+              {(
+                [
+                  { id: 'login', label: 'Sign In' },
+                  { id: 'register', label: 'Create Account' },
+                ] as const
+              ).map((tab) => (
                 <button
-                  key={mode}
+                  key={tab.id}
                   type="button"
-                  onClick={() => {
-                    setChannel(mode);
-                    setStep('request');
-                    setError(null);
-                    setNotice(null);
-                  }}
-                  className={`rounded-sm border py-2 text-xs font-semibold uppercase tracking-[0.1em] ${
-                    channel === mode
-                      ? 'border-heritage bg-heritage text-ivory'
-                      : 'border-hairline text-stone hover:border-champagne'
+                  onClick={() => switchMode(tab.id)}
+                  className={`flex-1 border-b-2 pb-2.5 text-xs font-medium transition-colors ${
+                    authMode === tab.id
+                      ? 'border-heritage text-heritage'
+                      : 'border-transparent text-stone hover:text-ink'
                   }`}
                 >
-                  {mode === 'phone' ? 'Phone OTP' : 'Email OTP'}
+                  {tab.label}
                 </button>
               ))}
             </div>
 
-            {step === 'request' ? (
-              <form onSubmit={handleRequestOtp} className="mt-6 space-y-4">
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+              {authMode === 'register' && (
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-stone">
-                    {channel === 'phone' ? 'Indian Mobile Number' : 'Email Address'}
+                  <label htmlFor="auth-name" className="mb-1.5 block text-[11px] font-medium text-stone">
+                    Full Name
                   </label>
                   <input
-                    type={channel === 'email' ? 'email' : 'tel'}
-                    required
-                    value={target}
-                    onChange={(e) => setTarget(e.target.value)}
-                    placeholder={channel === 'phone' ? '10-digit mobile number' : 'you@example.com'}
-                    className="w-full rounded-sm border border-hairline bg-ivory px-3 py-2.5 text-sm text-ink focus:border-champagne focus:outline-none"
-                  />
-                </div>
-                <Button type="submit" className="w-full" disabled={busy}>
-                  {busy ? 'Sending…' : 'Send OTP'}
-                </Button>
-              </form>
-            ) : (
-              <form onSubmit={handleVerifyOtp} className="mt-6 space-y-4">
-                <div>
-                  <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-stone">
-                    6-Digit OTP
-                  </label>
-                  <input
+                    id="auth-name"
                     type="text"
-                    inputMode="numeric"
-                    maxLength={6}
                     required
-                    value={code}
-                    onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                    placeholder="Enter 6-digit code"
-                    className="w-full rounded-sm border border-hairline bg-ivory px-3 py-2.5 text-sm tracking-[0.25em] text-ink focus:border-champagne focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-stone">
-                    Full Name (optional for new accounts)
-                  </label>
-                  <input
-                    type="text"
+                    minLength={2}
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Your name"
-                    className="w-full rounded-sm border border-hairline bg-ivory px-3 py-2.5 text-sm text-ink focus:border-champagne focus:outline-none"
+                    placeholder="Enter your full name"
+                    className="w-full rounded-[2px] border border-hairline bg-ivory px-3 py-2.5 text-sm text-ink focus:border-heritage focus:outline-none"
                   />
                 </div>
-                <Button type="submit" className="w-full" disabled={busy}>
-                  {busy ? 'Verifying…' : 'Verify & Sign In'}
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => setStep('request')}
-                  className="w-full text-center text-xs text-stone hover:text-ink"
-                >
-                  Change {channel} or resend OTP
-                </button>
-              </form>
-            )}
+              )}
 
-            {notice && (
-              <p className="mt-4 rounded-sm border border-hairline bg-ivory p-3 text-xs text-stone">
-                {notice}
-              </p>
-            )}
+              <div>
+                <label htmlFor="auth-email" className="mb-1.5 block text-[11px] font-medium text-stone">
+                  Email Address
+                </label>
+                <input
+                  id="auth-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full rounded-[2px] border border-hairline bg-ivory px-3 py-2.5 text-sm text-ink focus:border-heritage focus:outline-none"
+                />
+              </div>
+
+              {authMode === 'register' && (
+                <div>
+                  <label htmlFor="auth-phone" className="mb-1.5 block text-[11px] font-medium text-stone">
+                    Mobile Number
+                  </label>
+                  <input
+                    id="auth-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 12))}
+                    placeholder="10-digit Indian mobile number"
+                    className="w-full rounded-[2px] border border-hairline bg-ivory px-3 py-2.5 text-sm text-ink focus:border-heritage focus:outline-none"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="auth-password" className="mb-1.5 block text-[11px] font-medium text-stone">
+                  Password
+                </label>
+                <input
+                  id="auth-password"
+                  type="password"
+                  required
+                  minLength={authMode === 'register' ? 8 : 1}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={authMode === 'register' ? 'Minimum 8 characters' : 'Enter your password'}
+                  className="w-full rounded-[2px] border border-hairline bg-ivory px-3 py-2.5 text-sm text-ink focus:border-heritage focus:outline-none"
+                />
+              </div>
+
+              <Button type="submit" className="w-full" disabled={busy}>
+                {busy
+                  ? authMode === 'register'
+                    ? 'Creating Account…'
+                    : 'Signing In…'
+                  : authMode === 'register'
+                    ? 'Create Account'
+                    : 'Sign In'}
+              </Button>
+            </form>
+
             {error && (
-              <p className="mt-4 rounded-sm border border-crimson/40 bg-[#FAEEEE] p-3 text-xs text-crimson">
+              <p className="mt-4 rounded-[2px] border border-crimson/40 bg-[#FAEEEE] p-3 text-xs text-crimson">
                 {error}
               </p>
             )}
