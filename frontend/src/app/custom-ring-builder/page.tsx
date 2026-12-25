@@ -1,83 +1,534 @@
 import { useState } from 'react';
 import Link from '@/compat/link';
-import { MessageCircle, PhoneCall } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  HelpCircle,
+  MessageCircle,
+  Minus,
+  PhoneCall,
+  Plus,
+} from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
-import { Container } from '@/components/ui/Container';
-import { Button } from '@/components/ui/Button';
-import { apiFetch } from '@/lib/api';
 
-const SETTINGS = ['Classic Solitaire', 'Halo', 'Hidden Halo', 'Three-Stone', 'Cathedral'];
-const SHAPES = ['Round', 'Oval', 'Emerald', 'Princess', 'Pear', 'Cushion'];
+type CharmCategory = 'faraways' | 'fairytrails' | 'initials';
+
+interface CharmOption {
+  id: string;
+  category: CharmCategory;
+  name: string;
+  price: number;
+  symbol: string;
+}
+
+const CHARM_CATEGORIES: { id: CharmCategory; label: string; icon: string }[] = [
+  { id: 'faraways', label: 'FARAWAYS CHARMS', icon: '✈' },
+  { id: 'fairytrails', label: 'FAIRYTRAILS CHARM', icon: '♛' },
+  { id: 'initials', label: 'INITIALS CHARM', icon: 'K' },
+];
+
+const CHARMS: CharmOption[] = [
+  // Faraways Charms
+  { id: 'airplane', category: 'faraways', name: 'Airplane Charm - 14KT Yellow Gold', price: 9000, symbol: '✈' },
+  { id: 'camera', category: 'faraways', name: 'Camera Charm - 14KT Yellow Gold', price: 8984, symbol: '📷' },
+  { id: 'car', category: 'faraways', name: 'Car Charm - 14KT Yellow Gold', price: 6940, symbol: '🚗' },
+  // Fairytrails Charm
+  { id: 'crown', category: 'fairytrails', name: 'Crown Charm - 14KT Yellow Gold', price: 8450, symbol: '♛' },
+  { id: 'wand', category: 'fairytrails', name: 'Starry Wand Charm - 14KT Yellow Gold', price: 7800, symbol: '✦' },
+  { id: 'butterfly', category: 'fairytrails', name: 'Butterfly Charm - 14KT Yellow Gold', price: 8200, symbol: '🦋' },
+  // Initials Charm
+  { id: 'initial-a', category: 'initials', name: 'Initial A Charm - 14KT Yellow Gold', price: 6500, symbol: 'A' },
+  { id: 'initial-k', category: 'initials', name: 'Initial K Charm - 14KT Yellow Gold', price: 6500, symbol: 'K' },
+  { id: 'initial-s', category: 'initials', name: 'Initial S Charm - 14KT Yellow Gold', price: 6500, symbol: 'S' },
+];
+
+const CHARM_CHAIN_POSITIONS = [
+  { left: '34%', top: '71%', rotate: '-18deg' },
+  { left: '44%', top: '76%', rotate: '-6deg' },
+  { left: '56%', top: '76%', rotate: '6deg' },
+  { left: '66%', top: '71%', rotate: '18deg' },
+];
 
 export default function CustomRingBuilderPage() {
   const [selectedType, setSelectedType] = useState<'bracelets' | 'necklaces' | null>(null);
-  const [settingStyle, setSettingStyle] = useState('Classic Solitaire');
-  const [metalType, setMetalType] = useState<'yellow_gold' | 'rose_gold' | 'white_gold' | 'platinum'>('yellow_gold');
-  const [metalPurity, setMetalPurity] = useState<'14K' | '18K' | '22K' | '950'>('18K');
-  const [diamondShape, setDiamondShape] = useState('Round');
-  const [diamondCarat, setDiamondCarat] = useState(1.0);
-  const [ringSize, setRingSize] = useState('12');
-  const [engravingText, setEngravingText] = useState('');
-  const [contactPhone, setContactPhone] = useState('');
-  const [result, setResult] = useState<{ referenceCode: string; pricingNotice: string } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [selectedMaterial, setSelectedMaterial] = useState<'Yellow Gold' | 'Rose Gold' | null>(null);
+  const [selectedKarat, setSelectedKarat] = useState<'14KT' | null>(null);
+  const [selectedBaseStyle, setSelectedBaseStyle] = useState<boolean>(false);
+  const [selectedCharmIds, setSelectedCharmIds] = useState<string[]>([]);
+  const [activeCharmCategory, setActiveCharmCategory] = useState<CharmCategory>('faraways');
 
-  const previewPx = Math.min(84, Math.max(22, Math.round(18 + diamondCarat * 18)));
+  const [karatOpen, setKaratOpen] = useState(false);
+  const [baseStyleOpen, setBaseStyleOpen] = useState(false);
+  const [charmsOpen, setCharmsOpen] = useState(false);
+  const [zoom, setZoom] = useState(1);
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setResult(null);
-    try {
-      const res = await apiFetch<{ referenceCode: string; pricingNotice: string }>('/custom-rings', {
-        method: 'POST',
-        body: JSON.stringify({
-          settingStyle,
-          metalType,
-          metalPurity,
-          diamondShape,
-          diamondCarat,
-          ringSize,
-          engravingText: engravingText || undefined,
-          contactPhone: contactPhone || undefined,
-        }),
-      });
-      setResult(res.data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to submit custom request.');
+  const hasAnySelection = Boolean(
+    selectedMaterial && (selectedKarat || selectedBaseStyle || selectedCharmIds.length > 0)
+  );
+
+  const charmsTotal = selectedCharmIds.reduce((sum, id) => {
+    const found = CHARMS.find((c) => c.id === id);
+    return sum + (found ? found.price : 0);
+  }, 0);
+  const totalEstimate = (selectedBaseStyle ? 8598 : 0) + charmsTotal;
+
+  function addCharm(id: string) {
+    if (selectedCharmIds.length >= 4) {
+      window.alert('Max 4 charms allowed');
+      return;
     }
+    setSelectedCharmIds((prev) => [...prev, id]);
+  }
+
+  function removeCharm(id: string) {
+    setSelectedCharmIds((prev) => {
+      const idx = prev.lastIndexOf(id);
+      if (idx === -1) return prev;
+      const next = [...prev];
+      next.splice(idx, 1);
+      return next;
+    });
+  }
+
+  function getCharmCount(id: string) {
+    return selectedCharmIds.filter((c) => c === id).length;
+  }
+
+  if (selectedType === 'bracelets') {
+    const visibleCharms = CHARMS.filter((c) => c.category === activeCharmCategory);
+
+    return (
+      <div className="flex h-screen flex-col overflow-hidden bg-[#FFFFFF] text-[#5C4142]">
+        <Header minimal />
+
+        <main className="grid flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[58%_42%]">
+          {/* Fixed Left Image / Chain Preview + Zoom Controls */}
+          <div className="relative hidden h-full overflow-hidden bg-[#FFFFFF] lg:flex lg:items-center lg:justify-center">
+            {!selectedBaseStyle ? (
+              <img
+                src="/images/calliro/cat-bracelets.avif"
+                alt="Custom Charm Bracelet"
+                className="h-full w-full object-cover object-center"
+              />
+            ) : (
+              <>
+                <div
+                  style={{ transform: `scale(${zoom})` }}
+                  className="relative flex h-[430px] w-[430px] items-center justify-center transition-transform duration-200"
+                >
+                  <img
+                    src="/images/calliro/charm-bolo-chain.png"
+                    alt="Charm Bolo Chain Gold Bracelets - 14KT Yellow Gold / 7 Inch"
+                    className="h-full w-full object-contain"
+                  />
+
+                  {/* Selected Charms Hanging Along the Chain */}
+                  {selectedCharmIds.map((cid, index) => {
+                    const charm = CHARMS.find((c) => c.id === cid);
+                    const pos = CHARM_CHAIN_POSITIONS[index];
+                    if (!charm || !pos) return null;
+                    return (
+                      <div
+                        key={`${cid}-${index}`}
+                        style={{
+                          left: pos.left,
+                          top: pos.top,
+                          transform: `translate(-50%, -10%) rotate(${pos.rotate})`,
+                        }}
+                        title={charm.name}
+                        className="pointer-events-none absolute flex flex-col items-center text-[20px] leading-none text-[#5C4142] drop-shadow-sm"
+                      >
+                        <span className="h-1.5 w-0.5 bg-[#5C4142]" />
+                        <span>{charm.symbol}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Zoom In / Zoom Out Controls */}
+                <div className="absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-3">
+                  <div className="flex items-center gap-3 rounded-full border border-[#F3EFE6] bg-[#FFFFFF] px-4 py-2 shadow-sm">
+                    <button
+                      type="button"
+                      onClick={() => setZoom((z) => Math.max(0.7, Number((z - 0.15).toFixed(2))))}
+                      aria-label="Zoom out"
+                      className="text-[#5C4142] hover:opacity-75"
+                    >
+                      <Minus className="h-4 w-4" />
+                    </button>
+                    <input
+                      type="range"
+                      min="0.7"
+                      max="1.8"
+                      step="0.05"
+                      value={zoom}
+                      onChange={(e) => setZoom(Number(e.target.value))}
+                      aria-label="Zoom level"
+                      className="w-28 accent-[#5C4142]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setZoom((z) => Math.min(1.8, Number((z + 0.15).toFixed(2))))}
+                      aria-label="Zoom in"
+                      className="text-[#5C4142] hover:opacity-75"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  <span
+                    title="Select up to 4 charms to preview on your chain"
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-[#F3EFE6] bg-[#FFFFFF] text-[#5C4142] shadow-sm"
+                  >
+                    <HelpCircle className="h-4 w-4" />
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Right Column: Scrollable Controls + Fixed Bottom Total Estimate */}
+          <div className="flex h-full flex-col overflow-hidden border-l border-[#F3EFE6] bg-[#FFFFFF]">
+            {/* Scrollable 3rd Part (Material, Karat, Base Style, Charms) */}
+            <div className="flex-1 overflow-y-auto px-6 py-6 sm:px-8">
+              {/* Material Row */}
+              <div className="flex items-center justify-between border-b border-[#F3EFE6] pb-5">
+                <div className="flex items-center gap-4">
+                  <span className="text-[12px] font-medium uppercase tracking-[0.06em] text-[#5C4142]">
+                    MATERIAL:
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMaterial('Yellow Gold')}
+                      aria-label="Yellow Gold"
+                      className={`h-8 w-8 rounded-full border-2 p-0.5 transition-all ${selectedMaterial === 'Yellow Gold'
+                        ? 'border-[#5C4142]'
+                        : 'border-[#F3EFE6]'
+                        }`}
+                    >
+                      <span
+                        className="block h-full w-full rounded-full"
+                        style={{
+                          background:
+                            'radial-gradient(circle at 32% 30%, #F8E59E 0%, #DEC06A 50%, #B88F36 100%)',
+                        }}
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMaterial('Rose Gold')}
+                      aria-label="Rose Gold"
+                      className={`h-8 w-8 rounded-full border-2 p-0.5 transition-all ${selectedMaterial === 'Rose Gold'
+                        ? 'border-[#5C4142]'
+                        : 'border-[#F3EFE6]'
+                        }`}
+                    >
+                      <span
+                        className="block h-full w-full rounded-full"
+                        style={{
+                          background:
+                            'radial-gradient(circle at 32% 30%, #FBE8E8 0%, #F0CACA 54%, #DBA3A5 100%)',
+                        }}
+                      />
+                    </button>
+                  </div>
+                </div>
+                <span className="text-[13px] font-medium text-[#5C4142]">
+                  {selectedMaterial || 'Select Material'}
+                </span>
+              </div>
+
+              {/* 1. Karat Selection (Collapsible) */}
+              <div className="border-b border-[#F3EFE6] py-5">
+                <button
+                  type="button"
+                  onClick={() => setKaratOpen((v) => !v)}
+                  className="flex w-full items-center justify-between text-left"
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] ${selectedKarat
+                        ? 'border-[#5C4142] bg-[#5C4142] text-[#FFFFFF]'
+                        : 'border-[#5C4142]/40 text-[#5C4142]'
+                        }`}
+                    >
+                      {selectedKarat ? <Check className="h-3 w-3" /> : ''}
+                    </span>
+                    <div>
+                      <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#5C4142]">
+                        KARAT SELECTION
+                      </p>
+                      <p className="mt-0.5 text-[12px] text-[#5C4142]/75">
+                        {selectedKarat || 'Select Karat'}
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronDown
+                    className={`h-4 w-4 text-[#5C4142] transition-transform ${karatOpen ? 'rotate-180' : ''
+                      }`}
+                  />
+                </button>
+
+                {karatOpen && (
+                  <div className="mt-4 pl-8">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedKarat((prev) => (prev === '14KT' ? null : '14KT'))
+                      }
+                      className={`rounded-[6px] border px-4 py-2 text-[12px] font-medium transition-colors ${selectedKarat === '14KT'
+                        ? 'border-[#5C4142] bg-[#5C4142] text-[#FFFFFF]'
+                        : 'border-[#5C4142]/30 bg-[#FFFFFF] text-[#5C4142] hover:border-[#5C4142]'
+                        }`}
+                    >
+                      14KT
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* 2. Base Style (Collapsible) */}
+              <div className="border-b border-[#F3EFE6] py-5">
+                <button
+                  type="button"
+                  onClick={() => setBaseStyleOpen((v) => !v)}
+                  className="flex w-full items-center justify-between text-left"
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] ${selectedBaseStyle
+                        ? 'border-[#5C4142] bg-[#5C4142] text-[#FFFFFF]'
+                        : 'border-[#5C4142]/40 text-[#5C4142]'
+                        }`}
+                    >
+                      {selectedBaseStyle ? <Check className="h-3 w-3" /> : ''}
+                    </span>
+                    <div>
+                      <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#5C4142]">
+                        BASE STYLE
+                      </p>
+                      <p className="mt-0.5 text-[12px] text-[#5C4142]/75">
+                        {selectedBaseStyle
+                          ? 'Charm Bolo Chain Gold Bracelets - 14KT Yellow Gold / 7 Inch'
+                          : 'Choose your Bracelet'}
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronDown
+                    className={`h-4 w-4 text-[#5C4142] transition-transform ${baseStyleOpen ? 'rotate-180' : ''
+                      }`}
+                  />
+                </button>
+
+                {baseStyleOpen && (
+                  <div className="mt-4 pl-8">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedBaseStyle((v) => !v)}
+                      className={`flex w-full items-center gap-4 rounded-[8px] border p-3 text-left transition-colors ${selectedBaseStyle
+                        ? 'border-[#5C4142] bg-[#F3EFE6]'
+                        : 'border-[#F3EFE6] bg-[#FFFFFF] hover:border-[#5C4142]/50'
+                        }`}
+                    >
+                      <div className="h-16 w-16 shrink-0 overflow-hidden rounded-[6px] bg-[#FFFFFF] p-1">
+                        <img
+                          src="/images/calliro/charm-bolo-chain.png"
+                          alt="Charm Bolo Chain Gold Bracelets"
+                          className="h-full w-full object-contain"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[13px] font-medium leading-snug text-[#5C4142]">
+                          Charm Bolo Chain Gold Bracelets - 14KT Yellow Gold / 7 Inch
+                        </p>
+                        <p className="mt-1 text-[13.5px] font-semibold text-[#5C4142]">
+                          ₹8,598
+                        </p>
+                      </div>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* 3. Personalize with Charms */}
+              <div className="py-5">
+                <button
+                  type="button"
+                  onClick={() => setCharmsOpen((v) => !v)}
+                  className="flex w-full items-center justify-between text-left"
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] ${selectedCharmIds.length > 0
+                        ? 'border-[#5C4142] bg-[#5C4142] text-[#FFFFFF]'
+                        : 'border-[#5C4142]/40 text-[#5C4142]'
+                        }`}
+                    >
+                      {selectedCharmIds.length > 0 ? <Check className="h-3 w-3" /> : ''}
+                    </span>
+                    <div>
+                      <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#5C4142]">
+                        PERSONALIZE WITH CHARMS
+                      </p>
+                      <p className="mt-0.5 text-[12px] text-[#5C4142]/75">
+                        {selectedCharmIds.length} Selected
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronDown
+                    className={`h-4 w-4 text-[#5C4142] transition-transform ${charmsOpen ? 'rotate-180' : ''
+                      }`}
+                  />
+                </button>
+
+                {charmsOpen && (
+                  <div className="mt-5 space-y-5">
+                    {/* 3 Charm Category Choices */}
+                    <div className="grid grid-cols-3 gap-3 text-center">
+                      {CHARM_CATEGORIES.map((cat) => {
+                        const active = activeCharmCategory === cat.id;
+                        return (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() => setActiveCharmCategory(cat.id)}
+                            className="flex flex-col items-center gap-2 focus:outline-none"
+                          >
+                            <span
+                              className={`flex h-14 w-14 items-center justify-center rounded-full border text-lg transition-all ${active
+                                ? 'border-2 border-[#5C4142] bg-[#F3EFE6] text-[#5C4142]'
+                                : 'border border-[#F3EFE6] bg-[#FFFFFF] text-[#5C4142]/70 hover:border-[#5C4142]/50'
+                                }`}
+                            >
+                              {cat.icon}
+                            </span>
+                            <span
+                              className={`text-[10.5px] font-semibold uppercase tracking-[0.04em] ${active ? 'text-[#5C4142]' : 'text-[#5C4142]/70'
+                                }`}
+                            >
+                              {cat.label}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Charm Cards Grid */}
+                    <div className="grid grid-cols-3 gap-3">
+                      {visibleCharms.map((charm) => {
+                        const count = getCharmCount(charm.id);
+                        return (
+                          <div
+                            key={charm.id}
+                            className={`flex flex-col justify-between rounded-[8px] border p-2.5 transition-colors ${count > 0
+                              ? 'border-[#5C4142] bg-[#F3EFE6]'
+                              : 'border-[#F3EFE6] bg-[#FFFFFF]'
+                              }`}
+                          >
+                            <div className="flex h-20 items-center justify-center rounded-[6px] bg-[#FFFFFF] text-2xl font-semibold text-[#5C4142]">
+                              {charm.symbol}
+                            </div>
+
+                            <div className="mt-2">
+                              <p className="truncate text-[11.5px] font-normal text-[#5C4142]">
+                                {charm.name}
+                              </p>
+                              <p className="mt-0.5 text-[12px] font-semibold text-[#5C4142]">
+                                ₹{charm.price.toLocaleString('en-IN')}
+                              </p>
+                            </div>
+
+                            <div className="mt-2.5 flex items-center justify-between rounded-[6px] border border-[#F3EFE6] bg-[#FFFFFF] px-2 py-1">
+                              <button
+                                type="button"
+                                onClick={() => removeCharm(charm.id)}
+                                aria-label={`Remove ${charm.name}`}
+                                className="text-[#5C4142] hover:opacity-70"
+                              >
+                                <Minus className="h-3.5 w-3.5" />
+                              </button>
+                              <span className="tabular-nums text-[12px] font-semibold text-[#5C4142]">
+                                {count}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => addCharm(charm.id)}
+                                aria-label={`Add ${charm.name}`}
+                                className="text-[#5C4142] hover:opacity-70"
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Fixed Bottom Total Estimate Bar */}
+            <div className="flex shrink-0 items-center justify-between border-t border-[#F3EFE6] bg-[#FFFFFF] px-6 py-4 sm:px-8">
+              <div>
+                <p className="text-[10.5px] font-medium uppercase tracking-[0.08em] text-[#5C4142]/75">
+                  TOTAL ESTIMATE
+                </p>
+                <p className="mt-0.5 tabular-nums text-[20px] font-semibold text-[#5C4142]">
+                  ₹{totalEstimate.toLocaleString('en-IN')}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={!hasAnySelection}
+                className={`inline-flex items-center gap-2 rounded-full px-6 py-3 text-[12px] font-semibold uppercase tracking-[0.08em] transition-colors ${hasAnySelection
+                  ? 'bg-[#5C4142] text-[#FFFFFF] hover:opacity-90'
+                  : 'cursor-not-allowed bg-[#F3EFE6] text-[#5C4142]/50'
+                  }`}
+              >
+                <span>REVIEW SUMMARY</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FDF5F2]">
+    <div className="flex min-h-screen flex-col bg-[#F3EFE6]">
       <Header minimal />
 
       <main className="relative flex-1">
         {/* Split-Screen Hero & Category Selector */}
-        <section className="grid min-h-[calc(100vh-140px)] grid-cols-1 lg:grid-cols-[30%_70%]">
-          {/* Left Column (~30%): Full-height Editorial Photo */}
-          <div className="relative hidden min-h-[520px] overflow-hidden bg-[#EFE6E0] lg:block">
+        <section className="grid min-h-[calc(100vh-140px)] grid-cols-1 lg:grid-cols-[42%_58%]">
+          {/* Left Column (~42%): Full-height Editorial Photo */}
+          <div className="relative hidden min-h-[520px] overflow-hidden bg-[#F3EFE6] lg:block">
             <img
-              src="/images/calliro/occ-engagement.jpg"
+              src="/images/calliro/occ-everyday.jpg"
               alt="Custom Lab-Grown Diamond Jewellery"
               className="h-full w-full object-cover object-center"
             />
           </div>
 
-          {/* Right Column (~70%): Centered Content on Soft Blush/Cream */}
-          <div className="flex flex-col items-center justify-center bg-[#FDF5F2] px-6 py-14 text-center sm:px-12 lg:px-20">
-            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#6B4A4A]">
+          {/* Right Column (~70%): Centered Content */}
+          <div className="flex flex-col items-center justify-center bg-[#F3EFE6] px-6 py-14 text-center sm:px-12 lg:px-20">
+            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#5C4142]">
               YOUR STORY, YOUR SPARKLE
             </p>
 
-            <h1 className="mt-3 font-display text-[38px] font-normal leading-[1.1] text-[#4A1E1E] sm:text-[52px]">
+            <h1 className="mt-3 font-display text-[38px] font-normal leading-[1.1] text-[#5C4142] sm:text-[52px]">
               For Every Chapter
               <br />
               of You
             </h1>
 
-            <p className="mt-4 max-w-xl font-sans text-[14.5px] leading-relaxed text-[#3A2E2C]">
+            <p className="mt-4 max-w-xl font-sans text-[14.5px] leading-relaxed text-[#5C4142]/85">
               Design your own personalized lab-grown diamond chain — whether it’s a necklace or
               bracelet — with our online builder, and celebrate every chapter of your journey with
               timeless brilliance and meaningful charms.
@@ -90,238 +541,45 @@ export default function CustomRingBuilderPage() {
                 onClick={() => setSelectedType('bracelets')}
                 className="group flex flex-col items-center text-center focus:outline-none"
               >
-                <div className="aspect-square w-full overflow-hidden rounded-[8px] border border-[#EADCD6] bg-white shadow-sm transition-transform duration-300 group-hover:-translate-y-1 group-hover:shadow-md">
+                <div className="aspect-square w-full overflow-hidden rounded-[8px] border border-[#5C4142]/15 bg-[#FFFFFF] shadow-sm transition-transform duration-300 group-hover:-translate-y-1 group-hover:shadow-md">
                   <img
                     src="/images/calliro/cat-bracelets.avif"
                     alt="Bracelets"
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                 </div>
-                <span className="mt-3 font-sans text-[14px] font-medium text-[#2C2220] group-hover:text-[#4A1E1E]">
+                <span className="mt-3 font-sans text-[14px] font-medium text-[#5C4142]">
                   Bracelets
                 </span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => setSelectedType('necklaces')}
+              <Link
+                href="/jewelry/necklaces"
                 className="group flex flex-col items-center text-center focus:outline-none"
               >
-                <div className="aspect-square w-full overflow-hidden rounded-[8px] border border-[#EADCD6] bg-white shadow-sm transition-transform duration-300 group-hover:-translate-y-1 group-hover:shadow-md">
+                <div className="aspect-square w-full overflow-hidden rounded-[8px] border border-[#5C4142]/15 bg-[#FFFFFF] shadow-sm transition-transform duration-300 group-hover:-translate-y-1 group-hover:shadow-md">
                   <img
                     src="/images/calliro/cat-necklaces.avif"
                     alt="Necklaces"
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                 </div>
-                <span className="mt-3 font-sans text-[14px] font-medium text-[#2C2220] group-hover:text-[#4A1E1E]">
+                <span className="mt-3 font-sans text-[14px] font-medium text-[#5C4142]">
                   Necklaces
                 </span>
-              </button>
+              </Link>
             </div>
           </div>
         </section>
-
-        {/* Interactive Configurator (revealed when Bracelets or Necklaces is clicked) */}
-        {selectedType && (
-          <section className="border-t border-[#EADCD6] bg-white py-14">
-            <Container className="max-w-5xl">
-              <div className="mb-8 flex items-center justify-between">
-                <div>
-                  <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B4A4A]">
-                    Custom {selectedType === 'bracelets' ? 'Bracelet' : 'Necklace'} Studio
-                  </p>
-                  <h2 className="mt-1 font-display text-3xl text-[#4A1E1E]">
-                    Personalize Your Design
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedType(null)}
-                  className="text-xs font-medium text-[#6B4A4A] underline underline-offset-4 hover:text-[#4A1E1E]"
-                >
-                  Close Builder
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-                <div className="flex flex-col items-center justify-center rounded-[8px] border border-[#EADCD6] bg-[#FDF5F2] p-10 text-center">
-                  <p className="mb-6 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6B4A4A]">
-                    Illustrative Carat Visualizer ({diamondCarat.toFixed(2)} ct {diamondShape})
-                  </p>
-                  <div className="relative flex h-56 w-40 items-center justify-center rounded-t-full border border-[#EADCD6] bg-white">
-                    <div
-                      style={{ width: `${previewPx}px`, height: `${previewPx}px` }}
-                      className="flex items-center justify-center rounded-full border-2 border-[#B69A70] bg-[#FDF5F2] text-[10px] font-semibold text-[#24211F] shadow-sm transition-all"
-                    >
-                      {diamondCarat.toFixed(2)}
-                    </div>
-                  </div>
-                  <p className="mt-5 max-w-xs text-[11px] text-[#706A66]">
-                    Approximate relative proportion only. Final INR quote is confirmed by our specialists.
-                  </p>
-                </div>
-
-                <form onSubmit={submit} className="space-y-4 rounded-[8px] border border-[#EADCD6] bg-white p-6">
-                  <div>
-                    <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#706A66]">
-                      1. Setting Style
-                    </label>
-                    <select
-                      value={settingStyle}
-                      onChange={(e) => setSettingStyle(e.target.value)}
-                      className="w-full rounded-[6px] border border-[#E8E5E1] bg-[#FDF5F2] px-3 py-2 text-xs"
-                    >
-                      {SETTINGS.map((s) => (
-                        <option key={s}>{s}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#706A66]">
-                        2. Metal
-                      </label>
-                      <select
-                        value={metalType}
-                        onChange={(e) => setMetalType(e.target.value as typeof metalType)}
-                        className="w-full rounded-[6px] border border-[#E8E5E1] bg-[#FDF5F2] px-3 py-2 text-xs"
-                      >
-                        <option value="yellow_gold">Yellow Gold</option>
-                        <option value="rose_gold">Rose Gold</option>
-                        <option value="white_gold">White Gold</option>
-                        <option value="platinum">Platinum</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#706A66]">
-                        Purity
-                      </label>
-                      <select
-                        value={metalPurity}
-                        onChange={(e) => setMetalPurity(e.target.value as typeof metalPurity)}
-                        className="w-full rounded-[6px] border border-[#E8E5E1] bg-[#FDF5F2] px-3 py-2 text-xs"
-                      >
-                        <option value="14K">14K</option>
-                        <option value="18K">18K</option>
-                        <option value="22K">22K</option>
-                        <option value="950">950</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#706A66]">
-                        3. Diamond Shape
-                      </label>
-                      <select
-                        value={diamondShape}
-                        onChange={(e) => setDiamondShape(e.target.value)}
-                        className="w-full rounded-[6px] border border-[#E8E5E1] bg-[#FDF5F2] px-3 py-2 text-xs"
-                      >
-                        {SHAPES.map((s) => (
-                          <option key={s}>{s}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#706A66]">
-                        Carat ({diamondCarat.toFixed(2)} ct)
-                      </label>
-                      <input
-                        type="range"
-                        min="0.25"
-                        max="3.0"
-                        step="0.25"
-                        value={diamondCarat}
-                        onChange={(e) => setDiamondCarat(Number(e.target.value))}
-                        className="mt-2 w-full accent-[#5A413F]"
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#706A66]">
-                        Size / Length
-                      </label>
-                      <input
-                        type="text"
-                        value={ringSize}
-                        onChange={(e) => setRingSize(e.target.value)}
-                        className="w-full rounded-[6px] border border-[#E8E5E1] bg-[#FDF5F2] px-3 py-2 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#706A66]">
-                        Engraving (optional)
-                      </label>
-                      <input
-                        type="text"
-                        maxLength={25}
-                        value={engravingText}
-                        onChange={(e) => setEngravingText(e.target.value)}
-                        placeholder="Initials or date"
-                        className="w-full rounded-[6px] border border-[#E8E5E1] bg-[#FDF5F2] px-3 py-2 text-xs"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#706A66]">
-                      Phone for Specialist Follow-Up
-                    </label>
-                    <input
-                      type="tel"
-                      value={contactPhone}
-                      onChange={(e) => setContactPhone(e.target.value)}
-                      placeholder="+91"
-                      className="w-full rounded-[6px] border border-[#E8E5E1] bg-[#FDF5F2] px-3 py-2 text-xs"
-                    />
-                  </div>
-
-                  {error && <p className="text-xs text-[#8C2F39]">{error}</p>}
-                  {result && (
-                    <div className="rounded-[6px] border border-[#2F5D46]/40 bg-[#EDF7F1] p-4 text-xs">
-                      <p className="font-semibold text-[#2F5D46]">
-                        Request saved: {result.referenceCode}
-                      </p>
-                      <p className="mt-1 text-[#24211F]">{result.pricingNotice}</p>
-                    </div>
-                  )}
-
-                  <Button type="submit" className="w-full">
-                    Submit Custom Request
-                  </Button>
-                </form>
-              </div>
-            </Container>
-          </section>
-        )}
 
         {/* Right Edge Floating Utility Elements */}
         <div className="fixed right-0 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-3 md:flex">
           <Link
             href="/appointments"
             style={{ writingMode: 'vertical-rl' }}
-            className="rotate-180 rounded-r-[6px] bg-[#F7ECE8] px-2 py-3.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#4A1E1E] shadow-sm transition-colors hover:bg-[#4A1E1E] hover:text-white"
+            className="rotate-180 rounded-r-[6px] bg-[#FFFFFF] px-2 py-3.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C4142] shadow-sm transition-colors hover:bg-[#5C4142] hover:text-[#FFFFFF]"
           >
             BOOK STORE RIDE
-          </Link>
-        </div>
-
-        <div className="fixed bottom-5 right-5 z-30 flex flex-col gap-2.5">
-          <Link
-            href="/appointments"
-            aria-label="WhatsApp Consultation"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-[#25D366] text-white shadow-md transition-transform hover:scale-105"
-          >
-            <PhoneCall className="h-5 w-5" />
-          </Link>
-          <Link
-            href="/contact"
-            aria-label="Live Chat Support"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-[#A77A7B] text-white shadow-md transition-transform hover:scale-105"
-          >
-            <MessageCircle className="h-5 w-5" />
           </Link>
         </div>
       </main>
