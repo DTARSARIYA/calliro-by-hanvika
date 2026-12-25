@@ -178,7 +178,7 @@ export function Header({ minimal = false }: { minimal?: boolean } = {}) {
             );
           })}
           <Link
-            href="/style-quiz"
+            href="/style-guide"
             onMouseEnter={() => setActiveMega(null)}
             className="link-underline whitespace-nowrap py-1.5 text-[10.5px] font-medium uppercase tracking-[0.06em] text-heritage transition-colors duration-200 hover:text-ink xl:text-[11px]"
           >

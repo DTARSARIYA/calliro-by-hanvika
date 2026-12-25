@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import Link from '@/compat/link';
+import { ExternalLink, Image as ImageIcon, Plus, Search, Trash2 } from 'lucide-react';
 import { AdminShell } from '@/components/admin/AdminShell';
 import {
   ConfirmDialog,
-  MediaPickerModal,
   PolarisButton,
   PolarisCard,
   StatusPill,
@@ -11,100 +12,47 @@ import {
 import { useAdminAuth } from '@/context/AdminAuthContext';
 import { apiFetch } from '@/lib/api';
 
-interface BlogPostRow {
+interface BlogRow {
   id: number;
   slug: string;
   title: string;
-  excerpt: string | null;
-  bodyHtml: string;
   coverImageUrl: string | null;
   authorName: string;
   category: string;
-  tags: string[];
+  bodyHtml: string;
   status: 'draft' | 'published';
-  seoTitle: string | null;
-  seoDescription: string | null;
+  updatedAt: string;
 }
 
-const EMPTY: Omit<BlogPostRow, 'id'> = {
-  slug: '',
-  title: '',
-  excerpt: '',
-  bodyHtml: '',
-  coverImageUrl: '',
-  authorName: 'Calliro Editorial',
-  category: 'Style Guide',
-  tags: [],
-  status: 'draft',
-  seoTitle: '',
-  seoDescription: '',
-};
-
-export default function AdminBlogCmsPage() {
-  const { token } = useAdminAuth();
-  const [posts, setPosts] = useState<BlogPostRow[]>([]);
-  const [editingId, setEditingId] = useState<number | 'new' | null>(null);
-  const [form, setForm] = useState<Omit<BlogPostRow, 'id'>>(EMPTY);
-  const [tagsText, setTagsText] = useState('');
-  const [mediaOpen, setMediaOpen] = useState(false);
+export default function AdminBlogIndexPage() {
+  const navigate = useNavigate();
+  const { token, admin } = useAdminAuth();
+  const [posts, setPosts] = useState<BlogRow[]>([]);
+  const [tab, setTab] = useState<'all' | 'published' | 'draft'>('all');
+  const [search, setSearch] = useState('');
   const [deleteId, setDeleteId] = useState<number | null>(null);
-  const [saving, setSaving] = useState(false);
+  const canDelete = admin?.role === 'super_admin';
 
   const load = useCallback(async () => {
     if (!token) return;
-    const res = await apiFetch<BlogPostRow[]>('/admin/cms/blog', {
+    const res = await apiFetch<BlogRow[]>('/admin/cms/blog', {
       headers: { Authorization: `Bearer ${token}` },
     });
     setPosts(res.data);
   }, [token]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  function startEdit(p: BlogPostRow) {
-    setEditingId(p.id);
-    setForm({
-      slug: p.slug,
-      title: p.title,
-      excerpt: p.excerpt || '',
-      bodyHtml: p.bodyHtml,
-      coverImageUrl: p.coverImageUrl || '',
-      authorName: p.authorName,
-      category: p.category,
-      tags: p.tags || [],
-      status: p.status,
-      seoTitle: p.seoTitle || '',
-      seoDescription: p.seoDescription || '',
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return posts.filter((p) => {
+      if (tab !== 'all' && p.status !== tab) return false;
+      if (q && !p.title.toLowerCase().includes(q) && !p.category.toLowerCase().includes(q)) return false;
+      return true;
     });
-    setTagsText((p.tags || []).join(', '));
-  }
-
-  async function save() {
-    if (!token) return;
-    setSaving(true);
-    const payload = {
-      ...form,
-      tags: tagsText.split(',').map((t) => t.trim()).filter(Boolean),
-    };
-    try {
-      if (editingId === 'new') {
-        await apiFetch('/admin/cms/blog', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          body: JSON.stringify(payload),
-        });
-      } else if (typeof editingId === 'number') {
-        await apiFetch(`/admin/cms/blog/${editingId}`, {
-          method: 'PUT',
-          headers: { Authorization: `Bearer ${token}` },
-          body: JSON.stringify(payload),
-        });
-      }
-      setEditingId(null);
-      await load();
-    } finally {
-      setSaving(false);
-    }
-  }
+  }, [posts, tab, search]);
 
   async function confirmDelete() {
     if (!token || !deleteId) return;
@@ -120,105 +68,115 @@ export default function AdminBlogCmsPage() {
     <AdminShell
       title="Style Guide / Blog"
       actions={
-        <PolarisButton size="sm" onClick={() => { setEditingId('new'); setForm(EMPTY); setTagsText(''); }}>
-          <Plus className="h-3.5 w-3.5" /> New Article
-        </PolarisButton>
+        <Link href="/admin/blog/new">
+          <PolarisButton size="sm">
+            <Plus className="h-3.5 w-3.5" /> New Article
+          </PolarisButton>
+        </Link>
       }
     >
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.4fr]">
-        <PolarisCard title={`Articles (${posts.length})`} padding={false}>
-          {posts.length === 0 ? (
-            <p className="p-6 text-center text-[13px] text-[#616161]">
-              No Style Guide articles yet. Click New Article to publish buying guides and stories.
-            </p>
-          ) : (
-            <div className="divide-y divide-[#F1F1F1]">
-              {posts.map((p) => (
-                <div
-                  key={p.id}
-                  onClick={() => startEdit(p)}
-                  className={`flex cursor-pointer items-center justify-between gap-3 px-4 py-3 hover:bg-[#FAFAFA] ${
-                    editingId === p.id ? 'bg-[#F1F1F1]' : ''
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-[13px] font-medium text-[#1A1A1A]">{p.title}</p>
-                    <p className="text-[11px] text-[#616161]">{p.category} • {p.authorName}</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <StatusPill status={p.status} />
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); setDeleteId(p.id); }}
-                      className="cursor-pointer rounded p-1 text-[#616161] hover:text-[#C5283D]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </PolarisCard>
+      <PolarisCard padding={false}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFEFEF] px-4 py-3">
+          <div className="flex items-center gap-1">
+            {(['all', 'published', 'draft'] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setTab(k)}
+                className={`cursor-pointer rounded-lg px-3 py-1.5 text-[12px] font-medium capitalize ${
+                  tab === k ? 'bg-[#EBEBEB] text-[#1A1A1A]' : 'text-[#616161] hover:bg-[#F6F6F7]'
+                }`}
+              >
+                {k}
+              </button>
+            ))}
+          </div>
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8A8A8A]" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search articles…"
+              className="w-full rounded-lg border border-[#D4D4D4] py-1.5 pl-8 pr-3 text-[12.5px]"
+            />
+          </div>
+        </div>
 
-        <PolarisCard title={editingId === 'new' ? 'New Article' : editingId ? 'Edit Article' : 'Article Editor'}>
-          {editingId === null ? (
-            <p className="text-[13px] text-[#616161]">Select an article or create a new one.</p>
-          ) : (
-            <div className="space-y-3.5 text-[13px]">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label className="block">
-                  <span className="mb-1 block text-[12px] font-medium">Title</span>
-                  <input
-                    value={form.title}
-                    onChange={(e) => {
-                      const title = e.target.value;
-                      setForm((f) => ({
-                        ...f,
-                        title,
-                        slug: editingId === 'new' ? title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : f.slug,
-                      }));
-                    }}
-                    className="w-full rounded-lg border border-[#D4D4D4] px-3 py-1.5"
-                  />
-                </label>
-                <label className="block">
-                  <span className="mb-1 block text-[12px] font-medium">Slug</span>
-                  <input
-                    value={form.slug}
-                    onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
-                    className="w-full rounded-lg border border-[#D4D4D4] px-3 py-1.5"
-                  />
-                </label>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                <input value={form.category} onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))} placeholder="Category" className="rounded-lg border border-[#D4D4D4] px-2.5 py-1.5 text-[12px]" />
-                <input value={form.authorName} onChange={(e) => setForm((f) => ({ ...f, authorName: e.target.value }))} placeholder="Author" className="rounded-lg border border-[#D4D4D4] px-2.5 py-1.5 text-[12px]" />
-                <select value={form.status} onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as 'draft' | 'published' }))} className="rounded-lg border border-[#D4D4D4] bg-white px-2.5 py-1.5 text-[12px]">
-                  <option value="draft">Draft</option>
-                  <option value="published">Published</option>
-                </select>
-              </div>
-              <div>
-                <span className="mb-1 block text-[12px] font-medium">Cover Image</span>
-                <div className="flex gap-2">
-                  <input value={form.coverImageUrl || ''} onChange={(e) => setForm((f) => ({ ...f, coverImageUrl: e.target.value }))} placeholder="/images/calliro/..." className="flex-1 rounded-lg border border-[#D4D4D4] px-3 py-1.5 text-[12px]" />
-                  <PolarisButton variant="secondary" size="sm" onClick={() => setMediaOpen(true)}>Pick</PolarisButton>
-                </div>
-              </div>
-              <input value={tagsText} onChange={(e) => setTagsText(e.target.value)} placeholder="Tags (comma-separated, e.g. Solitaires, Bridal, Lab-Grown)" className="w-full rounded-lg border border-[#D4D4D4] px-3 py-1.5 text-[12px]" />
-              <textarea rows={7} value={form.bodyHtml} onChange={(e) => setForm((f) => ({ ...f, bodyHtml: e.target.value }))} placeholder="Article content…" className="w-full rounded-lg border border-[#D4D4D4] px-3 py-2 text-[12.5px]" />
-              <div className="flex justify-end gap-2">
-                <PolarisButton variant="secondary" onClick={() => setEditingId(null)}>Cancel</PolarisButton>
-                <PolarisButton onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save Article'}</PolarisButton>
-              </div>
-            </div>
-          )}
-        </PolarisCard>
-      </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[780px] text-left text-[12.5px]">
+            <thead className="border-b border-[#EFEFEF] bg-[#FAFAFA] text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#616161]">
+              <tr>
+                <th className="px-4 py-2.5">Article</th>
+                <th className="px-3 py-2.5">Category</th>
+                <th className="px-3 py-2.5">Author</th>
+                <th className="px-3 py-2.5">Read Time</th>
+                <th className="px-3 py-2.5">Status</th>
+                <th className="px-3 py-2.5">Updated</th>
+                <th className="px-4 py-2.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F1F1F1]">
+              {filtered.map((p) => {
+                const mins = Math.max(1, Math.round((p.bodyHtml || '').replace(/<[^>]+>/g, ' ').trim().split(/\s+/).filter(Boolean).length / 180));
+                return (
+                  <tr
+                    key={p.id}
+                    onClick={() => navigate(`/admin/blog/${p.id}`)}
+                    className="cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[#FAFAFA]"
+                  >
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-14 shrink-0 items-center justify-center overflow-hidden rounded border border-[#E3E3E3] bg-[#F7F5F2]">
+                          {p.coverImageUrl ? (
+                            <img src={p.coverImageUrl} alt="" className="h-full w-full object-cover" />
+                          ) : (
+                            <ImageIcon className="h-4 w-4 text-[#8A8A8A]" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-[#1A1A1A]">{p.title}</p>
+                          <p className="text-[11px] text-[#616161]">/style-guide/{p.slug}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-3 py-3 text-[#4A4A4A]">{p.category}</td>
+                    <td className="px-3 py-3 text-[#616161]">{p.authorName}</td>
+                    <td className="tabular-nums px-3 py-3 text-[#616161]">{mins} min</td>
+                    <td className="px-3 py-3"><StatusPill status={p.status} /></td>
+                    <td className="px-3 py-3 text-[#616161]">
+                      {p.updatedAt ? new Date(p.updatedAt).toLocaleDateString('en-IN') : '—'}
+                    </td>
+                    <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
+                      <div className="inline-flex items-center gap-3">
+                        <Link href={`/admin/blog/${p.id}`} className="font-medium text-[#1A1A1A] hover:underline">Edit</Link>
+                        {p.status === 'published' && (
+                          <a href={`/style-guide/${p.slug}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#616161] hover:text-[#1A1A1A]">
+                            View <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
+                        {canDelete && (
+                          <button type="button" onClick={() => setDeleteId(p.id)} className="cursor-pointer text-[#616161] hover:text-[#C5283D]">
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+              {filtered.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-[#616161]">
+                    No articles match your filter.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </PolarisCard>
 
-      <MediaPickerModal open={mediaOpen} token={token} onClose={() => setMediaOpen(false)} onSelect={(url) => setForm((f) => ({ ...f, coverImageUrl: url }))} />
-      <ConfirmDialog open={deleteId !== null} title="Delete article?" description="This removes the article permanently." onCancel={() => setDeleteId(null)} onConfirm={confirmDelete} />
+      <ConfirmDialog open={deleteId !== null} title="Delete article?" description="This permanently removes the article." onCancel={() => setDeleteId(null)} onConfirm={confirmDelete} />
     </AdminShell>
   );
 }

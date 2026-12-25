@@ -19,10 +19,13 @@ import AboutPage from '@/app/about/page';
 import ContactPage from '@/app/contact/page';
 import FaqsPage from '@/app/faqs/page';
 import PolicyPage from '@/app/policies/[slug]/page';
+import CmsPublicPage from '@/app/pages/[slug]/page';
 import AppointmentsPage from '@/app/appointments/page';
 import CustomRingBuilderPage from '@/app/custom-ring-builder/page';
 import ComparePage from '@/app/compare/page';
 import StyleQuizPage from '@/app/style-quiz/page';
+import StyleGuideIndexPage from '@/app/style-guide/page';
+import StyleGuideArticlePage from '@/app/style-guide/[slug]/page';
 import VirtualTryOnPage from '@/app/virtual-try-on/page';
 import TypographyPreviewPage from '@/app/typography-preview/page';
 import NotFound from '@/app/not-found';
@@ -55,7 +58,11 @@ import AdminAuditLogsPage from '@/app/admin/audit-logs/page';
 import AdminThemePage from '@/app/admin/theme/page';
 import AdminLooksPage from '@/app/admin/looks/page';
 import AdminPagesCmsPage from '@/app/admin/pages/page';
+import AdminNewPage from '@/app/admin/pages/new/page';
+import AdminEditPage from '@/app/admin/pages/[id]/page';
 import AdminBlogCmsPage from '@/app/admin/blog/page';
+import AdminNewBlogPage from '@/app/admin/blog/new/page';
+import AdminEditBlogPage from '@/app/admin/blog/[id]/page';
 import AdminNavigationPage from '@/app/admin/navigation/page';
 import AdminMediaLibraryPage from '@/app/admin/media/page';
 import AdminReviewsFaqsPage from '@/app/admin/reviews-faqs/page';
@@ -105,12 +112,16 @@ export default function App() {
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/faqs" element={<FaqsPage />} />
             <Route path="/policies/:slug" element={<PolicyPage />} />
+            <Route path="/pages/:slug" element={<CmsPublicPage />} />
 
             {/* Phase 2 & Phase 3 */}
             <Route path="/appointments" element={<AppointmentsPage />} />
             <Route path="/custom-ring-builder" element={<CustomRingBuilderPage />} />
             <Route path="/compare" element={<ComparePage />} />
             <Route path="/style-quiz" element={<StyleQuizPage />} />
+            <Route path="/style-guide" element={<StyleGuideIndexPage />} />
+            <Route path="/style-guide/:slug" element={<StyleGuideArticlePage />} />
+            <Route path="/blog" element={<Navigate to="/style-guide" replace />} />
             <Route path="/virtual-try-on" element={<VirtualTryOnPage />} />
             <Route path="/typography-preview" element={<TypographyPreviewPage />} />
 
@@ -145,7 +156,11 @@ export default function App() {
               <Route path="theme" element={<AdminThemePage />} />
               <Route path="looks" element={<AdminLooksPage />} />
               <Route path="pages" element={<AdminPagesCmsPage />} />
+              <Route path="pages/new" element={<AdminNewPage />} />
+              <Route path="pages/:id" element={<AdminEditPage />} />
               <Route path="blog" element={<AdminBlogCmsPage />} />
+              <Route path="blog/new" element={<AdminNewBlogPage />} />
+              <Route path="blog/:id" element={<AdminEditBlogPage />} />
               <Route path="navigation" element={<AdminNavigationPage />} />
               <Route path="media" element={<AdminMediaLibraryPage />} />
               <Route path="reviews-faqs" element={<AdminReviewsFaqsPage />} />

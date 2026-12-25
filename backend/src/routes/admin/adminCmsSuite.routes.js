@@ -211,6 +211,19 @@ router.get('/admin/cms/pages', requireRole(...ALL_ROLES), (_req, res) => {
   return sendSuccess(res, rows, { total: rows.length });
 });
 
+router.get('/admin/cms/pages/:id', requireRole(...ALL_ROLES), (req, res, next) => {
+  const row = getDb()
+    .prepare(
+      `SELECT id, slug, title, excerpt, body_html AS bodyHtml, template, status,
+              seo_title AS seoTitle, seo_description AS seoDescription,
+              published_at AS publishedAt, updated_at AS updatedAt
+       FROM cms_pages WHERE id = ?`
+    )
+    .get(Number(req.params.id));
+  if (!row) return next(new AppError(404, 'PAGE_NOT_FOUND', 'Page not found.'));
+  return sendSuccess(res, row);
+});
+
 router.post('/admin/cms/pages', requireRole(...CONTENT_WRITE), validate({ body: pageSchema }), (req, res, next) => {
   const db = getDb();
   const b = req.body;
@@ -320,6 +333,20 @@ router.get('/admin/cms/blog', requireRole(...ALL_ROLES), (_req, res) => {
   return sendSuccess(res, rows, { total: rows.length });
 });
 
+router.get('/admin/cms/blog/:id', requireRole(...ALL_ROLES), (req, res, next) => {
+  const r = getDb()
+    .prepare(
+      `SELECT id, slug, title, excerpt, body_html AS bodyHtml, cover_image_url AS coverImageUrl,
+              author_name AS authorName, category, tags_json AS tagsJson, status,
+              seo_title AS seoTitle, seo_description AS seoDescription,
+              published_at AS publishedAt, updated_at AS updatedAt
+       FROM cms_blog_posts WHERE id = ?`
+    )
+    .get(Number(req.params.id));
+  if (!r) return next(new AppError(404, 'POST_NOT_FOUND', 'Article not found.'));
+  return sendSuccess(res, { ...r, tags: JSON.parse(r.tagsJson || '[]'), tagsJson: undefined });
+});
+
 router.post('/admin/cms/blog', requireRole(...CONTENT_WRITE), validate({ body: blogSchema }), (req, res, next) => {
   const db = getDb();
   const b = req.body;
@@ -411,6 +438,9 @@ const navItemSchema = z.object({
   id: z.string().min(1).max(60),
   label: z.string().trim().min(1).max(120),
   href: z.string().trim().min(1).max(300),
+  hidden: z.boolean().optional(),
+  newTab: z.boolean().optional(),
+  badge: z.string().trim().max(20).optional(),
   children: z
     .array(
       z.object({

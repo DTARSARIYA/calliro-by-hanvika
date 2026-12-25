@@ -195,7 +195,7 @@ export function AdminShell({
         key={item.href}
         href={item.href}
         onClick={() => setMobileOpen(false)}
-        className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 font-sans text-[13px] font-medium transition-colors ${
+        className={`flex items-center gap-2 rounded-lg px-2.5 py-1 font-sans text-[12.5px] font-medium transition-colors ${
           active
             ? 'bg-white text-[#1A1A1A] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
             : 'text-[#4A4A4A] hover:bg-[#E3E3E3]/65 hover:text-[#1A1A1A]'
@@ -213,7 +213,7 @@ export function AdminShell({
         <BrandLogo href="/admin" tone="heritage" size="sm" />
       </div>
 
-      <nav className="no-scrollbar flex-1 space-y-4 overflow-y-auto px-3 py-3">
+      <nav className="no-scrollbar flex-1 space-y-2.5 overflow-y-auto px-2.5 py-2">
         {NAV_GROUPS.map((group, idx) => {
           const visible = group.items.filter((i) => i.roles.includes(admin.role));
           if (visible.length === 0) return null;
