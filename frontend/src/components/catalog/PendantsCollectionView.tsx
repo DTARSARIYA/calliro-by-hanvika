@@ -430,6 +430,12 @@ export function PendantsCollectionView({
             />
           </button>
 
+          {/* Bottom-left rating pill */}
+          <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11.5px] font-semibold text-[#1F1F1F] shadow-sm">
+            <span className="text-[#E5A00D]">★</span>
+            <span>5.0</span>
+          </span>
+
           {/* Bottom-right view/similar */}
           <Link
             href={productHref}
