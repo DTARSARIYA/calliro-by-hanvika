@@ -17,6 +17,7 @@ import { apiFetch } from '@/lib/api';
 import { CALLIRO_ASSETS, getCategoryImage } from '@/lib/assets';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
 import type { Category, ProductListItem } from '@/types';
+import { applyThemeTokensToDocument, type ThemeSection, type ThemeSettings } from '@/types/theme';
 
 const OCCASIONS = [
   { name: 'Engagement', q: 'Bridal', note: 'Solitaires & promise rings' },
@@ -138,15 +139,66 @@ export default function HomePage() {
   const [products, setProducts] = useState<ProductListItem[]>([]);
   const [email, setEmail] = useState('');
   const [nlStatus, setNlStatus] = useState<string | null>(null);
+  const [themeSections, setThemeSections] = useState<ThemeSection[] | null>(null);
+  const [previewHeroSlideIdx, setPreviewHeroSlideIdx] = useState<number | undefined>(undefined);
 
   useEffect(() => {
-    Promise.all([apiFetch<Category[]>('/categories'), apiFetch<CmsHeroInput[]>('/cms/home')])
-      .then(([catRes, cmsRes]) => {
+    Promise.all([
+      apiFetch<Category[]>('/categories'),
+      apiFetch<CmsHeroInput[]>('/cms/home'),
+      apiFetch<{ sections: ThemeSection[]; settings?: Partial<ThemeSettings> | null }>('/cms/theme/home').catch(() => ({ data: { sections: [], settings: null } })),
+    ])
+      .then(([catRes, cmsRes, themeRes]) => {
         setCategories(catRes.data);
         setCmsSections(cmsRes.data);
+        if (themeRes.data?.sections && themeRes.data.sections.length > 0) {
+          setThemeSections(themeRes.data.sections);
+        }
+        if (themeRes.data?.settings) {
+          applyThemeTokensToDocument(themeRes.data.settings);
+        }
       })
       .catch(() => {});
   }, []);
+
+  // Real-time live preview sync from /admin/theme iframe parent
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const isPreviewIframe =
+      window.location.search.includes('preview=draft') ||
+      (window.parent && window.parent !== window);
+    if (isPreviewIframe) {
+      document.documentElement.classList.add('no-scrollbar');
+      document.body.classList.add('no-scrollbar');
+    }
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === 'CALLIRO_THEME_PREVIEW') {
+        if (Array.isArray(event.data.sections)) {
+          setThemeSections(event.data.sections);
+        }
+        if (event.data.settings) {
+          applyThemeTokensToDocument(event.data.settings);
+        }
+        if (typeof event.data.activeHeroSlideIndex === 'number') {
+          setPreviewHeroSlideIdx(event.data.activeHeroSlideIndex);
+        }
+      }
+    };
+    window.addEventListener('message', onMessage);
+    // Tell parent customizer we are ready to receive live draft state
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'CALLIRO_PREVIEW_READY' }, window.location.origin);
+    }
+    return () => {
+      window.removeEventListener('message', onMessage);
+      document.documentElement.classList.remove('no-scrollbar');
+      document.body.classList.remove('no-scrollbar');
+    };
+  }, []);
+
+  const heroSection = themeSections?.find((s) => s.type === 'hero');
+  const heroVisible = heroSection ? heroSection.visible !== false : true;
 
   useEffect(() => {
     const query = activeTab === 'all' ? '?limit=4' : `?category=${encodeURIComponent(activeTab)}&limit=4`;
@@ -176,7 +228,17 @@ export default function HomePage() {
 
       <main className="flex-1">
         {/* S1: Full-width Hero Banner Carousel */}
-        <HeroCarousel cmsHeroes={cmsSections} />
+        {heroVisible && (
+          <HeroCarousel
+            cmsHeroes={cmsSections}
+            themeSlides={heroSection?.slides}
+            autoplay={heroSection?.autoplay ?? true}
+            intervalSeconds={heroSection?.intervalSeconds ?? 6}
+            activeSlideIndex={previewHeroSlideIdx}
+            sectionStyle={heroSection?.style}
+            sectionAdvanced={heroSection?.advanced}
+          />
+        )}
 
         {/* S2: 96px 4-Col Trust Strip */}
         <section className="border-b border-hairline bg-white">

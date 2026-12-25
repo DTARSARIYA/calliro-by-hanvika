@@ -35,10 +35,17 @@ router.get('/cms/theme/:pageKey', (req, res) => {
   const row = db
     .prepare('SELECT published_json AS publishedJson, updated_at AS updatedAt FROM cms_theme_drafts WHERE page_key = ?')
     .get(String(req.params.pageKey));
+  if (!row) {
+    return sendSuccess(res, { pageKey: String(req.params.pageKey), sections: [], settings: null, updatedAt: null });
+  }
+  const parsed = JSON.parse(row.publishedJson || '[]');
+  const sections = Array.isArray(parsed) ? parsed : parsed.sections || [];
+  const settings = Array.isArray(parsed) ? null : parsed.settings || null;
   return sendSuccess(res, {
     pageKey: String(req.params.pageKey),
-    sections: row ? JSON.parse(row.publishedJson || '[]') : [],
-    updatedAt: row?.updatedAt || null,
+    sections,
+    settings,
+    updatedAt: row.updatedAt || null,
   });
 });
 

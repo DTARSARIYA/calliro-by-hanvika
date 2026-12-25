@@ -895,14 +895,18 @@ router.get('/admin/cms/theme/:pageKey', requireRole(...ALL_ROLES), (req, res) =>
     .prepare('SELECT draft_json AS draftJson, published_json AS publishedJson, updated_at AS updatedAt FROM cms_theme_drafts WHERE page_key = ?')
     .get(pageKey);
   if (!row) {
-    return sendSuccess(res, { pageKey, draft: [], published: [], hasDraftChanges: false, updatedAt: null });
+    return sendSuccess(res, { pageKey, draft: [], published: [], settings: null, hasDraftChanges: false, updatedAt: null });
   }
-  const draft = JSON.parse(row.draftJson || '[]');
-  const published = JSON.parse(row.publishedJson || '[]');
+  const parsedDraft = JSON.parse(row.draftJson || '[]');
+  const parsedPub = JSON.parse(row.publishedJson || '[]');
+  const draftSections = Array.isArray(parsedDraft) ? parsedDraft : parsedDraft.sections || [];
+  const pubSections = Array.isArray(parsedPub) ? parsedPub : parsedPub.sections || [];
+  const settings = Array.isArray(parsedDraft) ? null : parsedDraft.settings || null;
   return sendSuccess(res, {
     pageKey,
-    draft,
-    published,
+    draft: draftSections,
+    published: pubSections,
+    settings,
     hasDraftChanges: row.draftJson !== row.publishedJson,
     updatedAt: row.updatedAt,
   });
@@ -912,7 +916,8 @@ router.put('/admin/cms/theme/:pageKey', requireRole(...CONTENT_WRITE), (req, res
   const db = getDb();
   const pageKey = String(req.params.pageKey);
   const sections = Array.isArray(req.body?.sections) ? req.body.sections : [];
-  const json = JSON.stringify(sections);
+  const settings = req.body?.settings && typeof req.body.settings === 'object' ? req.body.settings : null;
+  const json = settings ? JSON.stringify({ sections, settings }) : JSON.stringify(sections);
   db.prepare(
     `INSERT INTO cms_theme_drafts (page_key, draft_json, published_json, updated_by, updated_at)
      VALUES (?, ?, '[]', ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
@@ -922,7 +927,7 @@ router.put('/admin/cms/theme/:pageKey', requireRole(...CONTENT_WRITE), (req, res
        updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
   ).run(pageKey, json, req.admin.sub);
   logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_theme.save_draft', entityType: 'cms_theme', meta: { pageKey, count: sections.length } });
-  return sendSuccess(res, { pageKey, draft: sections, saved: true });
+  return sendSuccess(res, { pageKey, draft: sections, settings, saved: true });
 });
 
 router.post('/admin/cms/theme/:pageKey/publish', requireRole(...CONTENT_WRITE), (req, res) => {

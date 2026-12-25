@@ -392,7 +392,7 @@ export function MediaPickerModal({
         </div>
 
         {/* Body */}
-        <div className="flex-1 space-y-4 overflow-y-auto p-5">
+        <div className="no-scrollbar flex-1 space-y-4 overflow-y-auto p-5">
           {error && (
             <div className="rounded-lg border border-[#C5283D]/25 bg-[#FEE8EB] px-3.5 py-2 font-sans text-[12px] text-[#8E1F2E]">
               {error}

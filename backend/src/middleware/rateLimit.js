@@ -1,8 +1,12 @@
 import rateLimit from 'express-rate-limit';
+import { env } from '../config/env.js';
+
+const isDev = env.nodeEnv !== 'production';
 
 export const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 300,
+  max: isDev ? 5000 : 300,
+  skip: () => isDev,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -16,7 +20,9 @@ export const apiLimiter = rateLimit({
 
 export const otpLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 10,
+  max: isDev ? 100 : 10,
+  skip: () => isDev,
+  skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
   message: {

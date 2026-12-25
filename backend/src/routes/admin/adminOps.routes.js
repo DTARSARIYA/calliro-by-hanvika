@@ -153,8 +153,12 @@ router.get('/admin/orders', requireRole('super_admin', 'order_manager', 'support
       `SELECT o.id, o.order_number AS orderNumber, o.status, o.total_paise AS totalPaise,
               o.currency, o.created_at AS createdAt, c.full_name AS customerName,
               c.email AS customerEmail, c.phone AS customerPhone,
-              p.status AS paymentStatus, s.awb_tracking_id AS awbTrackingId,
-              s.courier_partner AS courierPartner
+              p.status AS paymentStatus, COALESCE(p.provider, 'razorpay') AS paymentProvider,
+              s.awb_tracking_id AS awbTrackingId,
+              s.courier_partner AS courierPartner,
+              (SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.order_id = o.id) AS itemCount,
+              (SELECT img.url FROM order_items oi LEFT JOIN product_images img ON img.product_id = oi.product_id
+               WHERE oi.order_id = o.id ORDER BY oi.id ASC, img.display_order ASC LIMIT 1) AS firstItemImage
        FROM orders o
        LEFT JOIN customers c ON c.id = o.customer_id
        LEFT JOIN payments p ON p.order_id = o.id
@@ -163,6 +167,160 @@ router.get('/admin/orders', requireRole('super_admin', 'order_manager', 'support
     )
     .all();
   return sendSuccess(res, rows, { total: rows.length });
+});
+
+router.get('/admin/orders/:id', requireRole('super_admin', 'order_manager', 'support'), (req, res, next) => {
+  const db = getDb();
+  const id = Number(req.params.id);
+  const order = db
+    .prepare(
+      `SELECT o.*, c.full_name AS customer_name, c.email AS customer_email, c.phone AS customer_phone,
+              (SELECT COUNT(*) FROM orders o2 WHERE o2.customer_id = o.customer_id) AS customer_order_count
+       FROM orders o
+       LEFT JOIN customers c ON c.id = o.customer_id
+       WHERE o.id = ?`
+    )
+    .get(id);
+  if (!order) return next(new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.'));
+
+  const items = db
+    .prepare(
+      `SELECT oi.id, oi.product_id AS productId, oi.variant_id AS variantId,
+              oi.sku, oi.title, oi.metal_purity AS metalPurity, oi.ring_size AS ringSize,
+              oi.quantity, oi.unit_breakup_json AS unitBreakupJson, oi.line_total_paise AS lineTotalPaise,
+              p.slug AS productSlug,
+              (SELECT url FROM product_images img WHERE img.product_id = oi.product_id ORDER BY img.display_order ASC, img.id ASC LIMIT 1) AS imageUrl
+       FROM order_items oi
+       LEFT JOIN products p ON p.id = oi.product_id
+       WHERE oi.order_id = ?
+       ORDER BY oi.id ASC`
+    )
+    .all(id)
+    .map((it) => ({
+      ...it,
+      unitBreakup: it.unitBreakupJson ? JSON.parse(it.unitBreakupJson) : null,
+      unitBreakupJson: undefined,
+    }));
+
+  const payment = db
+    .prepare(
+      `SELECT id, provider, razorpay_order_id AS referenceId, razorpay_payment_id AS paymentId,
+              amount_paise AS amountPaise, currency, status, created_at AS createdAt
+       FROM payments WHERE order_id = ? ORDER BY id DESC LIMIT 1`
+    )
+    .get(id) || null;
+
+  const shipment = db
+    .prepare(
+      `SELECT id, courier_partner AS courierPartner, awb_tracking_id AS awbTrackingId,
+              tracking_url AS trackingUrl, status, shipped_at AS shippedAt, updated_at AS updatedAt
+       FROM shipments WHERE order_id = ? ORDER BY id DESC LIMIT 1`
+    )
+    .get(id) || null;
+
+  const timeline = db
+    .prepare(
+      `SELECT h.id, h.status, h.note, h.created_at AS createdAt, a.name AS adminName
+       FROM order_status_history h
+       LEFT JOIN admin_users a ON a.id = h.updated_by_admin_id
+       WHERE h.order_id = ?
+       ORDER BY h.id DESC`
+    )
+    .all(id);
+
+  let shippingAddress = null;
+  try {
+    shippingAddress = order.shipping_address_json ? JSON.parse(order.shipping_address_json) : null;
+  } catch {
+    shippingAddress = null;
+  }
+
+  return sendSuccess(res, {
+    id: order.id,
+    orderNumber: order.order_number,
+    status: order.status,
+    currency: order.currency,
+    gstin: order.gstin,
+    companyName: order.company_name,
+    couponCode: order.coupon_code,
+    notes: order.notes,
+    metalSubtotalPaise: order.metal_subtotal_paise,
+    diamondSubtotalPaise: order.diamond_subtotal_paise,
+    makingSubtotalPaise: order.making_subtotal_paise,
+    discountPaise: order.discount_paise,
+    shippingPaise: order.shipping_paise,
+    taxableAmountPaise: order.taxable_amount_paise,
+    cgstPaise: order.cgst_paise,
+    sgstPaise: order.sgst_paise,
+    igstPaise: order.igst_paise,
+    totalPaise: order.total_paise,
+    createdAt: order.created_at,
+    updatedAt: order.updated_at,
+    customer: {
+      id: order.customer_id,
+      name: order.customer_name || shippingAddress?.recipientName || 'Guest',
+      email: order.customer_email || shippingAddress?.email || null,
+      phone: order.customer_phone || shippingAddress?.phone || null,
+      orderCount: order.customer_order_count || 1,
+    },
+    shippingAddress,
+    items,
+    payment,
+    shipment,
+    timeline,
+  });
+});
+
+const paymentUpdateSchema = z.object({
+  status: z.enum(['captured', 'pending', 'failed', 'refunded']),
+  note: z.string().trim().max(300).optional(),
+});
+
+router.patch('/admin/orders/:id/payment', requireRole('super_admin', 'order_manager'), validate({ body: paymentUpdateSchema }), (req, res, next) => {
+  const db = getDb();
+  const id = Number(req.params.id);
+  const order = db.prepare('SELECT id, order_number, status FROM orders WHERE id = ?').get(id);
+  if (!order) return next(new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.'));
+
+  const existing = db.prepare('SELECT id FROM payments WHERE order_id = ? ORDER BY id DESC LIMIT 1').get(id);
+  const label = req.body.status === 'captured' ? 'Paid' : req.body.status;
+  runInTransaction(db, () => {
+    if (existing) {
+      db.prepare("UPDATE payments SET status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?").run(
+        req.body.status,
+        existing.id
+      );
+    }
+    db.prepare(
+      `INSERT INTO order_status_history (order_id, status, note, updated_by_admin_id)
+       VALUES (?, ?, ?, ?)`
+    ).run(id, order.status, req.body.note || `Payment marked as ${label}.`, req.admin.sub);
+  });
+
+  logAdminAction(db, {
+    adminUserId: req.admin.sub,
+    action: 'order.payment_update',
+    entityType: 'order',
+    entityId: id,
+    meta: { status: req.body.status },
+  });
+  return sendSuccess(res, { id, paymentStatus: req.body.status });
+});
+
+router.post('/admin/orders/:id/notes', requireRole('super_admin', 'order_manager', 'support'), (req, res, next) => {
+  const note = String(req.body?.note || '').trim();
+  if (!note) return next(new AppError(400, 'NOTE_REQUIRED', 'Enter a note before posting.'));
+  const db = getDb();
+  const id = Number(req.params.id);
+  const order = db.prepare('SELECT id, status FROM orders WHERE id = ?').get(id);
+  if (!order) return next(new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.'));
+  const ins = db
+    .prepare(
+      `INSERT INTO order_status_history (order_id, status, note, updated_by_admin_id)
+       VALUES (?, ?, ?, ?)`
+    )
+    .run(id, order.status, `Note: ${note.slice(0, 500)}`, req.admin.sub);
+  return sendSuccess(res, { id: ins.lastInsertRowid, note }, undefined, 201);
 });
 
 const statusUpdateSchema = z.object({
@@ -390,9 +548,12 @@ router.get('/admin/reports/sales/summary', requireRole('super_admin', 'order_man
               o.taxable_amount_paise AS taxableAmountPaise,
               o.cgst_paise AS cgstPaise, o.sgst_paise AS sgstPaise, o.igst_paise AS igstPaise,
               o.total_paise AS totalPaise, o.gstin, o.created_at AS createdAt,
-              COALESCE(p.status, 'none') AS paymentStatus
+              COALESCE(p.status, 'none') AS paymentStatus,
+              COALESCE(p.provider, 'razorpay') AS paymentProvider,
+              c.full_name AS customerName
        FROM orders o
        LEFT JOIN payments p ON p.order_id = o.id
+       LEFT JOIN customers c ON c.id = o.customer_id
        WHERE ${conditions.join(' AND ')}
        ORDER BY o.id DESC`
     )

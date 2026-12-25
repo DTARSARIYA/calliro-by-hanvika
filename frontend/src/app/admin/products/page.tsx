@@ -186,7 +186,7 @@ export default function AdminProductsPage() {
         <PolarisCard padding={false}>
           {/* Status Tabs + Search + Category Filter */}
           <div className="flex flex-col gap-3 border-b border-[#EFEFEF] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-1 overflow-x-auto">
+            <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
               {STATUS_TABS.map((tab) => {
                 const active = statusTab === tab.key;
                 return (
