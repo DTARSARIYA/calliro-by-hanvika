@@ -106,10 +106,14 @@ interface NotificationPayload {
 export function AdminShell({
   title,
   actions,
+  sidebarCollapsed = false,
+  noPadding = false,
   children,
 }: {
   title: string;
   actions?: React.ReactNode;
+  sidebarCollapsed?: boolean;
+  noPadding?: boolean;
   children: React.ReactNode;
 }) {
   const { admin, token, loading, logout } = useAdminAuth();
@@ -209,7 +213,7 @@ export function AdminShell({
         <BrandLogo href="/admin" tone="heritage" size="sm" />
       </div>
 
-      <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-3">
+      <nav className="no-scrollbar flex-1 space-y-4 overflow-y-auto px-3 py-3">
         {NAV_GROUPS.map((group, idx) => {
           const visible = group.items.filter((i) => i.roles.includes(admin.role));
           if (visible.length === 0) return null;
@@ -260,15 +264,17 @@ export function AdminShell({
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F1F1F1] font-sans text-[#1A1A1A]">
+    <div className="flex min-h-screen bg-[#F1F1F1] font-sans text-[#1A1A1A] print:bg-white">
       {/* Desktop Collapsible Sidebar */}
-      <aside className="hidden w-[240px] shrink-0 border-r border-[#DCDCDC] md:sticky md:top-0 md:flex md:h-screen md:flex-col">
-        {sidebarContent}
-      </aside>
+      {!sidebarCollapsed && (
+        <aside className="hidden w-[240px] shrink-0 border-r border-[#DCDCDC] print:hidden md:sticky md:top-0 md:flex md:h-screen md:flex-col">
+          {sidebarContent}
+        </aside>
+      )}
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex md:hidden">
+        <div className="fixed inset-0 z-50 flex print:hidden md:hidden">
           <div className="anim-backdrop flex-1 bg-black/40" onClick={() => setMobileOpen(false)} />
           <aside className="relative flex w-[260px] flex-col shadow-2xl">
             <button
@@ -287,7 +293,7 @@ export function AdminShell({
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Sticky Top Bar */}
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-[#E3E3E3] bg-[#1A1A1A] px-4 text-white sm:px-6">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-[#E3E3E3] bg-[#1A1A1A] px-4 text-white print:hidden sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -362,7 +368,7 @@ export function AdminShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6">{children}</main>
+        <main className={`flex-1 ${noPadding ? 'p-0' : 'p-4 print:p-0 sm:p-6'}`}>{children}</main>
       </div>
 
       {/* Global Ctrl+K Command Search Modal */}
@@ -393,7 +399,7 @@ export function AdminShell({
                 ESC
               </button>
             </div>
-            <div className="max-h-80 overflow-y-auto p-2 text-[13px]">
+            <div className="no-scrollbar max-h-80 overflow-y-auto p-2 text-[13px]">
               {searchResults?.products && searchResults.products.length > 0 && (
                 <div className="mb-2">
                   <p className="px-2 py-1 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#616161]">

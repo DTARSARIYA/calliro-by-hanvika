@@ -43,6 +43,7 @@ import AdminCategoriesPage from '@/app/admin/categories/page';
 import AdminDiamondsPage from '@/app/admin/diamonds/page';
 import AdminPricingPage from '@/app/admin/pricing/page';
 import AdminOrdersPage from '@/app/admin/orders/page';
+import AdminOrderDetailPage from '@/app/admin/orders/[id]/page';
 import AdminCustomersPage from '@/app/admin/customers/page';
 import AdminCouponsPage from '@/app/admin/coupons/page';
 import AdminCmsPage from '@/app/admin/cms/page';
@@ -132,6 +133,7 @@ export default function App() {
               <Route path="diamonds" element={<AdminDiamondsPage />} />
               <Route path="pricing" element={<AdminPricingPage />} />
               <Route path="orders" element={<AdminOrdersPage />} />
+              <Route path="orders/:id" element={<AdminOrderDetailPage />} />
               <Route path="customers" element={<AdminCustomersPage />} />
               <Route path="coupons" element={<AdminCouponsPage />} />
               <Route path="cms" element={<AdminCmsPage />} />

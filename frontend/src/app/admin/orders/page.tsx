@@ -1,192 +1,345 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Download } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import Link from '@/compat/link';
+import { BarChart3, Download, Gem, Search } from 'lucide-react';
 import { AdminShell } from '@/components/admin/AdminShell';
-import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
+import { PolarisButton, PolarisCard, StatusPill } from '@/components/admin/AdminPrimitives';
 import { apiFetch } from '@/lib/api';
 import { formatInrFromPaise } from '@/lib/format';
 import { useAdminAuth } from '@/context/AdminAuthContext';
 
-interface AdminOrder {
+interface AdminOrderRow {
   id: number;
   orderNumber: string;
   status: string;
   totalPaise: number;
-  paymentStatus: string | null;
+  createdAt: string;
+  customerName: string | null;
   customerEmail: string | null;
   customerPhone: string | null;
+  paymentStatus: string | null;
+  paymentProvider?: string | null;
   awbTrackingId: string | null;
   courierPartner: string | null;
+  itemCount?: number;
+  firstItemImage?: string | null;
+}
+
+const STATUS_TABS = [
+  { key: 'all', label: 'All' },
+  { key: 'confirmed', label: 'Confirmed' },
+  { key: 'crafting', label: 'Crafting' },
+  { key: 'certified', label: 'Certified' },
+  { key: 'shipped', label: 'Shipped' },
+  { key: 'delivered', label: 'Delivered' },
+  { key: 'cancelled', label: 'Cancelled' },
+];
+
+function humanPayment(status: string | null): string {
+  const s = (status || 'pending').toLowerCase();
+  if (s === 'captured' || s === 'paid') return 'Paid';
+  if (s === 'failed') return 'Failed';
+  if (s === 'refunded') return 'Refunded';
+  return 'Pending';
+}
+
+function humanMethod(provider?: string | null): string {
+  const p = (provider || '').toLowerCase();
+  if (p === 'cod') return 'COD';
+  if (p === 'test_online') return 'Test Online';
+  if (p === 'razorpay') return 'Razorpay';
+  return '—';
+}
+
+function humanStage(status: string): string {
+  return status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function formatIst(iso: string): string {
+  try {
+    return new Date(iso).toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Asia/Kolkata',
+    });
+  } catch {
+    return iso.slice(0, 16);
+  }
 }
 
 export default function AdminOrdersPage() {
+  const navigate = useNavigate();
   const { token, admin } = useAdminAuth();
-  const [orders, setOrders] = useState<AdminOrder[]>([]);
-  const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
-  const [nextStatus, setNextStatus] = useState('crafting');
-  const [certRef, setCertRef] = useState('');
-  const [courier, setCourier] = useState('');
-  const [awb, setAwb] = useState('');
-  const [msg, setMsg] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
+  const [orders, setOrders] = useState<AdminOrderRow[]>([]);
+  const [statusTab, setStatusTab] = useState('all');
+  const [paymentFilter, setPaymentFilter] = useState('all');
+  const [search, setSearch] = useState('');
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const canWrite = admin?.role === 'super_admin' || admin?.role === 'order_manager';
 
   const load = useCallback(async () => {
     if (!token) return;
-    const res = await apiFetch<AdminOrder[]>('/admin/orders', {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    setOrders(res.data);
+    setLoading(true);
+    try {
+      const res = await apiFetch<AdminOrderRow[]>('/admin/orders', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setOrders(res.data);
+    } finally {
+      setLoading(false);
+    }
   }, [token]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  async function updateStatus(e: React.FormEvent) {
-    e.preventDefault();
-    if (!token || !selectedOrderId) return;
-    setMsg(null);
-    setErr(null);
-    try {
-      await apiFetch(`/admin/orders/${selectedOrderId}/status`, {
-        method: 'PATCH',
-        headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          status: nextStatus,
-          certificateReference: certRef.trim() || undefined,
-        }),
-      });
-      setCertRef('');
-      setMsg('Order status updated.');
-      await load();
-    } catch (e2) {
-      setErr(e2 instanceof Error ? e2.message : 'Unable to update order status.');
+  const counts = useMemo(() => {
+    const map: Record<string, number> = { all: orders.length };
+    for (const o of orders) {
+      map[o.status] = (map[o.status] || 0) + 1;
     }
-  }
+    return map;
+  }, [orders]);
 
-  async function updateShipment(e: React.FormEvent) {
-    e.preventDefault();
-    if (!token || !selectedOrderId) return;
-    setMsg(null);
-    setErr(null);
-    try {
-      await apiFetch(`/admin/orders/${selectedOrderId}/shipment`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ courierPartner: courier, awbTrackingId: awb }),
-      });
-      setCourier('');
-      setAwb('');
-      setMsg('Tracking ID attached.');
-      await load();
-    } catch (e2) {
-      setErr(e2 instanceof Error ? e2.message : 'Unable to save tracking ID.');
-    }
-  }
-
-  async function downloadCsv() {
-    if (!token) return;
-    const base = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
-    const res = await fetch(`${base}/admin/reports/sales.csv`, {
-      headers: { Authorization: `Bearer ${token}` },
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (statusTab !== 'all' && o.status !== statusTab) return false;
+      const pay = humanPayment(o.paymentStatus).toLowerCase();
+      if (paymentFilter !== 'all' && pay !== paymentFilter) return false;
+      if (q) {
+        const hay = [
+          o.orderNumber,
+          o.customerName || '',
+          o.customerEmail || '',
+          o.customerPhone || '',
+          o.awbTrackingId || '',
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
     });
-    if (!res.ok) return;
-    const blob = await res.blob();
+  }, [orders, statusTab, paymentFilter, search]);
+
+  function exportCsv(rows: AdminOrderRow[]) {
+    const header = ['Order #', 'Date (IST)', 'Customer', 'Email', 'Phone', 'Method', 'Payment', 'Stage', 'Tracking ID', 'Total (INR)'];
+    const lines = rows.map((o) =>
+      [
+        o.orderNumber,
+        `"${formatIst(o.createdAt)}"`,
+        `"${(o.customerName || 'Guest').replace(/"/g, '""')}"`,
+        o.customerEmail || '',
+        o.customerPhone || '',
+        humanMethod(o.paymentProvider),
+        humanPayment(o.paymentStatus),
+        humanStage(o.status),
+        o.awbTrackingId || '',
+        (o.totalPaise / 100).toFixed(2),
+      ].join(',')
+    );
+    const blob = new Blob([[header.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'calliro_india_sales_gst_report.csv';
+    a.download = 'calliro-orders.csv';
     a.click();
     URL.revokeObjectURL(url);
   }
 
   return (
-    <AdminShell title="Orders, Tracking & GST Reports">
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-stone">
-            Certified stage updates require a verified certificate reference on the backend.
-          </p>
+    <AdminShell
+      title="Orders"
+      actions={
+        <div className="flex items-center gap-2">
+          <Link href="/admin/reports">
+            <PolarisButton size="sm" variant="secondary">
+              <BarChart3 className="h-3.5 w-3.5" /> GST Reports
+            </PolarisButton>
+          </Link>
           {canWrite && (
-            <Button variant="outline" onClick={downloadCsv} className="gap-2 py-2">
-              <Download className="h-3.5 w-3.5" /> Export Sales/GST CSV
-            </Button>
+            <PolarisButton size="sm" variant="secondary" onClick={() => exportCsv(selectedIds.length ? filtered.filter((o) => selectedIds.includes(o.id)) : filtered)}>
+              <Download className="h-3.5 w-3.5" /> Export CSV
+            </PolarisButton>
+          )}
+        </div>
+      }
+    >
+      <PolarisCard padding={false}>
+        {/* Status Tabs */}
+        <div className="no-scrollbar flex items-center gap-1 overflow-x-auto border-b border-[#EFEFEF] px-4 py-2.5">
+          {STATUS_TABS.map((t) => {
+            const active = statusTab === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => setStatusTab(t.key)}
+                className={`cursor-pointer whitespace-nowrap rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                  active ? 'bg-[#EBEBEB] text-[#1A1A1A]' : 'text-[#616161] hover:bg-[#F6F6F7] hover:text-[#1A1A1A]'
+                }`}
+              >
+                {t.label}{' '}
+                <span className="tabular-nums ml-1 text-[11px] text-[#8A8A8A]">{counts[t.key] || 0}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Search & Payment Filter */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-[#EFEFEF] px-4 py-3">
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8A8A8A]" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search order #, customer, phone, or tracking ID…"
+              className="w-full rounded-lg border border-[#D4D4D4] py-1.5 pl-8 pr-3 text-[12.5px] focus:border-[#1A1A1A] focus:outline-none"
+            />
+          </div>
+          <select
+            value={paymentFilter}
+            onChange={(e) => setPaymentFilter(e.target.value)}
+            className="rounded-lg border border-[#D4D4D4] bg-white px-2.5 py-1.5 text-[12.5px]"
+          >
+            <option value="all">All Payments</option>
+            <option value="paid">Paid</option>
+            <option value="pending">Pending</option>
+            <option value="failed">Failed</option>
+            <option value="refunded">Refunded</option>
+          </select>
+          {selectedIds.length > 0 && (
+            <PolarisButton size="sm" variant="secondary" onClick={() => exportCsv(filtered.filter((o) => selectedIds.includes(o.id)))}>
+              Export {selectedIds.length} Selected
+            </PolarisButton>
           )}
         </div>
 
-        {msg && <p className="rounded-sm border border-sage/40 bg-[#EDF5F0] px-3 py-2 text-xs text-sage">{msg}</p>}
-        {err && <p className="rounded-sm border border-crimson/40 bg-[#FAEEEE] px-3 py-2 text-xs text-crimson">{err}</p>}
-
-        <div className="overflow-x-auto rounded-sm border border-hairline bg-surface">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-hairline bg-ivory text-[10px] uppercase tracking-[0.12em] text-stone">
+        {/* Table */}
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[920px] text-left text-[12.5px]">
+            <thead className="border-b border-[#EFEFEF] bg-[#FAFAFA] text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#616161]">
               <tr>
-                <th className="px-4 py-3">Order #</th>
-                <th className="px-4 py-3">Customer</th>
-                <th className="px-4 py-3">Total (INR)</th>
-                <th className="px-4 py-3">Payment</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Tracking ID</th>
-                {canWrite && <th className="px-4 py-3">Manage</th>}
+                <th className="w-9 px-4 py-2.5">
+                  <input
+                    type="checkbox"
+                    checked={filtered.length > 0 && selectedIds.length === filtered.length}
+                    onChange={() =>
+                      setSelectedIds(selectedIds.length === filtered.length ? [] : filtered.map((o) => o.id))
+                    }
+                    aria-label="Select all orders"
+                  />
+                </th>
+                <th className="px-3 py-2.5">Order #</th>
+                <th className="px-3 py-2.5">Date</th>
+                <th className="px-3 py-2.5">Customer</th>
+                <th className="px-3 py-2.5">Items</th>
+                <th className="px-3 py-2.5">Method</th>
+                <th className="px-3 py-2.5">Payment</th>
+                <th className="px-3 py-2.5">Stage</th>
+                <th className="px-3 py-2.5">Tracking</th>
+                <th className="px-3 py-2.5 text-right">Total (INR)</th>
+                <th className="px-4 py-2.5 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-hairline">
-              {orders.length === 0 ? (
-                <tr><td colSpan={7} className="px-4 py-6 text-center text-stone">No orders yet.</td></tr>
-              ) : orders.map((o) => (
-                <tr key={o.id} className="transition-colors hover:bg-ivory/55">
-                  <td className="px-4 py-3 font-medium text-ink">{o.orderNumber}</td>
-                  <td className="px-4 py-3 text-stone">{o.customerEmail || o.customerPhone || '—'}</td>
-                  <td className="px-4 py-3 tabular-nums">{formatInrFromPaise(o.totalPaise)}</td>
-                  <td className="px-4 py-3"><Badge tone={o.paymentStatus === 'captured' ? 'sage' : 'amber'}>{o.paymentStatus || 'none'}</Badge></td>
-                  <td className="px-4 py-3"><Badge tone="gold">{o.status}</Badge></td>
-                  <td className="px-4 py-3 text-stone">{o.awbTrackingId || '—'}</td>
-                  {canWrite && (
-                    <td className="px-4 py-3">
-                      <button type="button" onClick={() => setSelectedOrderId(o.id)} className="text-champagne-dark hover:underline">
-                        Select
-                      </button>
-                    </td>
-                  )}
+            <tbody className="divide-y divide-[#F1F1F1]">
+              {loading ? (
+                <tr>
+                  <td colSpan={11} className="px-4 py-10 text-center text-[#616161]">
+                    Loading orders…
+                  </td>
                 </tr>
-              ))}
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={11} className="px-4 py-10 text-center text-[#616161]">
+                    No orders match your current filters.
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((o) => {
+                  const payLabel = humanPayment(o.paymentStatus);
+                  return (
+                    <tr
+                      key={o.id}
+                      onClick={() => navigate(`/admin/orders/${o.id}`)}
+                      className="cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[#FAFAFA]"
+                    >
+                      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(o.id)}
+                          onChange={() =>
+                            setSelectedIds((prev) =>
+                              prev.includes(o.id) ? prev.filter((x) => x !== o.id) : [...prev, o.id]
+                            )
+                          }
+                        />
+                      </td>
+                      <td className="tabular-nums px-3 py-3 font-semibold text-[#1A1A1A]">
+                        {o.orderNumber}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3 text-[#616161]">{formatIst(o.createdAt)}</td>
+                      <td className="px-3 py-3">
+                        <p className="font-medium text-[#1A1A1A]">{o.customerName || 'Guest'}</p>
+                        <p className="text-[11px] text-[#616161]">{o.customerEmail || o.customerPhone || '—'}</p>
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="flex items-center gap-2">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded border border-[#E3E3E3] bg-[#F7F5F2]">
+                            {o.firstItemImage ? (
+                              <img src={o.firstItemImage} alt="" className="h-full w-full object-cover" />
+                            ) : (
+                              <Gem className="h-3.5 w-3.5 text-[#8A8A8A]" />
+                            )}
+                          </div>
+                          <span className="tabular-nums text-[12px] text-[#4A4A4A]">
+                            {o.itemCount ?? 0} {o.itemCount === 1 ? 'item' : 'items'}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 text-[#4A4A4A]">{humanMethod(o.paymentProvider)}</td>
+                      <td className="px-3 py-3">
+                        <StatusPill status={payLabel.toLowerCase()} label={payLabel} />
+                      </td>
+                      <td className="px-3 py-3">
+                        <StatusPill status={o.status} label={humanStage(o.status)} />
+                      </td>
+                      <td className="px-3 py-3">
+                        {o.awbTrackingId ? (
+                          <div>
+                            <p className="tabular-nums text-[11.5px] font-medium text-[#1A1A1A]">{o.awbTrackingId}</p>
+                            {o.courierPartner && <p className="text-[10.5px] text-[#616161]">{o.courierPartner}</p>}
+                          </div>
+                        ) : (
+                          <span className="text-[11.5px] text-[#8A8A8A]">Unfulfilled</span>
+                        )}
+                      </td>
+                      <td className="tabular-nums px-3 py-3 text-right font-semibold text-[#1A1A1A]">
+                        {formatInrFromPaise(o.totalPaise)}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <Link
+                          href={`/admin/orders/${o.id}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="font-medium text-[#1A1A1A] hover:underline"
+                        >
+                          Open →
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
-
-        {canWrite && selectedOrderId && (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <form onSubmit={updateStatus} className="space-y-3 rounded-sm border border-hairline bg-surface p-5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">
-                Update Order #{selectedOrderId} Stage
-              </p>
-              <select value={nextStatus} onChange={(e) => setNextStatus(e.target.value)} className="w-full rounded-sm border border-hairline bg-ivory px-3 py-2 text-xs">
-                <option value="confirmed">confirmed</option>
-                <option value="crafting">crafting</option>
-                <option value="certified">certified</option>
-                <option value="shipped">shipped</option>
-                <option value="delivered">delivered</option>
-                <option value="cancelled">cancelled</option>
-              </select>
-              {nextStatus === 'certified' && (
-                <input required value={certRef} onChange={(e) => setCertRef(e.target.value)} placeholder="Verified Certificate Reference" className="w-full rounded-sm border border-hairline bg-ivory px-3 py-2 text-xs" />
-              )}
-              <Button type="submit" className="py-2">Save Status</Button>
-            </form>
-
-            <form onSubmit={updateShipment} className="space-y-3 rounded-sm border border-hairline bg-surface p-5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">
-                Attach Shipment Tracking ID
-              </p>
-              <input required value={courier} onChange={(e) => setCourier(e.target.value)} placeholder="Courier partner" className="w-full rounded-sm border border-hairline bg-ivory px-3 py-2 text-xs" />
-              <input required value={awb} onChange={(e) => setAwb(e.target.value)} placeholder="AWB Tracking ID" className="w-full rounded-sm border border-hairline bg-ivory px-3 py-2 text-xs" />
-              <Button type="submit" className="py-2">Save Tracking</Button>
-            </form>
-          </div>
-        )}
-      </div>
+      </PolarisCard>
     </AdminShell>
   );
 }

@@ -157,11 +157,17 @@
   transform-origin: left;
 }
 
-/* Smooth horizontal category scroll with clean scrollbar hiding */
-.no-scrollbar::-webkit-scrollbar {
+/* Clean scrollbar hiding — preserves wheel, trackpad, and touch scrolling */
+.no-scrollbar::-webkit-scrollbar,
+html.no-scrollbar::-webkit-scrollbar,
+body.no-scrollbar::-webkit-scrollbar {
   display: none;
+  width: 0;
+  height: 0;
 }
-.no-scrollbar {
+.no-scrollbar,
+html.no-scrollbar,
+body.no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
