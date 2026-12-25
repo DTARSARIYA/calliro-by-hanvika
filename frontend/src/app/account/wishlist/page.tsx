@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from '@/compat/link';
-import { Trash2 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { ProductCard } from '@/components/catalog/ProductCard';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
+import type { ProductListItem } from '@/types';
 
 interface WishlistItem {
   id: number;
@@ -16,11 +16,14 @@ interface WishlistItem {
   slug: string;
   isDemo: boolean;
   categoryName: string;
+  categorySlug?: string;
+  imageUrl?: string | null;
 }
 
 export default function WishlistPage() {
   const { token, customer, loading } = useAuth();
   const [items, setItems] = useState<WishlistItem[]>([]);
+  const [removingId, setRemovingId] = useState<number | null>(null);
 
   const loadWishlist = useCallback(async () => {
     if (!token) return;
@@ -36,19 +39,24 @@ export default function WishlistPage() {
 
   async function remove(productId: number) {
     if (!token) return;
-    await apiFetch(`/account/wishlist/${productId}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    await loadWishlist();
+    setRemovingId(productId);
+    try {
+      await apiFetch(`/account/wishlist/${productId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      await loadWishlist();
+    } finally {
+      setRemovingId(null);
+    }
   }
 
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
       <main className="flex-1 py-12">
-        <Container className="max-w-4xl">
-          <h1 className="mb-6 font-display text-4xl font-medium text-ink">Saved Wishlist</h1>
+        <Container className="max-w-5xl">
+          <h1 className="mb-8 font-display text-4xl font-normal text-ink">Saved Wishlist</h1>
           {loading ? (
             <p className="text-sm text-stone">Loading…</p>
           ) : !customer ? (
@@ -61,21 +69,40 @@ export default function WishlistPage() {
               Your wishlist is empty.
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {items.map((item) => (
-                <div key={item.id} className="flex items-center justify-between rounded-sm border border-hairline bg-surface p-5">
-                  <div>
-                    <p className="text-[10px] uppercase tracking-[0.14em] text-stone">{item.categoryName}</p>
-                    <Link href={`/products/${item.slug}`} className="font-display text-xl text-ink hover:text-champagne-dark">
-                      {item.name}
-                    </Link>
-                    {item.isDemo && <div className="mt-1"><Badge tone="amber">DEMO DATA</Badge></div>}
-                  </div>
-                  <button type="button" onClick={() => remove(item.productId)} aria-label="Remove from wishlist" className="text-stone hover:text-crimson">
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
+            <div className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-6">
+              {items.map((item) => {
+                const cardItem: ProductListItem = {
+                  id: item.productId,
+                  name: item.name,
+                  slug: item.slug,
+                  shortDescription: null,
+                  category: { name: item.categoryName, slug: item.categorySlug || '' },
+                  collection: null,
+                  occasion: null,
+                  gender: null,
+                  isReadyToShip: false,
+                  isFeatured: false,
+                  isDemo: item.isDemo,
+                  status: 'active',
+                  certifications: { hasIgiCert: false, hasSglCert: false, bisHallmarkCode: null },
+                  primaryImage: item.imageUrl ? { url: item.imageUrl, altText: item.name } : null,
+                  defaultVariant: null,
+                  availablePurities: [],
+                  availableShapes: [],
+                  caratRange: null,
+                  priceBreakup: null,
+                  displayPricePaise: null,
+                };
+                return (
+                  <ProductCard
+                    key={item.id}
+                    product={cardItem}
+                    isWishlisted
+                    wishlistLoading={removingId === item.productId}
+                    onWishlistToggle={remove}
+                  />
+                );
+              })}
             </div>
           )}
         </Container>

@@ -160,13 +160,24 @@ const productSchema = z.object({
 router.get('/admin/products', requireRole(...ALL_ROLES), (req, res) => {
   const db = getDb();
   const q = String(req.query.q || '').trim();
+  const statusFilter = String(req.query.status || '').trim();
+  const categoryFilter = req.query.categoryId ? Number(req.query.categoryId) : null;
   const params = [];
-  let where = '1 = 1';
+  const clauses = ['1 = 1'];
   if (q) {
-    where = '(p.name LIKE ? OR p.slug LIKE ? OR c.name LIKE ?)';
+    clauses.push('(p.name LIKE ? OR p.slug LIKE ? OR c.name LIKE ?)');
     const like = `%${q}%`;
     params.push(like, like, like);
   }
+  if (['draft', 'active', 'archived'].includes(statusFilter)) {
+    clauses.push('p.status = ?');
+    params.push(statusFilter);
+  }
+  if (categoryFilter && Number.isFinite(categoryFilter)) {
+    clauses.push('p.category_id = ?');
+    params.push(categoryFilter);
+  }
+  const where = clauses.join(' AND ');
 
   const rows = db
     .prepare(
@@ -174,6 +185,9 @@ router.get('/admin/products', requireRole(...ALL_ROLES), (req, res) => {
               p.occasion, p.is_ready_to_ship AS isReadyToShip, p.is_featured AS isFeatured,
               p.is_demo AS isDemo, p.status, p.has_igi_cert AS hasIgiCert, p.has_sgl_cert AS hasSglCert,
               p.bis_hallmark_code AS bisHallmarkCode,
+              (SELECT url FROM product_images img WHERE img.product_id = p.id ORDER BY img.display_order ASC, img.id ASC LIMIT 1) AS primaryImageUrl,
+              (SELECT sku FROM product_variants dv WHERE dv.product_id = p.id ORDER BY dv.is_default DESC, dv.id ASC LIMIT 1) AS defaultSku,
+              (SELECT base_diamond_price_paise FROM product_variants dv WHERE dv.product_id = p.id ORDER BY dv.is_default DESC, dv.id ASC LIMIT 1) AS displayPricePaise,
               COUNT(v.id) AS variantCount, COALESCE(SUM(v.stock_qty), 0) AS totalStock
        FROM products p
        JOIN categories c ON c.id = p.category_id
@@ -193,6 +207,22 @@ router.get('/admin/products', requireRole(...ALL_ROLES), (req, res) => {
     }));
 
   return sendSuccess(res, rows, { total: rows.length });
+});
+
+router.post('/admin/products/bulk-status', requireRole(...CATALOG_WRITE), (req, res, next) => {
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(Number).filter(Number.isFinite) : [];
+  const status = String(req.body?.status || '');
+  if (ids.length === 0 || !['active', 'draft', 'archived'].includes(status)) {
+    return next(new AppError(400, 'INVALID_BULK_REQUEST', 'Provide product ids and a valid status.'));
+  }
+  const db = getDb();
+  const placeholders = ids.map(() => '?').join(',');
+  db.prepare(
+    `UPDATE products SET status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+     WHERE id IN (${placeholders}) AND NOT (is_demo = 1 AND ? = 'active')`
+  ).run(status, ...ids, status);
+  logAdminAction(db, { adminUserId: req.admin.sub, action: 'product.bulk_status', entityType: 'product', meta: { ids, status } });
+  return sendSuccess(res, { updated: ids.length, status });
 });
 
 router.post('/admin/products', requireRole(...CATALOG_WRITE), validate({ body: productSchema }), (req, res, next) => {

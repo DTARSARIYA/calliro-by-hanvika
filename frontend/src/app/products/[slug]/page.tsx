@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
+import { ProductDetailSkeleton } from '@/components/ui/Skeletons';
 import { PdpView } from '@/components/catalog/PdpView';
 import { apiFetch } from '@/lib/api';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
@@ -29,12 +30,12 @@ export default function ProductDetailPage() {
   if (missing) return <NotFound />;
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-white">
       <Header />
-      <main className="flex-1 py-10">
-        <Container>
+      <main className="flex-1 py-6 sm:py-10">
+        <Container className="max-w-[1280px]">
           {loading || !product ? (
-            <p className="py-16 text-center text-sm text-stone">Loading product…</p>
+            <ProductDetailSkeleton />
           ) : (
             <PdpView product={product} />
           )}

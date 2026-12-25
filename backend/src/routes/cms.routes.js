@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { getDb } from '../config/db.js';
-import { sendSuccess } from '../middleware/errorHandler.js';
+import { AppError, sendSuccess } from '../middleware/errorHandler.js';
 
 const router = Router();
 
@@ -27,6 +27,101 @@ router.get('/cms/home', (_req, res) => {
     }));
 
   return sendSuccess(res, rows, { total: rows.length });
+});
+
+/** GET /api/v1/cms/theme/:pageKey — Published theme builder layout */
+router.get('/cms/theme/:pageKey', (req, res) => {
+  const db = getDb();
+  const row = db
+    .prepare('SELECT published_json AS publishedJson, updated_at AS updatedAt FROM cms_theme_drafts WHERE page_key = ?')
+    .get(String(req.params.pageKey));
+  return sendSuccess(res, {
+    pageKey: String(req.params.pageKey),
+    sections: row ? JSON.parse(row.publishedJson || '[]') : [],
+    updatedAt: row?.updatedAt || null,
+  });
+});
+
+/** GET /api/v1/cms/pages/:slug — Published CMS page */
+router.get('/cms/pages/:slug', (req, res, next) => {
+  const row = getDb()
+    .prepare(
+      `SELECT id, slug, title, excerpt, body_html AS bodyHtml, template,
+              seo_title AS seoTitle, seo_description AS seoDescription, published_at AS publishedAt
+       FROM cms_pages WHERE slug = ? AND status = 'published'`
+    )
+    .get(String(req.params.slug));
+  if (!row) return next(new AppError(404, 'PAGE_NOT_FOUND', 'Page not found.'));
+  return sendSuccess(res, row);
+});
+
+/** GET /api/v1/cms/blog — Published Style Guide / Blog articles */
+router.get('/cms/blog', (_req, res) => {
+  const rows = getDb()
+    .prepare(
+      `SELECT id, slug, title, excerpt, cover_image_url AS coverImageUrl, author_name AS authorName,
+              category, tags_json AS tagsJson, published_at AS publishedAt
+       FROM cms_blog_posts WHERE status = 'published' ORDER BY published_at DESC, id DESC`
+    )
+    .all()
+    .map((r) => ({ ...r, tags: JSON.parse(r.tagsJson || '[]'), tagsJson: undefined }));
+  return sendSuccess(res, rows, { total: rows.length });
+});
+
+/** GET /api/v1/cms/blog/:slug — Single published article */
+router.get('/cms/blog/:slug', (req, res, next) => {
+  const r = getDb()
+    .prepare(
+      `SELECT id, slug, title, excerpt, body_html AS bodyHtml, cover_image_url AS coverImageUrl,
+              author_name AS authorName, category, tags_json AS tagsJson,
+              seo_title AS seoTitle, seo_description AS seoDescription, published_at AS publishedAt
+       FROM cms_blog_posts WHERE slug = ? AND status = 'published'`
+    )
+    .get(String(req.params.slug));
+  if (!r) return next(new AppError(404, 'POST_NOT_FOUND', 'Article not found.'));
+  return sendSuccess(res, { ...r, tags: JSON.parse(r.tagsJson || '[]'), tagsJson: undefined });
+});
+
+/** GET /api/v1/cms/menus/:menuKey — Active navigation menu */
+router.get('/cms/menus/:menuKey', (req, res) => {
+  const row = getDb()
+    .prepare(
+      'SELECT menu_key AS menuKey, title, items_json AS itemsJson FROM cms_navigation_menus WHERE menu_key = ? AND is_active = 1'
+    )
+    .get(String(req.params.menuKey));
+  if (!row) return sendSuccess(res, { menuKey: String(req.params.menuKey), title: '', items: [] });
+  return sendSuccess(res, { menuKey: row.menuKey, title: row.title, items: JSON.parse(row.itemsJson || '[]') });
+});
+
+/** GET /api/v1/cms/looks — Published Curated Looks with hotspots */
+router.get('/cms/looks', (_req, res) => {
+  const db = getDb();
+  const looks = db
+    .prepare(
+      `SELECT id, title, subtitle, image_url AS imageUrl, display_order AS displayOrder
+       FROM cms_curated_looks WHERE status = 'published' AND is_active = 1
+       ORDER BY display_order ASC, id ASC`
+    )
+    .all();
+  const hsStmt = db.prepare(
+    `SELECT h.id, h.product_id AS productId, h.fallback_href AS fallbackHref,
+            h.label, h.x_percent AS xPercent, h.y_percent AS yPercent,
+            p.name AS productName, p.slug AS productSlug
+     FROM cms_look_hotspots h
+     LEFT JOIN products p ON p.id = h.product_id
+     WHERE h.look_id = ? ORDER BY h.display_order ASC, h.id ASC`
+  );
+  return sendSuccess(res, looks.map((l) => ({ ...l, hotspots: hsStmt.all(l.id) })));
+});
+
+/** GET /api/v1/cms/faqs — Active FAQs */
+router.get('/cms/faqs', (_req, res) => {
+  const rows = getDb()
+    .prepare(
+      'SELECT id, question, answer, category, product_id AS productId FROM cms_faqs WHERE is_active = 1 ORDER BY category ASC, display_order ASC'
+    )
+    .all();
+  return sendSuccess(res, rows);
 });
 
 export default router;

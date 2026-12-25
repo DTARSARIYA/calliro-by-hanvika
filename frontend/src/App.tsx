@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
 import { AdminAuthProvider } from '@/context/AdminAuthContext';
@@ -37,6 +37,7 @@ import CertificateVaultPage from '@/app/account/certificates/page';
 import AdminLoginPage from '@/app/admin/login/page';
 import AdminDashboardPage from '@/app/admin/page';
 import AdminProductsPage from '@/app/admin/products/page';
+import AdminNewProductPage from '@/app/admin/products/new/page';
 import AdminProductEditPage from '@/app/admin/products/[id]/page';
 import AdminCategoriesPage from '@/app/admin/categories/page';
 import AdminDiamondsPage from '@/app/admin/diamonds/page';
@@ -50,6 +51,14 @@ import AdminSettingsPage from '@/app/admin/settings/page';
 import AdminAppointmentsPage from '@/app/admin/appointments/page';
 import AdminCustomRingsPage from '@/app/admin/custom-rings/page';
 import AdminAuditLogsPage from '@/app/admin/audit-logs/page';
+import AdminThemePage from '@/app/admin/theme/page';
+import AdminLooksPage from '@/app/admin/looks/page';
+import AdminPagesCmsPage from '@/app/admin/pages/page';
+import AdminBlogCmsPage from '@/app/admin/blog/page';
+import AdminNavigationPage from '@/app/admin/navigation/page';
+import AdminMediaLibraryPage from '@/app/admin/media/page';
+import AdminReviewsFaqsPage from '@/app/admin/reviews-faqs/page';
+import AdminInventoryPage from '@/app/admin/inventory/page';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -57,6 +66,11 @@ function ScrollToTop() {
     window.scrollTo(0, 0);
   }, [pathname]);
   return null;
+}
+
+function CategoryAliasRedirect() {
+  const { category } = useParams<{ category: string }>();
+  return <Navigate to={`/jewelry/${category || ''}`} replace />;
 }
 
 function AdminProviderOutlet() {
@@ -112,6 +126,7 @@ export default function App() {
               <Route path="login" element={<AdminLoginPage />} />
               <Route index element={<AdminDashboardPage />} />
               <Route path="products" element={<AdminProductsPage />} />
+              <Route path="products/new" element={<AdminNewProductPage />} />
               <Route path="products/:id" element={<AdminProductEditPage />} />
               <Route path="categories" element={<AdminCategoriesPage />} />
               <Route path="diamonds" element={<AdminDiamondsPage />} />
@@ -125,7 +140,22 @@ export default function App() {
               <Route path="appointments" element={<AdminAppointmentsPage />} />
               <Route path="custom-rings" element={<AdminCustomRingsPage />} />
               <Route path="audit-logs" element={<AdminAuditLogsPage />} />
+              <Route path="theme" element={<AdminThemePage />} />
+              <Route path="looks" element={<AdminLooksPage />} />
+              <Route path="pages" element={<AdminPagesCmsPage />} />
+              <Route path="blog" element={<AdminBlogCmsPage />} />
+              <Route path="navigation" element={<AdminNavigationPage />} />
+              <Route path="media" element={<AdminMediaLibraryPage />} />
+              <Route path="reviews-faqs" element={<AdminReviewsFaqsPage />} />
+              <Route path="inventory" element={<AdminInventoryPage />} />
             </Route>
+
+            {/* Route Aliases (prevent 404s from British/alternate CMS links) */}
+            <Route path="/jewellery" element={<Navigate to="/jewelry" replace />} />
+            <Route path="/jewellery/:category" element={<CategoryAliasRedirect />} />
+            <Route path="/book-appointment" element={<Navigate to="/appointments" replace />} />
+            <Route path="/custom-ring" element={<Navigate to="/custom-ring-builder" replace />} />
+            <Route path="/certificates" element={<Navigate to="/account/certificates" replace />} />
 
             {/* 404 Fallback */}
             <Route path="*" element={<NotFound />} />

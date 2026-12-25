@@ -9,6 +9,7 @@ import { Reveal } from '@/components/ui/Reveal';
 import { HeroCarousel, type CmsHeroInput } from '@/components/home/HeroCarousel';
 import { CollectionsCoverflow } from '@/components/home/CollectionsCoverflow';
 import { DiamondShapesSection } from '@/components/home/DiamondShapesSection';
+import { CuratedLooksSection } from '@/components/home/CuratedLooksSection';
 import { BrandPromisesSection } from '@/components/home/BrandPromisesSection';
 import { FaqAccordion } from '@/components/home/FaqAccordion';
 import { ProductCard } from '@/components/catalog/ProductCard';
@@ -341,6 +342,11 @@ export default function HomePage() {
         {/* S6: Diamond by Shapes and Cuts — 8-Col Warm Blush */}
         <Reveal>
           <DiamondShapesSection />
+        </Reveal>
+
+        {/* S6.5: Curated Diamond Looks For You — Interactive Shop-the-Look Hotspots */}
+        <Reveal>
+          <CuratedLooksSection />
         </Reveal>
 
         {/* S7: 44px Primary Marquee Strip */}

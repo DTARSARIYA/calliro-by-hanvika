@@ -151,11 +151,36 @@ export function calculatePriceBreakup(db, product, variant, options = {}) {
   }
 
   if (missingConfigs.length > 0) {
+    // If the admin explicitly entered a direct INR price (> 0) on this variant,
+    // surface it immediately instead of hiding a valid product price behind a pending gate.
+    // Never invent GST/making/metal breakup amounts when those rules are not configured.
+    const directPricePaise = Number(variant.base_diamond_price_paise || 0);
+    if (directPricePaise > 0) {
+      return {
+        status: 'calculated',
+        currency: 'INR',
+        isSellingPrice: true,
+        message: 'Displayed price is the saved INR variant price. Configure metal rates, making charges, and GST for full tax breakup.',
+        missingConfigs,
+        metalPricePaise,
+        diamondPricePaise: directPricePaise,
+        makingChargePaise,
+        subtotalPaise: directPricePaise,
+        gstRateBps: gstReady ? Number(gstConfig.rate_bps) : null,
+        hsnCode: gstReady ? gstConfig.hsn_code || null : null,
+        gstPaise: null,
+        cgstPaise: null,
+        sgstPaise: null,
+        igstPaise: null,
+        finalTotalPaise: directPricePaise,
+      };
+    }
+
     return {
       status: 'pending_configuration',
       currency: 'INR',
       isSellingPrice: false,
-      message: 'Final price is awaiting client-approved pricing and GST configuration.',
+      message: 'Price on request — configure a product price or approved metal/GST rules in Admin.',
       missingConfigs,
       metalPricePaise,
       diamondPricePaise,

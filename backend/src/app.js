@@ -19,6 +19,7 @@ import adminCatalogRoutes from './routes/admin/adminCatalog.routes.js';
 import adminOpsRoutes from './routes/admin/adminOps.routes.js';
 import adminPhase2Routes from './routes/admin/adminPhase2.routes.js';
 import adminMediaRoutes, { UPLOADS_ROOT } from './routes/admin/adminMedia.routes.js';
+import adminCmsSuiteRoutes from './routes/admin/adminCmsSuite.routes.js';
 
 export function createApp() {
   const app = express();
@@ -50,7 +51,7 @@ export function createApp() {
   // Capture raw body for exact Razorpay webhook HMAC-SHA256 signature verification
   app.use(
     express.json({
-      limit: '8mb',
+      limit: '16mb',
       verify: (req, _res, buf) => {
         req.rawBody = buf;
       },
@@ -75,6 +76,7 @@ export function createApp() {
   app.use('/api/v1', adminOpsRoutes);
   app.use('/api/v1', adminPhase2Routes);
   app.use('/api/v1', adminMediaRoutes);
+  app.use('/api/v1', adminCmsSuiteRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

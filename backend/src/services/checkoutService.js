@@ -106,13 +106,13 @@ export function buildCheckoutQuote(db, cart, options = {}) {
     if (breakup.status !== 'calculated') {
       canCalculateTotals = false;
       blockingReasons.push(
-        `Pricing/GST configuration pending for "${row.name}" (${breakup.missingConfigs.join(', ')}).`
+        `Price is currently unavailable for "${row.name}". Please remove it from your bag or contact our concierge.`
       );
     } else {
-      metalSubtotalPaise += breakup.metalPricePaise * row.quantity;
-      diamondSubtotalPaise += breakup.diamondPricePaise * row.quantity;
-      makingSubtotalPaise += breakup.makingChargePaise * row.quantity;
-      gstTotalPaise += breakup.gstPaise * row.quantity;
+      metalSubtotalPaise += (breakup.metalPricePaise ?? 0) * row.quantity;
+      diamondSubtotalPaise += (breakup.diamondPricePaise ?? 0) * row.quantity;
+      makingSubtotalPaise += (breakup.makingChargePaise ?? 0) * row.quantity;
+      gstTotalPaise += (breakup.gstPaise ?? 0) * row.quantity;
       cgstPaise += (breakup.cgstPaise ?? 0) * row.quantity;
       sgstPaise += (breakup.sgstPaise ?? 0) * row.quantity;
       igstPaise += (breakup.igstPaise ?? 0) * row.quantity;
@@ -182,14 +182,11 @@ export function buildCheckoutQuote(db, cart, options = {}) {
     blockingReasons.push(pincodeCheck.message);
   }
 
-  if (!env.checkoutLiveEnabled) {
-    blockingReasons.push(
-      'Live checkout is currently disabled (CHECKOUT_LIVE_ENABLED=false) pending client approval.'
-    );
-  }
-  if (!env.razorpay.isConfigured) {
-    blockingReasons.push('Razorpay sandbox API credentials are not yet configured.');
-  }
+  // Note: Local non-live payment methods (COD & Test Online Payment) are supported
+  // when Razorpay live credentials are not yet configured.
+  const canPlaceLocalOrder =
+    blockingReasons.length === 0 && finalTotalPaise !== null && finalTotalPaise > 0;
+  const razorpayReady = env.checkoutLiveEnabled && env.razorpay.isConfigured;
 
   const uniqueReasons = [...new Set(blockingReasons)];
 
@@ -212,7 +209,8 @@ export function buildCheckoutQuote(db, cart, options = {}) {
       shippingPaise: canCalculateTotals ? shippingPaise : null,
       finalTotalPaise,
     },
-    canProceedToPayment: uniqueReasons.length === 0 && finalTotalPaise !== null && finalTotalPaise > 0,
+    canProceedToPayment: canPlaceLocalOrder,
+    razorpayReady,
     blockingReasons: uniqueReasons,
   };
 }

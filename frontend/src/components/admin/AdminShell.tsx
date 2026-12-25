@@ -1,61 +1,166 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from '@/compat/link';
 import { usePathname, useRouter } from '@/compat/navigation';
 import {
+  BarChart3,
+  Bell,
+  Boxes,
   Calendar,
-  FileBarChart2,
+  Compass,
+  ExternalLink,
+  FileText,
+  FolderOpen,
   Gem,
+  Home,
+  Image as ImageIcon,
   IndianRupee,
-  LayoutDashboard,
   LayoutTemplate,
   LogOut,
   Menu,
+  MessageSquare,
   Package,
+  Paintbrush,
   PenTool,
+  Search,
   Settings,
   ShieldAlert,
-  ShoppingCart,
+  ShoppingBag,
+  Sparkles,
   Tag,
   Users,
   X,
 } from 'lucide-react';
 import { useAdminAuth } from '@/context/AdminAuthContext';
-import { Badge } from '@/components/ui/Badge';
+import { apiFetch } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 
-const NAV_ITEMS = [
-  { label: 'Dashboard', href: '/admin', icon: LayoutDashboard, roles: ['super_admin', 'catalog_manager', 'order_manager', 'support'] },
-  { label: 'Products & Catalog', href: '/admin/products', icon: Package, roles: ['super_admin', 'catalog_manager', 'order_manager', 'support'] },
-  { label: 'Categories', href: '/admin/categories', icon: LayoutTemplate, roles: ['super_admin', 'catalog_manager'] },
-  { label: 'Diamonds', href: '/admin/diamonds', icon: Gem, roles: ['super_admin', 'catalog_manager', 'order_manager', 'support'] },
-  { label: 'Pricing & GST', href: '/admin/pricing', icon: IndianRupee, roles: ['super_admin'] },
-  { label: 'Orders & Tracking', href: '/admin/orders', icon: ShoppingCart, roles: ['super_admin', 'order_manager', 'support'] },
-  { label: 'Appointments', href: '/admin/appointments', icon: Calendar, roles: ['super_admin', 'order_manager', 'support'] },
-  { label: 'Custom Rings', href: '/admin/custom-rings', icon: PenTool, roles: ['super_admin', 'catalog_manager', 'order_manager', 'support'] },
-  { label: 'Customers', href: '/admin/customers', icon: Users, roles: ['super_admin', 'order_manager', 'support'] },
-  { label: 'Coupons', href: '/admin/coupons', icon: Tag, roles: ['super_admin'] },
-  { label: 'Homepage CMS', href: '/admin/cms', icon: LayoutTemplate, roles: ['super_admin', 'catalog_manager'] },
-  { label: 'Reports & GST', href: '/admin/reports', icon: FileBarChart2, roles: ['super_admin', 'order_manager'] },
-  { label: 'Store Settings', href: '/admin/settings', icon: Settings, roles: ['super_admin'] },
+interface NavEntry {
+  label: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  roles: string[];
+}
+
+interface NavGroup {
+  heading?: string;
+  items: NavEntry[];
+}
+
+const ALL_ROLES = ['super_admin', 'catalog_manager', 'order_manager', 'support'];
+
+const NAV_GROUPS: NavGroup[] = [
+  {
+    items: [
+      { label: 'Home', href: '/admin', icon: Home, roles: ALL_ROLES },
+      { label: 'Orders', href: '/admin/orders', icon: ShoppingBag, roles: ['super_admin', 'order_manager', 'support'] },
+      { label: 'Products', href: '/admin/products', icon: Package, roles: ALL_ROLES },
+      { label: 'Collections', href: '/admin/categories', icon: FolderOpen, roles: ['super_admin', 'catalog_manager'] },
+      { label: 'Inventory', href: '/admin/inventory', icon: Boxes, roles: ALL_ROLES },
+      { label: 'Customers', href: '/admin/customers', icon: Users, roles: ['super_admin', 'order_manager', 'support'] },
+      { label: 'Discounts', href: '/admin/coupons', icon: Tag, roles: ['super_admin'] },
+      { label: 'Diamonds', href: '/admin/diamonds', icon: Gem, roles: ALL_ROLES },
+      { label: 'Pricing & GST', href: '/admin/pricing', icon: IndianRupee, roles: ['super_admin'] },
+      { label: 'Analytics', href: '/admin/reports', icon: BarChart3, roles: ['super_admin', 'order_manager'] },
+    ],
+  },
+  {
+    heading: 'Calliro Services',
+    items: [
+      { label: 'Video Appointments', href: '/admin/appointments', icon: Calendar, roles: ['super_admin', 'order_manager', 'support'] },
+      { label: 'Custom Studio', href: '/admin/custom-rings', icon: PenTool, roles: ALL_ROLES },
+      { label: 'Reviews & FAQs', href: '/admin/reviews-faqs', icon: MessageSquare, roles: ['super_admin', 'catalog_manager'] },
+    ],
+  },
+  {
+    heading: 'Online Store (CMS)',
+    items: [
+      { label: 'Theme Customizer', href: '/admin/theme', icon: Paintbrush, roles: ['super_admin', 'catalog_manager'] },
+      { label: 'Curated Looks', href: '/admin/looks', icon: Sparkles, roles: ['super_admin', 'catalog_manager'] },
+      { label: 'Pages', href: '/admin/pages', icon: FileText, roles: ['super_admin', 'catalog_manager'] },
+      { label: 'Style Guide / Blog', href: '/admin/blog', icon: LayoutTemplate, roles: ['super_admin', 'catalog_manager'] },
+      { label: 'Navigation Menus', href: '/admin/navigation', icon: Compass, roles: ['super_admin', 'catalog_manager'] },
+      { label: 'Media Files', href: '/admin/media', icon: ImageIcon, roles: ['super_admin', 'catalog_manager'] },
+    ],
+  },
+];
+
+const BOTTOM_ITEMS: NavEntry[] = [
+  { label: 'Settings', href: '/admin/settings', icon: Settings, roles: ['super_admin'] },
   { label: 'Audit Logs', href: '/admin/audit-logs', icon: ShieldAlert, roles: ['super_admin'] },
 ];
 
+interface SearchResults {
+  products: Array<{ id: number; name: string; slug: string; status: string }>;
+  orders: Array<{ id: number; orderNumber: string; status: string }>;
+  customers: Array<{ id: number; fullName: string | null; email: string | null }>;
+  pages: Array<{ id: number; title: string; slug: string; status: string }>;
+  posts: Array<{ id: number; title: string; slug: string; status: string }>;
+}
+
+interface NotificationPayload {
+  total: number;
+  items: Array<{ key: string; label: string; count: number; href: string }>;
+}
+
 export function AdminShell({
   title,
+  actions,
   children,
 }: {
   title: string;
+  actions?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const { admin, loading, logout } = useAdminAuth();
+  const { admin, token, loading, logout } = useAdminAuth();
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<SearchResults | null>(null);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifs, setNotifs] = useState<NotificationPayload | null>(null);
+
+  // Ctrl+K / Cmd+K global command search
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      } else if (e.key === 'Escape') {
+        setSearchOpen(false);
+        setNotifOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => {
+    if (!token || !searchOpen) return;
+    const t = window.setTimeout(() => {
+      apiFetch<SearchResults>(`/admin/search?q=${encodeURIComponent(searchQuery)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((res) => setSearchResults(res.data))
+        .catch(() => setSearchResults(null));
+    }, 180);
+    return () => window.clearTimeout(t);
+  }, [token, searchOpen, searchQuery]);
+
+  useEffect(() => {
+    if (!token) return;
+    apiFetch<NotificationPayload>('/admin/notifications', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => setNotifs(res.data))
+      .catch(() => setNotifs(null));
+  }, [token, pathname]);
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-ivory text-sm text-stone">
+      <div className="flex min-h-screen items-center justify-center bg-[#F1F1F1] font-sans text-[13px] text-[#616161]">
         Loading Calliro Admin…
       </div>
     );
@@ -63,10 +168,10 @@ export function AdminShell({
 
   if (!admin) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-ivory px-4 text-center">
-        <p className="font-display text-3xl text-ink">Admin Sign-In Required</p>
-        <p className="mt-2 text-xs text-stone">
-          Authenticate with an authorized Calliro India admin role.
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#F1F1F1] px-4 text-center">
+        <p className="font-display text-3xl text-[#1A1A1A]">Admin Sign-In Required</p>
+        <p className="mt-2 font-sans text-[13px] text-[#616161]">
+          Sign in with an authorized Calliro by Harvika admin account.
         </p>
         <Link href="/admin/login" className="mt-5">
           <Button>Go to Admin Login</Button>
@@ -75,69 +180,102 @@ export function AdminShell({
     );
   }
 
-  const allowedNav = NAV_ITEMS.filter((i) => i.roles.includes(admin.role));
+  const renderNavLink = (item: NavEntry) => {
+    const Icon = item.icon;
+    const active =
+      item.href === '/admin'
+        ? pathname === '/admin'
+        : pathname === item.href || pathname.startsWith(`${item.href}/`);
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        onClick={() => setMobileOpen(false)}
+        className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 font-sans text-[13px] font-medium transition-colors ${
+          active
+            ? 'bg-white text-[#1A1A1A] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+            : 'text-[#4A4A4A] hover:bg-[#E3E3E3]/65 hover:text-[#1A1A1A]'
+        }`}
+      >
+        <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#1A1A1A]' : 'text-[#616161]'}`} />
+        <span className="truncate">{item.label}</span>
+      </Link>
+    );
+  };
 
   const sidebarContent = (
-    <>
-      <div className="border-b border-ivory/15 px-6 py-5">
-        <BrandLogo href="/admin" tone="ivory" size="sm" />
-        <p className="mt-1.5 text-[10px] uppercase tracking-[0.16em] text-ivory/60">
-          India Admin Panel
-        </p>
+    <div className="flex h-full flex-col bg-[#EBEBEB]">
+      <div className="flex h-14 items-center justify-between border-b border-[#DCDCDC] px-4">
+        <BrandLogo href="/admin" tone="heritage" size="sm" />
       </div>
-      <nav className="flex-1 space-y-1 overflow-y-auto p-4">
-        {allowedNav.map((item) => {
-          const Icon = item.icon;
-          const active = pathname === item.href;
+
+      <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-3">
+        {NAV_GROUPS.map((group, idx) => {
+          const visible = group.items.filter((i) => i.roles.includes(admin.role));
+          if (visible.length === 0) return null;
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setMobileOpen(false)}
-              className={`flex items-center gap-3 rounded-sm px-3 py-2.5 text-xs font-medium transition-colors ${
-                active ? 'bg-ivory text-heritage' : 'text-ivory/80 hover:bg-ivory/10 hover:text-ivory'
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              {item.label}
-            </Link>
+            <div key={idx} className="space-y-0.5">
+              {group.heading && (
+                <p className="px-2.5 pb-1 font-sans text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#616161]">
+                  {group.heading}
+                </p>
+              )}
+              {visible.map(renderNavLink)}
+            </div>
           );
         })}
       </nav>
-      <div className="border-t border-ivory/15 p-4 text-xs">
-        <p className="truncate font-medium">{admin.name}</p>
-        <p className="mt-0.5 text-[10px] uppercase tracking-[0.12em] text-ivory/60">
-          {admin.role.replace('_', ' ')}
-        </p>
-        <button
-          type="button"
-          onClick={() => {
-            logout();
-            router.push('/admin/login');
-          }}
-          className="mt-3 flex items-center gap-2 text-[11px] uppercase tracking-[0.1em] text-ivory/80 hover:text-ivory"
+
+      <div className="space-y-0.5 border-t border-[#DCDCDC] p-3">
+        {BOTTOM_ITEMS.filter((i) => i.roles.includes(admin.role)).map(renderNavLink)}
+        <a
+          href="/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 font-sans text-[13px] font-medium text-[#4A4A4A] transition-colors hover:bg-[#E3E3E3]/65 hover:text-[#1A1A1A]"
         >
-          <LogOut className="h-3.5 w-3.5" /> Sign Out
-        </button>
+          <ExternalLink className="h-4 w-4 shrink-0 text-[#616161]" />
+          <span>View Storefront</span>
+        </a>
+        <div className="mt-2 rounded-lg border border-[#DCDCDC] bg-white/70 px-3 py-2">
+          <p className="truncate font-sans text-[12px] font-semibold text-[#1A1A1A]">{admin.name}</p>
+          <div className="mt-1 flex items-center justify-between">
+            <span className="font-sans text-[10px] uppercase tracking-[0.06em] text-[#616161]">
+              {admin.role.replace('_', ' ')}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                logout();
+                router.push('/admin/login');
+              }}
+              className="inline-flex cursor-pointer items-center gap-1 font-sans text-[11px] font-medium text-[#616161] hover:text-[#C5283D]"
+            >
+              <LogOut className="h-3 w-3" /> Sign Out
+            </button>
+          </div>
+        </div>
       </div>
-    </>
+    </div>
   );
 
   return (
-    <div className="flex min-h-screen bg-ivory">
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-hairline bg-heritage text-ivory md:flex">
+    <div className="flex min-h-screen bg-[#F1F1F1] font-sans text-[#1A1A1A]">
+      {/* Desktop Collapsible Sidebar */}
+      <aside className="hidden w-[240px] shrink-0 border-r border-[#DCDCDC] md:sticky md:top-0 md:flex md:h-screen md:flex-col">
         {sidebarContent}
       </aside>
 
+      {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex md:hidden">
-          <div className="anim-backdrop flex-1 bg-ink/40" onClick={() => setMobileOpen(false)} />
-          <aside className="anim-drawer-right relative flex w-64 flex-col bg-heritage text-ivory shadow-xl">
+          <div className="anim-backdrop flex-1 bg-black/40" onClick={() => setMobileOpen(false)} />
+          <aside className="relative flex w-[260px] flex-col shadow-2xl">
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
-              aria-label="Close admin menu"
-              className="absolute right-4 top-5 text-ivory"
+              aria-label="Close menu"
+              className="absolute right-3 top-3.5 z-10 rounded-lg p-1 text-[#4A4A4A] hover:bg-[#DCDCDC]"
             >
               <X className="h-5 w-5" />
             </button>
@@ -146,28 +284,196 @@ export function AdminShell({
         </div>
       )}
 
+      {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between gap-3 border-b border-hairline bg-surface px-4 sm:px-6">
-          <div className="flex items-center gap-3">
+        {/* Sticky Top Bar */}
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-[#E3E3E3] bg-[#1A1A1A] px-4 text-white sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open admin menu"
-              className="text-ink md:hidden"
+              className="text-white/90 md:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <h1 className="font-display text-xl font-medium text-ink sm:text-2xl">{title}</h1>
+            <h1 className="truncate font-sans text-[15px] font-semibold text-white">{title}</h1>
           </div>
-          <div className="flex items-center gap-3">
-            <Badge tone="gold">{admin.role.replace('_', ' ')}</Badge>
-            <Link href="/" className="hidden text-xs text-stone hover:text-ink sm:inline">
-              View Storefront →
-            </Link>
+
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            className="hidden w-full max-w-md cursor-pointer items-center justify-between rounded-lg border border-white/15 bg-[#303030] px-3 py-1.5 text-[12px] text-white/75 transition-colors hover:border-white/30 hover:text-white sm:flex"
+          >
+            <span className="flex items-center gap-2">
+              <Search className="h-3.5 w-3.5" />
+              Search products, orders, pages…
+            </span>
+            <kbd className="rounded border border-white/20 px-1.5 py-0.5 text-[10px] text-white/70">
+              Ctrl K
+            </kbd>
+          </button>
+
+          <div className="flex items-center gap-2">
+            {actions}
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search"
+              className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 sm:hidden"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setNotifOpen((p) => !p)}
+                aria-label="Notifications"
+                className="relative cursor-pointer rounded-lg p-1.5 text-white/85 hover:bg-white/10"
+              >
+                <Bell className="h-4 w-4" />
+                {notifs && notifs.total > 0 && (
+                  <span className="tabular-nums absolute right-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#C5283D] px-1 text-[9px] font-bold text-white">
+                    {notifs.total > 99 ? '99+' : notifs.total}
+                  </span>
+                )}
+              </button>
+              {notifOpen && (
+                <div className="absolute right-0 top-10 z-40 w-72 rounded-xl border border-[#E3E3E3] bg-white p-2 text-[#1A1A1A] shadow-xl">
+                  <p className="px-3 py-1.5 text-[12px] font-semibold">Pending Actions</p>
+                  <div className="divide-y divide-[#F1F1F1]">
+                    {(notifs?.items || []).map((n) => (
+                      <Link
+                        key={n.key}
+                        href={n.href}
+                        onClick={() => setNotifOpen(false)}
+                        className="flex items-center justify-between px-3 py-2 text-[12px] hover:bg-[#F6F6F7]"
+                      >
+                        <span className="text-[#4A4A4A]">{n.label}</span>
+                        <span className="tabular-nums rounded-full bg-[#F1F1F1] px-2 py-0.5 font-semibold text-[#1A1A1A]">
+                          {n.count}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </header>
+
         <main className="flex-1 p-4 sm:p-6">{children}</main>
       </div>
+
+      {/* Global Ctrl+K Command Search Modal */}
+      {searchOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 px-4 pt-20"
+          onClick={() => setSearchOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg overflow-hidden rounded-xl border border-[#E3E3E3] bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2 border-b border-[#EFEFEF] px-4 py-3">
+              <Search className="h-4 w-4 text-[#616161]" />
+              <input
+                autoFocus
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Jump to products, orders, customers, pages…"
+                className="flex-1 text-[14px] text-[#1A1A1A] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setSearchOpen(false)}
+                className="rounded border border-[#E3E3E3] px-1.5 py-0.5 text-[10px] text-[#616161]"
+              >
+                ESC
+              </button>
+            </div>
+            <div className="max-h-80 overflow-y-auto p-2 text-[13px]">
+              {searchResults?.products && searchResults.products.length > 0 && (
+                <div className="mb-2">
+                  <p className="px-2 py-1 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#616161]">
+                    Products
+                  </p>
+                  {searchResults.products.map((p) => (
+                    <Link
+                      key={p.id}
+                      href={`/admin/products/${p.id}`}
+                      onClick={() => setSearchOpen(false)}
+                      className="flex items-center justify-between rounded-lg px-2.5 py-1.5 hover:bg-[#F1F1F1]"
+                    >
+                      <span className="font-medium text-[#1A1A1A]">{p.name}</span>
+                      <span className="text-[11px] text-[#616161]">{p.status}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+              {searchResults?.pages && searchResults.pages.length > 0 && (
+                <div className="mb-2">
+                  <p className="px-2 py-1 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#616161]">
+                    CMS Pages
+                  </p>
+                  {searchResults.pages.map((p) => (
+                    <Link
+                      key={p.id}
+                      href="/admin/pages"
+                      onClick={() => setSearchOpen(false)}
+                      className="flex items-center justify-between rounded-lg px-2.5 py-1.5 hover:bg-[#F1F1F1]"
+                    >
+                      <span>{p.title}</span>
+                      <span className="text-[11px] text-[#616161]">/{p.slug}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+              {searchResults?.orders && searchResults.orders.length > 0 && (
+                <div className="mb-2">
+                  <p className="px-2 py-1 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#616161]">
+                    Orders
+                  </p>
+                  {searchResults.orders.map((o) => (
+                    <Link
+                      key={o.id}
+                      href="/admin/orders"
+                      onClick={() => setSearchOpen(false)}
+                      className="flex items-center justify-between rounded-lg px-2.5 py-1.5 hover:bg-[#F1F1F1]"
+                    >
+                      <span className="tabular-nums font-medium">{o.orderNumber}</span>
+                      <span className="text-[11px] text-[#616161]">{o.status}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+              <div className="border-t border-[#EFEFEF] pt-2">
+                <p className="px-2 py-1 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#616161]">
+                  Quick Jump
+                </p>
+                <div className="grid grid-cols-2 gap-1">
+                  {[
+                    { label: 'Theme Customizer', href: '/admin/theme' },
+                    { label: 'Curated Looks', href: '/admin/looks' },
+                    { label: 'Media Library', href: '/admin/media' },
+                    { label: 'Inventory', href: '/admin/inventory' },
+                  ].map((q) => (
+                    <Link
+                      key={q.href}
+                      href={q.href}
+                      onClick={() => setSearchOpen(false)}
+                      className="rounded-lg px-2.5 py-1.5 text-[12px] text-[#4A4A4A] hover:bg-[#F1F1F1] hover:text-[#1A1A1A]"
+                    >
+                      {q.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

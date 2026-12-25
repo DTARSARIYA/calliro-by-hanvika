@@ -6,7 +6,7 @@ const inrFormatter = new Intl.NumberFormat('en-IN', {
 
 export function formatInrFromPaise(paise: number | null | undefined): string {
   if (paise === null || paise === undefined) {
-    return 'Awaiting confirmation';
+    return 'Price on request';
   }
   return inrFormatter.format(Math.round(paise) / 100);
 }

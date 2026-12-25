@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import Link from '@/compat/link';
-import { Gem } from 'lucide-react';
+import { ProductCard } from '@/components/catalog/ProductCard';
+import type { ProductListItem } from '@/types';
 
 interface RecentItem {
   slug: string;
@@ -42,22 +42,32 @@ export function RecentlyViewed({ currentSlug }: { currentSlug: string }) {
   return (
     <section className="border-t border-hairline pt-12">
       <h2 className="mb-6 font-display text-3xl font-normal text-ink">Recently Viewed</h2>
-      <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
-        {items.map((item) => (
-          <Link key={item.slug} href={`/products/${item.slug}`} className="group block border border-hairline bg-surface">
-            <div className="flex aspect-[4/5] items-center justify-center overflow-hidden bg-ivory">
-              {item.imageUrl ? (
-                <img src={item.imageUrl} alt={item.name} loading="lazy" className="h-full w-full object-cover" />
-              ) : (
-                <Gem className="h-7 w-7 stroke-[1.1] text-stone/45" />
-              )}
-            </div>
-            <div className="p-3">
-              <p className="text-[10px] uppercase tracking-[0.14em] text-stone">{item.categoryName}</p>
-              <p className="font-display text-lg text-ink group-hover:text-heritage">{item.name}</p>
-            </div>
-          </Link>
-        ))}
+      <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4 lg:gap-6">
+        {items.map((item, idx) => {
+          const cardItem: ProductListItem = {
+            id: -(idx + 1),
+            name: item.name,
+            slug: item.slug,
+            shortDescription: null,
+            category: { name: item.categoryName, slug: item.categorySlug },
+            collection: null,
+            occasion: null,
+            gender: null,
+            isReadyToShip: false,
+            isFeatured: false,
+            isDemo: false,
+            status: 'active',
+            certifications: { hasIgiCert: false, hasSglCert: false, bisHallmarkCode: null },
+            primaryImage: item.imageUrl ? { url: item.imageUrl, altText: item.name } : null,
+            defaultVariant: null,
+            availablePurities: [],
+            availableShapes: [],
+            caratRange: null,
+            priceBreakup: null,
+            displayPricePaise: null,
+          };
+          return <ProductCard key={item.slug} product={cardItem} variant="compact" />;
+        })}
       </div>
     </section>
   );

@@ -7,14 +7,16 @@ export function ImageSkeleton({ className = '' }: { className?: string }) {
   );
 }
 
-export function ProductCardSkeleton() {
+export function ProductCardSkeleton({ variant = 'default' }: { variant?: 'default' | 'compact' }) {
+  const isCompact = variant === 'compact';
   return (
     <div aria-hidden="true" className="flex flex-col">
-      <div className="anim-shimmer aspect-square w-full rounded-[2px] bg-[#F1ECE2]" />
-      <div className="pt-3">
-        <div className="anim-shimmer h-4 w-20 rounded-[2px] bg-[#F1ECE2]" />
-        <div className="anim-shimmer mt-2 h-3.5 w-3/4 rounded-[2px] bg-[#F1ECE2]" />
-        <div className="anim-shimmer mt-1.5 h-3 w-1/2 rounded-[2px] bg-[#F1ECE2]" />
+      <div className={`anim-shimmer w-full rounded-[2px] bg-[#F7F5F2] ${isCompact ? 'aspect-square' : 'aspect-[4/5]'}`} />
+      <div className={isCompact ? 'pt-2.5' : 'pt-3.5'}>
+        <div className="anim-shimmer h-2.5 w-1/3 rounded-[2px] bg-[#F1ECE2]" />
+        <div className="anim-shimmer mt-2 h-3.5 w-11/12 rounded-[2px] bg-[#F1ECE2]" />
+        <div className="anim-shimmer mt-1.5 h-3.5 w-2/3 rounded-[2px] bg-[#F1ECE2]" />
+        <div className="anim-shimmer mt-2.5 h-4 w-20 rounded-[2px] bg-[#F1ECE2]" />
       </div>
     </div>
   );

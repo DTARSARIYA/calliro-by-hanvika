@@ -69,6 +69,16 @@ export interface ProductImage {
   displayOrder?: number;
 }
 
+export interface ProductMetalSwatch {
+  id: number | string;
+  label: string;
+  hex: string;
+  variantId?: number;
+  imageUrl?: string | null;
+  pricePaise?: number | null;
+  href?: string;
+}
+
 export interface ProductListItem {
   id: number;
   name: string;
@@ -84,6 +94,7 @@ export interface ProductListItem {
   status: string;
   certifications: ProductCertifications;
   primaryImage: ProductImage | null;
+  secondaryImage?: ProductImage | null;
   defaultVariant: {
     id: number;
     sku: string;
@@ -98,6 +109,11 @@ export interface ProductListItem {
   caratRange: { min: number; max: number } | null;
   priceBreakup: PriceBreakup | null;
   displayPricePaise: number | null;
+  compareAtPricePaise?: number | null;
+  averageRating?: number | null;
+  reviewCount?: number | null;
+  metalSwatches?: ProductMetalSwatch[];
+  requiresSizeSelection?: boolean;
 }
 
 export interface ProductVariant {

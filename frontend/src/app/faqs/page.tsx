@@ -13,7 +13,7 @@ const FAQS = [
   },
   {
     q: 'What are the return, exchange, and buyback terms?',
-    a: 'Exact return windows, lifetime exchange formulas, and buyback percentages are currently pending client approval and will be published under our Policies section.',
+    a: 'Return windows, lifetime exchange formulas, and buyback policies are published under our Policies section. Contact our concierge for guidance on any piece.',
   },
   {
     q: 'How can I book a private consultation?',

@@ -53,8 +53,9 @@ export default function CertificateVaultPage() {
             </div>
           ) : (
             <>
-              <div className="rounded-sm border border-amber/40 bg-[#FBF4E6] p-4 text-xs text-amber">
-                <strong>Buyback Estimator:</strong> {buybackStatus || 'Pending Client Approval.'}
+              <div className="rounded-sm border border-[#E7E2DA] bg-[#FAF8F5] p-4 text-xs text-stone">
+                <strong className="text-ink">Buyback Estimator:</strong>{' '}
+                {buybackStatus || 'Contact our concierge for a personalized buyback valuation on your certified piece.'}
               </div>
 
               {certs.length === 0 ? (

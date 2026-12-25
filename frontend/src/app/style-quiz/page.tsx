@@ -1,19 +1,22 @@
 import { useState } from 'react';
-import Link from '@/compat/link';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { ProductCard } from '@/components/catalog/ProductCard';
 import { apiFetch } from '@/lib/api';
+import type { ProductListItem } from '@/types';
 
 interface RecItem {
   id: number;
   name: string;
   slug: string;
   categoryName: string;
+  categorySlug?: string;
   occasion: string | null;
   isDemo: boolean;
+  imageUrl?: string | null;
 }
 
 export default function StyleQuizPage() {
@@ -39,7 +42,7 @@ export default function StyleQuizPage() {
     <div className="flex min-h-screen flex-col">
       <Header />
       <main className="flex-1 py-14">
-        <Container className="max-w-3xl space-y-6">
+        <Container className="max-w-4xl space-y-6">
           <div className="rounded-sm border border-hairline bg-surface p-8">
             <Badge tone="gold" className="mb-2">IN-10 • Style Discovery</Badge>
             <h1 className="font-display text-4xl font-medium text-ink">Guided Style &amp; Occasion Quiz</h1>
@@ -72,14 +75,32 @@ export default function StyleQuizPage() {
           {result && (
             <div className="space-y-4">
               <p className="text-xs text-stone">{result.notice}</p>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {result.recommendations.map((r) => (
-                  <Link key={r.id} href={`/products/${r.slug}`} className="rounded-sm border border-hairline bg-surface p-5 hover:border-champagne">
-                    <p className="text-[10px] uppercase tracking-[0.14em] text-stone">{r.categoryName}</p>
-                    <p className="mt-1 font-display text-2xl text-ink">{r.name}</p>
-                    {r.isDemo && <Badge tone="amber" className="mt-2">DEMO DATA</Badge>}
-                  </Link>
-                ))}
+              <div className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
+                {result.recommendations.map((r) => {
+                  const cardItem: ProductListItem = {
+                    id: r.id,
+                    name: r.name,
+                    slug: r.slug,
+                    shortDescription: null,
+                    category: { name: r.categoryName, slug: r.categorySlug || '' },
+                    collection: null,
+                    occasion: r.occasion,
+                    gender: null,
+                    isReadyToShip: false,
+                    isFeatured: false,
+                    isDemo: r.isDemo,
+                    status: 'active',
+                    certifications: { hasIgiCert: false, hasSglCert: false, bisHallmarkCode: null },
+                    primaryImage: r.imageUrl ? { url: r.imageUrl, altText: r.name } : null,
+                    defaultVariant: null,
+                    availablePurities: [],
+                    availableShapes: [],
+                    caratRange: null,
+                    priceBreakup: null,
+                    displayPricePaise: null,
+                  };
+                  return <ProductCard key={r.id} product={cardItem} variant="compact" />;
+                })}
               </div>
             </div>
           )}
