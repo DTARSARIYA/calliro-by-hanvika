@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from '@/compat/link';
 import {
   ArrowRight,
@@ -44,11 +44,19 @@ const CHARMS: CharmOption[] = [
   { id: 'initial-s', category: 'initials', name: 'Initial S Charm - 14KT Yellow Gold', price: 6500, symbol: 'S' },
 ];
 
-const CHARM_CHAIN_POSITIONS = [
+const CHARM_CHAIN_POSITIONS_4 = [
   { left: '34%', top: '71%', rotate: '-18deg' },
   { left: '44%', top: '76%', rotate: '-6deg' },
   { left: '56%', top: '76%', rotate: '6deg' },
   { left: '66%', top: '71%', rotate: '18deg' },
+];
+
+const CHARM_CHAIN_POSITIONS_5 = [
+  { left: '31%', top: '69%', rotate: '-20deg' },
+  { left: '40%', top: '75%', rotate: '-10deg' },
+  { left: '50%', top: '77%', rotate: '0deg' },
+  { left: '60%', top: '75%', rotate: '10deg' },
+  { left: '69%', top: '69%', rotate: '20deg' },
 ];
 
 export default function CustomRingBuilderPage() {
@@ -63,9 +71,19 @@ export default function CustomRingBuilderPage() {
   const [baseStyleOpen, setBaseStyleOpen] = useState(false);
   const [charmsOpen, setCharmsOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+
+  useEffect(() => {
+    const handleReset = () => setSelectedType(null);
+    window.addEventListener('calliro:reset-custom-studio', handleReset);
+    return () => window.removeEventListener('calliro:reset-custom-studio', handleReset);
+  }, []);
 
   const hasAnySelection = Boolean(
-    selectedMaterial && (selectedKarat || selectedBaseStyle || selectedCharmIds.length > 0)
+    selectedMaterial &&
+      selectedKarat &&
+      selectedBaseStyle &&
+      selectedCharmIds.length > 0
   );
 
   const charmsTotal = selectedCharmIds.reduce((sum, id) => {
@@ -74,9 +92,11 @@ export default function CustomRingBuilderPage() {
   }, 0);
   const totalEstimate = (selectedBaseStyle ? 8598 : 0) + charmsTotal;
 
+  const maxCharms = selectedType === 'necklaces' ? 5 : 4;
+
   function addCharm(id: string) {
-    if (selectedCharmIds.length >= 4) {
-      window.alert('Max 4 charms allowed');
+    if (selectedCharmIds.length >= maxCharms) {
+      window.alert(`Max ${maxCharms} charms allowed`);
       return;
     }
     setSelectedCharmIds((prev) => [...prev, id]);
@@ -96,38 +116,60 @@ export default function CustomRingBuilderPage() {
     return selectedCharmIds.filter((c) => c === id).length;
   }
 
-  if (selectedType === 'bracelets') {
+  if (selectedType === 'bracelets' || selectedType === 'necklaces') {
+    const isNecklace = selectedType === 'necklaces';
     const visibleCharms = CHARMS.filter((c) => c.category === activeCharmCategory);
+    const chainPositions = isNecklace ? CHARM_CHAIN_POSITIONS_5 : CHARM_CHAIN_POSITIONS_4;
+    const baseStyleLabel = isNecklace
+      ? 'Charm Bolo Chain Gold Necklaces - 14KT Yellow Gold / 18 Inch'
+      : 'Charm Bolo Chain Gold Bracelets - 14KT Yellow Gold / 7 Inch';
 
     return (
       <div className="flex h-screen flex-col overflow-hidden bg-[#FFFFFF] text-[#5C4142]">
         <Header minimal />
 
         <main className="grid flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[58%_42%]">
-          {/* Fixed Left Image / Chain Preview + Zoom Controls */}
-          <div className="relative hidden h-full overflow-hidden bg-[#FFFFFF] lg:flex lg:items-center lg:justify-center">
+          {/* Fixed Left Image / 3D Chain Preview + Zoom Controls */}
+          <div
+            onMouseMove={(e) => {
+              if (!selectedBaseStyle) return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              const nx = (e.clientX - rect.left) / rect.width - 0.5;
+              const ny = (e.clientY - rect.top) / rect.height - 0.5;
+              setTilt({ x: Number((-ny * 24).toFixed(2)), y: Number((nx * 24).toFixed(2)) });
+            }}
+            onMouseLeave={() => setTilt({ x: 0, y: 0 })}
+            style={{ perspective: '1000px' }}
+            className="relative hidden h-full overflow-hidden bg-[#FFFFFF] lg:flex lg:items-center lg:justify-center"
+          >
             {!selectedBaseStyle ? (
               <img
-                src="/images/calliro/cat-bracelets.avif"
-                alt="Custom Charm Bracelet"
+                src={isNecklace ? '/images/calliro/cat-necklaces.avif' : '/images/calliro/cat-bracelets.avif'}
+                alt={isNecklace ? 'Custom Charm Necklace' : 'Custom Charm Bracelet'}
                 className="h-full w-full object-cover object-center"
               />
             ) : (
               <>
+                <span className="absolute left-5 top-5 rounded-full border border-[#F3EFE6] bg-[#FFFFFF] px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#5C4142]">
+                  3D Preview
+                </span>
                 <div
-                  style={{ transform: `scale(${zoom})` }}
-                  className="relative flex h-[430px] w-[430px] items-center justify-center transition-transform duration-200"
+                  style={{
+                    transform: `scale(${zoom}) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
+                    transformStyle: 'preserve-3d',
+                  }}
+                  className="relative flex h-[430px] w-[430px] items-center justify-center transition-transform duration-150 ease-out"
                 >
                   <img
                     src="/images/calliro/charm-bolo-chain.png"
-                    alt="Charm Bolo Chain Gold Bracelets - 14KT Yellow Gold / 7 Inch"
+                    alt={baseStyleLabel}
                     className="h-full w-full object-contain"
                   />
 
                   {/* Selected Charms Hanging Along the Chain */}
                   {selectedCharmIds.map((cid, index) => {
                     const charm = CHARMS.find((c) => c.id === cid);
-                    const pos = CHARM_CHAIN_POSITIONS[index];
+                    const pos = chainPositions[index];
                     if (!charm || !pos) return null;
                     return (
                       <div
@@ -202,7 +244,11 @@ export default function CustomRingBuilderPage() {
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
-                      onClick={() => setSelectedMaterial('Yellow Gold')}
+                      onClick={() =>
+                        setSelectedMaterial((prev) =>
+                          prev === 'Yellow Gold' ? null : 'Yellow Gold'
+                        )
+                      }
                       aria-label="Yellow Gold"
                       className={`h-8 w-8 rounded-full border-2 p-0.5 transition-all ${selectedMaterial === 'Yellow Gold'
                         ? 'border-[#5C4142]'
@@ -219,7 +265,11 @@ export default function CustomRingBuilderPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setSelectedMaterial('Rose Gold')}
+                      onClick={() =>
+                        setSelectedMaterial((prev) =>
+                          prev === 'Rose Gold' ? null : 'Rose Gold'
+                        )
+                      }
                       aria-label="Rose Gold"
                       className={`h-8 w-8 rounded-full border-2 p-0.5 transition-all ${selectedMaterial === 'Rose Gold'
                         ? 'border-[#5C4142]'
@@ -312,8 +362,10 @@ export default function CustomRingBuilderPage() {
                       </p>
                       <p className="mt-0.5 text-[12px] text-[#5C4142]/75">
                         {selectedBaseStyle
-                          ? 'Charm Bolo Chain Gold Bracelets - 14KT Yellow Gold / 7 Inch'
-                          : 'Choose your Bracelet'}
+                          ? baseStyleLabel
+                          : isNecklace
+                            ? 'Choose your Necklace'
+                            : 'Choose your Bracelet'}
                       </p>
                     </div>
                   </div>
@@ -342,7 +394,7 @@ export default function CustomRingBuilderPage() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-[13px] font-medium leading-snug text-[#5C4142]">
-                          Charm Bolo Chain Gold Bracelets - 14KT Yellow Gold / 7 Inch
+                          {baseStyleLabel}
                         </p>
                         <p className="mt-1 text-[13.5px] font-semibold text-[#5C4142]">
                           ₹8,598
@@ -485,13 +537,14 @@ export default function CustomRingBuilderPage() {
               <button
                 type="button"
                 disabled={!hasAnySelection}
-                className={`inline-flex items-center gap-2 rounded-full px-6 py-3 text-[12px] font-semibold uppercase tracking-[0.08em] transition-colors ${hasAnySelection
-                  ? 'bg-[#5C4142] text-[#FFFFFF] hover:opacity-90'
-                  : 'cursor-not-allowed bg-[#F3EFE6] text-[#5C4142]/50'
-                  }`}
+                className={`relative inline-flex items-center gap-2 overflow-hidden rounded-full border px-6 py-3 text-[12px] font-semibold uppercase tracking-[0.08em] transition-colors duration-300 ${
+                  hasAnySelection
+                    ? 'border-[#5C4142] bg-[#FFFFFF] text-[#5C4142] before:absolute before:inset-0 before:origin-left before:scale-x-0 before:bg-[#5C4142] before:transition-transform before:duration-300 before:ease-out hover:text-[#FFFFFF] hover:before:scale-x-100'
+                    : 'cursor-not-allowed border-[#F3EFE6] bg-[#F3EFE6] text-[#5C4142]/50'
+                }`}
               >
-                <span>REVIEW SUMMARY</span>
-                <ArrowRight className="h-4 w-4" />
+                <span className="relative z-10">REVIEW SUMMARY</span>
+                <ArrowRight className="relative z-10 h-4 w-4" />
               </button>
             </div>
           </div>
@@ -553,8 +606,9 @@ export default function CustomRingBuilderPage() {
                 </span>
               </button>
 
-              <Link
-                href="/jewelry/necklaces"
+              <button
+                type="button"
+                onClick={() => setSelectedType('necklaces')}
                 className="group flex flex-col items-center text-center focus:outline-none"
               >
                 <div className="aspect-square w-full overflow-hidden rounded-[8px] border border-[#5C4142]/15 bg-[#FFFFFF] shadow-sm transition-transform duration-300 group-hover:-translate-y-1 group-hover:shadow-md">
@@ -567,7 +621,7 @@ export default function CustomRingBuilderPage() {
                 <span className="mt-3 font-sans text-[14px] font-medium text-[#5C4142]">
                   Necklaces
                 </span>
-              </Link>
+              </button>
             </div>
           </div>
         </section>

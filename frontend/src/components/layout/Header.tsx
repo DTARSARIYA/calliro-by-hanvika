@@ -90,6 +90,7 @@ export function Header({ minimal = false }: { minimal?: boolean } = {}) {
           <div className="flex shrink-0 items-center gap-2.5 sm:gap-3.5">
             <Link
               href="/custom-ring-builder"
+              onClick={() => window.dispatchEvent(new CustomEvent('calliro:reset-custom-studio'))}
               className="hidden whitespace-nowrap px-2 py-1.5 text-[12px] font-medium text-ink transition-colors hover:text-heritage xl:inline-flex"
             >
               Custom Studio
