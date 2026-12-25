@@ -10,6 +10,10 @@ interface CatalogBrowserProps {
   initialCategory?: string;
   initialQuery?: string;
   initialPurity?: string;
+  initialShape?: string;
+  initialMinPrice?: string;
+  initialMaxPrice?: string;
+  initialSort?: string;
   introImage?: string;
   heading: string;
   subheading?: string;
@@ -21,6 +25,10 @@ export function CatalogBrowser({
   initialCategory = '',
   initialQuery = '',
   initialPurity = '',
+  initialShape = '',
+  initialMinPrice = '',
+  initialMaxPrice = '',
+  initialSort = 'featured',
   introImage,
   heading,
   subheading,
@@ -43,14 +51,16 @@ export function CatalogBrowser({
   const [selectedPurities, setSelectedPurities] = useState<string[]>(
     initialPurity ? [initialPurity.toUpperCase()] : []
   );
-  const [selectedShapes, setSelectedShapes] = useState<string[]>([]);
+  const [selectedShapes, setSelectedShapes] = useState<string[]>(
+    initialShape ? [initialShape] : []
+  );
   const [occasion, setOccasion] = useState('');
-  const [minPrice, setMinPrice] = useState('');
-  const [maxPrice, setMaxPrice] = useState('');
+  const [minPrice, setMinPrice] = useState(initialMinPrice);
+  const [maxPrice, setMaxPrice] = useState(initialMaxPrice);
   const [minCarat, setMinCarat] = useState('');
   const [maxCarat, setMaxCarat] = useState('');
   const [readyToShip, setReadyToShip] = useState(false);
-  const [sort, setSort] = useState('featured');
+  const [sort, setSort] = useState(initialSort || 'featured');
 
   const fetchProducts = useCallback(async () => {
     setLoading(true);

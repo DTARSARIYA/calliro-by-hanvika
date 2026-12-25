@@ -4,6 +4,9 @@ import { Heart, Menu, ShoppingBag, User, X } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { SearchAutocomplete } from '@/components/catalog/SearchAutocomplete';
 import { CartDrawer } from '@/components/checkout/CartDrawer';
+import { SolitairesMegaMenu } from '@/components/layout/SolitairesMegaMenu';
+import { EarringsMegaMenu } from '@/components/layout/EarringsMegaMenu';
+import { NecklacesMegaMenu } from '@/components/layout/NecklacesMegaMenu';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { buttonClasses } from '@/components/ui/Button';
@@ -29,11 +32,11 @@ const NAV_ITEMS = [
   { label: "Women's Bands", href: '/jewelry/womens-bands' },
 ];
 
-export function Header() {
+export function Header({ minimal = false }: { minimal?: boolean } = {}) {
   const [tickerIdx, setTickerIdx] = useState(0);
   const [tickerPaused, setTickerPaused] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [megaOpen, setMegaOpen] = useState(false);
+  const [activeMega, setActiveMega] = useState<'all' | 'solitaires' | 'earrings' | 'necklaces' | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const { customer } = useAuth();
   const { cart } = useCart();
@@ -47,20 +50,22 @@ export function Header() {
   }, [tickerPaused]);
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white" onMouseLeave={() => setMegaOpen(false)}>
+    <header className="sticky top-0 z-40 w-full bg-white" onMouseLeave={() => setActiveMega(null)}>
       {/* Tier 1: 35px Solid Black Announcement Carousel (auto-rotates every 4s) */}
-      <div
-        className="flex h-[35px] items-center justify-center overflow-hidden bg-black px-4 text-white"
-        onMouseEnter={() => setTickerPaused(true)}
-        onMouseLeave={() => setTickerPaused(false)}
-      >
-        <p
-          key={tickerIdx}
-          className="animate-fade-down truncate text-center text-[12px] font-medium tracking-[0.02em]"
+      {!minimal && (
+        <div
+          className="flex h-[35px] items-center justify-center overflow-hidden bg-black px-4 text-white"
+          onMouseEnter={() => setTickerPaused(true)}
+          onMouseLeave={() => setTickerPaused(false)}
         >
-          {ANNOUNCEMENTS[tickerIdx]}
-        </p>
-      </div>
+          <p
+            key={tickerIdx}
+            className="animate-fade-down truncate text-center text-[12px] font-medium tracking-[0.02em]"
+          >
+            {ANNOUNCEMENTS[tickerIdx]}
+          </p>
+        </div>
+      )}
 
       {/* Tier 2: 64px Main Utility Bar */}
       <div className="border-b border-neutral-100 bg-white">
@@ -129,25 +134,52 @@ export function Header() {
       </div>
 
       {/* Tier 3: 41px Centered Single-Line Category Navigation Bar */}
-      <div
-        className="relative hidden lg:block"
-        onMouseLeave={() => setMegaOpen(false)}
-      >
+      {!minimal && (
+        <div
+          className="relative hidden lg:block"
+          onMouseLeave={() => setActiveMega(null)}
+        >
       <div className="flex h-[41px] items-center justify-center border-b border-hairline bg-white">
         <Container className="flex items-center justify-center gap-3.5 overflow-x-auto no-scrollbar xl:gap-5">
-          {NAV_ITEMS.slice(0, 9).map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              onMouseEnter={() => setMegaOpen(item.href === '/jewelry')}
-              className="link-underline whitespace-nowrap py-1.5 text-[10.5px] font-medium uppercase tracking-[0.06em] text-ink transition-colors duration-200 hover:text-heritage xl:text-[11px]"
-            >
-              {item.label}
-            </Link>
-          ))}
+          {NAV_ITEMS.slice(0, 9).map((item) => {
+            const isSolitairesActive =
+              activeMega === 'solitaires' && item.href === '/jewelry/solitaires';
+            const isEarringsActive =
+              activeMega === 'earrings' && item.href === '/jewelry/earrings';
+            const isNecklacesActive =
+              activeMega === 'necklaces' && item.href === '/jewelry/necklaces';
+            const isAllActive = activeMega === 'all' && item.href === '/jewelry';
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onMouseEnter={() => {
+                  if (item.href === '/jewelry') {
+                    setActiveMega('all');
+                  } else if (item.href === '/jewelry/solitaires') {
+                    setActiveMega('solitaires');
+                  } else if (item.href === '/jewelry/earrings') {
+                    setActiveMega('earrings');
+                  } else if (item.href === '/jewelry/necklaces') {
+                    setActiveMega('necklaces');
+                  } else {
+                    setActiveMega(null);
+                  }
+                }}
+                onClick={() => setActiveMega(null)}
+                className={`link-underline whitespace-nowrap py-1.5 text-[10.5px] font-medium uppercase tracking-[0.06em] transition-colors duration-200 hover:text-heritage xl:text-[11px] ${
+                  isSolitairesActive || isEarringsActive || isNecklacesActive || isAllActive
+                    ? 'text-heritage after:!scale-x-100 after:!origin-left'
+                    : 'text-ink'
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
           <Link
             href="/style-quiz"
-            onMouseEnter={() => setMegaOpen(false)}
+            onMouseEnter={() => setActiveMega(null)}
             className="link-underline whitespace-nowrap py-1.5 text-[10.5px] font-medium uppercase tracking-[0.06em] text-heritage transition-colors duration-200 hover:text-ink xl:text-[11px]"
           >
             Style Guide
@@ -155,8 +187,8 @@ export function Header() {
         </Container>
       </div>
 
-      {/* Mega Menu (Overlay — prevents layout shift) */}
-      {megaOpen && (
+      {/* All Jewellery Mega Menu (Overlay — prevents layout shift) */}
+      {activeMega === 'all' && (
         <div className="animate-fade-down absolute left-0 right-0 top-full z-50 border-b border-hairline bg-white shadow-lg">
           <Container className="grid grid-cols-1 gap-8 py-8 lg:grid-cols-4">
             <div className="lg:col-span-3">
@@ -168,7 +200,7 @@ export function Header() {
                   <Link
                     key={cat.href}
                     href={cat.href}
-                    onClick={() => setMegaOpen(false)}
+                    onClick={() => setActiveMega(null)}
                     className="text-ink hover:text-heritage"
                   >
                     {cat.label}
@@ -180,16 +212,32 @@ export function Header() {
               <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-stone">
                 Services
               </p>
-              <Link href="/custom-ring-builder" onClick={() => setMegaOpen(false)} className="block text-ink hover:text-heritage">Custom Ring Builder</Link>
-              <Link href="/appointments" onClick={() => setMegaOpen(false)} className="block text-ink hover:text-heritage">Video Consultation</Link>
-              <Link href="/compare" onClick={() => setMegaOpen(false)} className="block text-ink hover:text-heritage">Compare Jewellery</Link>
-              <Link href="/account/certificates" onClick={() => setMegaOpen(false)} className="block text-ink hover:text-heritage">Certificate Vault</Link>
-              <Link href="/track-order" onClick={() => setMegaOpen(false)} className="block text-ink hover:text-heritage">Track Order</Link>
+              <Link href="/custom-ring-builder" onClick={() => setActiveMega(null)} className="block text-ink hover:text-heritage">Custom Ring Builder</Link>
+              <Link href="/appointments" onClick={() => setActiveMega(null)} className="block text-ink hover:text-heritage">Video Consultation</Link>
+              <Link href="/compare" onClick={() => setActiveMega(null)} className="block text-ink hover:text-heritage">Compare Jewellery</Link>
+              <Link href="/account/certificates" onClick={() => setActiveMega(null)} className="block text-ink hover:text-heritage">Certificate Vault</Link>
+              <Link href="/track-order" onClick={() => setActiveMega(null)} className="block text-ink hover:text-heritage">Track Order</Link>
             </div>
           </Container>
         </div>
       )}
+
+      {/* Solitaires Mega Menu */}
+      {activeMega === 'solitaires' && (
+        <SolitairesMegaMenu onClose={() => setActiveMega(null)} />
+      )}
+
+      {/* Earrings Mega Menu */}
+      {activeMega === 'earrings' && (
+        <EarringsMegaMenu onClose={() => setActiveMega(null)} />
+      )}
+
+      {/* Necklaces Mega Menu */}
+      {activeMega === 'necklaces' && (
+        <NecklacesMegaMenu onClose={() => setActiveMega(null)} />
+      )}
       </div>
+      )}
 
       {/* Mobile Search */}
       <div className="border-b border-hairline px-4 py-2 md:hidden">

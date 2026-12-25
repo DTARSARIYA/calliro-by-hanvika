@@ -1,16 +1,23 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { useSearchParams } from '@/compat/navigation';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
-import { CatalogBrowser } from '@/components/catalog/CatalogBrowser';
+import { PendantsCollectionView } from '@/components/catalog/PendantsCollectionView';
 import { apiFetch } from '@/lib/api';
-import { getCategoryImage } from '@/lib/assets';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
 import type { Category } from '@/types';
 
 export default function CategoryPage() {
   const { category = '' } = useParams<{ category: string }>();
+  const searchParams = useSearchParams();
+  const q = searchParams.get('q') || '';
+  const purity = searchParams.get('purity') || '';
+  const shape = searchParams.get('shape') || '';
+  const minPrice = searchParams.get('minPrice') || '';
+  const maxPrice = searchParams.get('maxPrice') || '';
+  const sort = searchParams.get('sort') || 'featured';
   const [cat, setCat] = useState<Category | null>(null);
   const [loaded, setLoaded] = useState(false);
 
@@ -26,19 +33,23 @@ export default function CategoryPage() {
   useDocumentMeta(cat?.name || category, cat?.description || undefined);
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-white">
       <Header />
-      <main className="flex-1 py-10">
+      <main className="flex-1 py-8">
         <Container>
           {!loaded ? (
             <p className="text-sm text-stone">Loading category…</p>
           ) : (
-            <CatalogBrowser
-              key={category}
-              initialCategory={category}
-              introImage={cat?.imageUrl || getCategoryImage(category) || undefined}
-              heading={cat?.name || category}
-              subheading={cat?.description || undefined}
+            <PendantsCollectionView
+              key={`${category}:${q}:${purity}:${shape}:${minPrice}:${maxPrice}:${sort}`}
+              category={category}
+              categoryName={cat?.name || undefined}
+              initialQuery={q}
+              initialPurity={purity}
+              initialShape={shape}
+              initialMinPrice={minPrice}
+              initialMaxPrice={maxPrice}
+              initialSort={sort}
             />
           )}
         </Container>
