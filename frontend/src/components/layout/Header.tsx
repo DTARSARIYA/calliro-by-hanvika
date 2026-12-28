@@ -91,7 +91,7 @@ export function Header({ minimal = false }: { minimal?: boolean } = {}) {
             <Link
               href="/custom-ring-builder"
               onClick={() => window.dispatchEvent(new CustomEvent('calliro:reset-custom-studio'))}
-              className="hidden whitespace-nowrap px-2 py-1.5 text-[12px] font-medium text-ink transition-colors hover:text-heritage xl:inline-flex"
+              className="link-underline hidden whitespace-nowrap px-2 py-1.5 text-[12px] font-medium text-ink transition-colors hover:text-heritage xl:inline-flex"
             >
               Custom Studio
             </Link>
