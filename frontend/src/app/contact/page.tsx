@@ -3,8 +3,11 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { buttonClasses } from '@/components/ui/Button';
+import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
+import { useThemeTemplate } from '@/lib/useThemeTemplate';
 
 export default function ContactPage() {
+  const { sections: templateSections } = useThemeTemplate('page', 'contact');
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
@@ -33,6 +36,7 @@ export default function ContactPage() {
             </Link>
           </div>
         </Container>
+        <TemplateRenderer sections={templateSections} />
       </main>
       <Footer />
     </div>

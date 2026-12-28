@@ -7,6 +7,7 @@ import {
   Copy,
   Eye,
   EyeOff,
+  History,
   Monitor,
   MoreHorizontal,
   MousePointerClick,
@@ -33,6 +34,7 @@ import {
   ThemeAssignResourcesModal,
   ThemeSectionLibraryModal,
 } from '@/components/admin/ThemeSectionLibraryModal';
+import { ThemeVersionHistoryModal } from '@/components/admin/ThemeVersionHistoryModal';
 import { useAdminAuth } from '@/context/AdminAuthContext';
 import { apiFetch } from '@/lib/api';
 import {
@@ -102,6 +104,7 @@ export default function ThemeCustomizerPage() {
   const [resetMenuOpen, setResetMenuOpen] = useState(false);
   const [resetConfirm, setResetConfirm] = useState<null | 'section' | 'settings' | 'all'>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [versionHistoryOpen, setVersionHistoryOpen] = useState(false);
   const [mediaTarget, setMediaTarget] = useState<null | { kind: 'desktop' | 'mobile' | 'section' | 'logo' }>(null);
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
@@ -233,10 +236,52 @@ export default function ThemeCustomizerPage() {
       if (e.data?.type === 'EDITOR_SET_SLIDE' && typeof e.data.index === 'number') {
         setActiveSlideIdx(e.data.index);
       }
+      if (e.data?.type === 'EDITOR_INSERT_AFTER' && e.data.sectionId) {
+        setSelectedId(e.data.sectionId);
+        setAddOpen(true);
+      }
+      if (e.data?.type === 'EDITOR_SECTION_ACTION' && e.data.sectionId && e.data.action) {
+        const sid = e.data.sectionId as string;
+        const target = sections.find((s) => s.id === sid);
+        if (!target) return;
+        if (e.data.action === 'toggle_hide') {
+          pushHistory(sections, themeSettings);
+          setSections((prev) =>
+            prev.map((s) => (s.id === sid ? { ...s, visible: !s.visible } : s))
+          );
+          setDirty(true);
+        } else if (e.data.action === 'duplicate') {
+          pushHistory(sections, themeSettings);
+          const copy: ThemeSection = {
+            ...JSON.parse(JSON.stringify(target)),
+            id: `${target.type}-${Date.now().toString(36)}`,
+            label: `${target.label} (Copy)`,
+          };
+          setSections((prev) => {
+            const idx = prev.findIndex((s) => s.id === sid);
+            const next = [...prev];
+            next.splice(idx >= 0 ? idx + 1 : prev.length, 0, copy);
+            return next;
+          });
+          setSelectedId(copy.id);
+          setDirty(true);
+        } else if (e.data.action === 'delete' && sections.length > 1) {
+          pushHistory(sections, themeSettings);
+          setSections((prev) => prev.filter((s) => s.id !== sid));
+          setDirty(true);
+        }
+      }
     };
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
   }, [sections, themeSettings, activeSlideIdx, pushPreview]);
+
+  useEffect(() => {
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: 'EDITOR_SET_SELECTED', sectionId: selectedId },
+      window.location.origin
+    );
+  }, [selectedId]);
 
   const selected = sections.find((s) => s.id === selectedId) || sections[0] || null;
   const activeSlides = selected?.type === 'hero' ? selected.slides || [] : [];
@@ -896,6 +941,15 @@ export default function ThemeCustomizerPage() {
             </button>
             {resetMenuOpen && (
               <div className="absolute right-0 top-9 z-40 w-56 rounded-xl border border-[#E3E3E3] bg-white p-1.5 text-[12px] text-[#1A1A1A] shadow-xl">
+                <button
+                  type="button"
+                  disabled={!activeTemplate?.id}
+                  onClick={() => { setResetMenuOpen(false); setVersionHistoryOpen(true); }}
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left hover:bg-[#F6F6F7] disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <History className="h-3.5 w-3.5 text-[#003049]" />
+                  <span>Version History / Rollback</span>
+                </button>
                 <button
                   type="button"
                   disabled={!dirty && !hasDraftChanges}
@@ -1930,6 +1984,20 @@ export default function ThemeCustomizerPage() {
         open={addOpen}
         onClose={() => setAddOpen(false)}
         onPick={addSectionFromLibrary}
+      />
+
+      <ThemeVersionHistoryModal
+        open={versionHistoryOpen}
+        onClose={() => setVersionHistoryOpen(false)}
+        templateId={activeTemplate?.id ?? null}
+        templateName={activeTemplate?.name || 'Home page'}
+        token={token}
+        onRestored={async () => {
+          if (activeTemplate) {
+            await loadTemplateById(activeTemplate);
+            notify('Snapshot restored to Draft. Preview & click Publish when ready.');
+          }
+        }}
       />
 
       {activeTemplate &&

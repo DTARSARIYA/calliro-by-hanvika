@@ -9,6 +9,19 @@ import { CuratedLooksSection } from '@/components/home/CuratedLooksSection';
 import { MediaRenderer } from '@/components/ui/MediaRenderer';
 import type { ThemeSection } from '@/types/theme';
 
+function scopeSectionCss(sectionId: string, rawCss?: string): string {
+  if (!rawCss || typeof rawCss !== 'string') return '';
+  // Strip unsafe constructs (@import, script tags, expression(), javascript:)
+  const cleaned = rawCss
+    .replace(/@import[^;]*;?/gi, '')
+    .replace(/<\/?script[^>]*>/gi, '')
+    .replace(/expression\s*\([^)]*\)/gi, '')
+    .replace(/javascript\s*:/gi, '')
+    .trim();
+  if (!cleaned) return '';
+  return `[data-section-id="${sectionId}"] { ${cleaned} }`;
+}
+
 function InlineFaqSection({ section }: { section: ThemeSection }) {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
   const blocks = (section.blocks || []).filter((b) => b.visible !== false);
@@ -85,14 +98,19 @@ export function TemplateRenderer({
   return (
     <>
       {visible.map((section) => {
-        switch (section.type) {
+        const customCss = (section.config as { customCss?: string } | undefined)?.customCss;
+        const scopedCss = scopeSectionCss(section.id, customCss);
+        return (
+          <div key={section.id} className="contents">
+            {scopedCss && <style dangerouslySetInnerHTML={{ __html: scopedCss }} />}
+            {(() => {
+              switch (section.type) {
           case 'diamond_shapes':
-            return <DiamondShapesSection key={section.id} themeSection={section} />;
+            return <DiamondShapesSection themeSection={section} />;
 
           case 'brand_promises':
             return (
               <div
-                key={section.id}
                 data-section-id={section.id}
                 data-section-type={section.type}
                 data-section-label={section.label || 'Trust Promises'}
@@ -102,15 +120,14 @@ export function TemplateRenderer({
             );
 
           case 'curated_looks':
-            return <CuratedLooksSection key={section.id} themeSection={section} />;
+            return <CuratedLooksSection themeSection={section} />;
 
           case 'faq_accordion':
-            return <InlineFaqSection key={section.id} section={section} />;
+            return <InlineFaqSection section={section} />;
 
           case 'editorial_banner':
             return (
               <section
-                key={section.id}
                 data-section-id={section.id}
                 data-section-type={section.type}
                 data-section-label={section.label || 'Editorial Banner'}
@@ -160,7 +177,6 @@ export function TemplateRenderer({
           case 'rich_text':
             return (
               <section
-                key={section.id}
                 data-section-id={section.id}
                 data-section-type={section.type}
                 data-section-label={section.label || 'Rich Text'}
@@ -196,7 +212,10 @@ export function TemplateRenderer({
 
           default:
             return null;
-        }
+              }
+            })()}
+          </div>
+        );
       })}
     </>
   );

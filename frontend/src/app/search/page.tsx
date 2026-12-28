@@ -4,10 +4,13 @@ import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { CatalogBrowser } from '@/components/catalog/CatalogBrowser';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
+import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
+import { useThemeTemplate } from '@/lib/useThemeTemplate';
 
 export default function SearchPage() {
   const [params] = useSearchParams();
   const q = params.get('q') || '';
+  const { sections: templateSections } = useThemeTemplate('search');
   useDocumentMeta(q ? `Search: ${q}` : 'Search Jewellery');
 
   return (
@@ -22,6 +25,7 @@ export default function SearchPage() {
             subheading="Backed by live database filtering across product names, SKUs, metal purity, diamond shape, and occasions."
           />
         </Container>
+        <TemplateRenderer sections={templateSections} excludeTypes={['rich_text']} />
       </main>
       <Footer />
     </div>
