@@ -3,19 +3,31 @@ import { Skeleton, SkeletonButton, SkeletonText } from '@/components/ui/Skeleton
 export function ProductCardSkeleton({ variant = 'default' }: { variant?: 'default' | 'compact' }) {
   const isCompact = variant === 'compact';
   return (
-    <div aria-hidden="true" className="flex flex-col">
-      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[4px] bg-[var(--skeleton-surface)]">
+    <div
+      aria-hidden="true"
+      style={{
+        borderColor: 'color-mix(in srgb, var(--color-primary) 10%, transparent)',
+        boxShadow: '0 6px 20px color-mix(in srgb, var(--color-primary) 6%, transparent)',
+      }}
+      className={`flex h-full flex-col rounded-[18px] border bg-white ${
+        isCompact ? 'p-2' : 'p-2.5 sm:p-3'
+      }`}
+    >
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[14px] bg-[var(--skeleton-surface)]">
         <Skeleton rounded="none" className="h-full w-full" />
         <Skeleton
           rounded="full"
-          className="absolute right-2.5 top-2.5 h-7 w-7 opacity-80"
+          className="absolute right-2.5 top-2.5 h-8 w-8 md:h-9 md:w-9"
         />
       </div>
-      <div className={isCompact ? 'pt-2.5' : 'pt-3.5'}>
+      <div className="flex flex-1 flex-col px-1.5 pb-1 pt-3">
         <Skeleton className="h-3.5 w-11/12" />
-        <Skeleton className="mt-1.5 h-3.5 w-2/3" />
-        <Skeleton className="mt-2 h-2.5 w-1/3" />
-        <Skeleton className="mt-2.5 h-4 w-20" />
+        {!isCompact && <Skeleton className="mt-1.5 h-3.5 w-2/3" />}
+        <Skeleton className="mt-1.5 h-2.5 w-1/3" />
+        <div className="mt-auto flex items-center justify-between gap-2 pt-2.5">
+          <Skeleton className="h-4 w-20" />
+          {!isCompact && <Skeleton rounded="md" className="h-9 w-9 rounded-[11px] md:h-10 md:w-10" />}
+        </div>
       </div>
     </div>
   );

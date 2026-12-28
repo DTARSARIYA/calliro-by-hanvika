@@ -331,7 +331,7 @@ export default function AdminMediaLibraryPage() {
                     <tr key={a.id} className="hover:bg-[#FAFAFA]">
                       <td className="flex items-center gap-2.5 py-2 pr-3">
                         {isVid ? (
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-[#2C221F] text-white">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-[#002235] text-white">
                             <Film className="h-4 w-4" />
                           </div>
                         ) : (

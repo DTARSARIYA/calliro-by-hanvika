@@ -166,7 +166,7 @@ export function HeroCarousel({
         : 'items-start text-left';
 
   const rawSlide = themeSlides?.[active % slides.length];
-  const overlayColorHex = rawSlide?.overlayColor || (isLightText ? '#181210' : '#FAF7F0');
+  const overlayColorHex = rawSlide?.overlayColor || (isLightText ? '#181210' : '#FFFFFF');
   const focalPoint = rawSlide?.focalPoint || sectionStyle?.focalPoint || 'top';
   const visibilityClass = `${sectionAdvanced?.hideOnDesktop ? 'lg:hidden' : ''} ${sectionAdvanced?.hideOnMobile ? 'hidden sm:block' : ''}`;
 

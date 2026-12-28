@@ -2,8 +2,11 @@ import Link from '@/compat/link';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
+import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
+import { useThemeTemplate } from '@/lib/useThemeTemplate';
 
 export default function AboutPage() {
+  const { sections: templateSections } = useThemeTemplate('page', 'about');
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
@@ -33,6 +36,7 @@ export default function AboutPage() {
             </Link>
           </div>
         </Container>
+        <TemplateRenderer sections={templateSections} />
       </main>
       <Footer />
     </div>

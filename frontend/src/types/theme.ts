@@ -53,13 +53,19 @@ export interface ThemeBlock {
 }
 
 export type ThemeResourceType =
+  | 'global'
   | 'home'
   | 'product'
   | 'collection'
   | 'page'
   | 'blog'
   | 'article'
-  | 'cart';
+  | 'cart'
+  | 'search'
+  | 'checkout'
+  | 'auth'
+  | 'account'
+  | 'not_found';
 
 export interface ThemeTemplateSummary {
   id: number;
@@ -166,14 +172,14 @@ export const BODY_FONT_OPTIONS = [
 ];
 
 export const DEFAULT_THEME_SETTINGS: ThemeSettings = {
-  primaryColor: '#5A413F',
-  ivoryColor: '#FAF7F0',
-  accentColor: '#5A413F',
-  pageBg: '#FAF7F0',
-  cardBg: '#FAF7F0',
-  textColor: '#3E2B2A',
-  mutedTextColor: '#75605D',
-  hairlineColor: '#E5DDD6',
+  primaryColor: '#003049',
+  ivoryColor: '#FFFFFF',
+  accentColor: '#003049',
+  pageBg: '#FFFFFF',
+  cardBg: '#FFFFFF',
+  textColor: '#002235',
+  mutedTextColor: '#527283',
+  hairlineColor: '#DBE2E6',
   displayFont: '"Orange Avenue", sans-serif',
   bodyFont: '"DM Sans", sans-serif',
   baseFontSizePx: 14,
@@ -274,7 +280,7 @@ export const DEFAULT_HOMEPAGE_SECTIONS: ThemeSection[] = [
       'Book a Private Video Viewing with Our Specialists',
       'Verified Certificates Only • BIS Hallmark Information',
     ],
-    style: { backgroundColor: '#1A1A1A', headingColor: '#FAF7F0' },
+    style: { backgroundColor: '#1A1A1A', headingColor: '#FFFFFF' },
   },
   {
     id: 'sec-header',
@@ -282,7 +288,7 @@ export const DEFAULT_HOMEPAGE_SECTIONS: ThemeSection[] = [
     label: 'Header',
     group: 'header',
     visible: true,
-    style: { backgroundColor: '#FFFFFF', headingColor: '#3E2B2A' },
+    style: { backgroundColor: '#FFFFFF', headingColor: '#002235' },
   },
   {
     id: 'sec-hero',
@@ -376,7 +382,7 @@ export const DEFAULT_HOMEPAGE_SECTIONS: ThemeSection[] = [
     group: 'footer',
     visible: true,
     body: 'Calliro by Hanvika — Lab-grown diamond fine jewellery crafted for modern India.',
-    style: { backgroundColor: '#5A413F', headingColor: '#FAF7F0' },
+    style: { backgroundColor: '#003049', headingColor: '#FFFFFF' },
   },
 ];
 

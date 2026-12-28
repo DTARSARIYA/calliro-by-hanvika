@@ -45,7 +45,16 @@ export function PinnedHorizontalProducts({
   onTabChange,
   themeSection,
 }: PinnedHorizontalProductsProps) {
-  const cfg = (themeSection?.config || {}) as Partial<typeof DEFAULT_PINNED_PRODUCTS_SETTINGS>;
+  const cfg = (themeSection?.config || {}) as Partial<typeof DEFAULT_PINNED_PRODUCTS_SETTINGS> & {
+    imageRatio?: 'portrait' | 'square';
+    imageFit?: 'cover' | 'contain';
+    showCategoryLabel?: boolean;
+    showQuickAddBag?: boolean;
+  };
+  const imageRatio = cfg.imageRatio || 'portrait';
+  const imageFit = cfg.imageFit || 'cover';
+  const showCategoryLabel = cfg.showCategoryLabel ?? true;
+  const showQuickAddBag = cfg.showQuickAddBag ?? true;
   const layoutMode = cfg.layoutMode || DEFAULT_PINNED_PRODUCTS_SETTINGS.layoutMode;
   const runwayMultiplier =
     typeof cfg.runwayMultiplier === 'number'
@@ -208,7 +217,7 @@ export function PinnedHorizontalProducts({
               type="button"
               onClick={() => stepCarousel(-1)}
               aria-label="Previous products"
-              className="cursor-pointer rounded-full p-1.5 text-stone transition-colors hover:bg-[#FAF7F0] hover:text-heritage"
+              className="cursor-pointer rounded-full p-1.5 text-stone transition-colors hover:bg-[#FFFFFF] hover:text-heritage"
             >
               <ChevronLeft className="h-4 w-4 stroke-[1.6]" />
             </button>
@@ -216,7 +225,7 @@ export function PinnedHorizontalProducts({
               type="button"
               onClick={() => stepCarousel(1)}
               aria-label="Next products"
-              className="cursor-pointer rounded-full p-1.5 text-stone transition-colors hover:bg-[#FAF7F0] hover:text-heritage"
+              className="cursor-pointer rounded-full p-1.5 text-stone transition-colors hover:bg-[#FFFFFF] hover:text-heritage"
             >
               <ChevronRight className="h-4 w-4 stroke-[1.6]" />
             </button>
@@ -307,16 +316,16 @@ export function PinnedHorizontalProducts({
               ref={viewportRef}
               className={
                 shouldActuallyPin
-                  ? 'overflow-x-clip'
-                  : 'no-scrollbar overflow-x-auto snap-x snap-mandatory pb-2'
+                  ? 'overflow-x-clip py-3'
+                  : 'no-scrollbar overflow-x-auto snap-x snap-mandatory py-3'
               }
             >
               <div
                 ref={trackRef}
                 className={
                   shouldActuallyPin
-                    ? 'flex flex-nowrap gap-6 will-change-transform pr-6'
-                    : 'flex flex-nowrap gap-4 lg:gap-6'
+                    ? 'flex flex-nowrap items-stretch gap-6 will-change-transform pr-6'
+                    : 'flex flex-nowrap items-stretch gap-4 lg:gap-6'
                 }
               >
                 {products.map((p) => (
@@ -331,7 +340,13 @@ export function PinnedHorizontalProducts({
                       isDesktop ? '' : 'w-[68vw] max-w-[300px] sm:w-[44vw]'
                     }`}
                   >
-                    <ProductCard product={p} />
+                    <ProductCard
+                      product={p}
+                      imageRatio={imageRatio}
+                      imageFit={imageFit}
+                      showCategoryLabel={showCategoryLabel}
+                      showQuickAddBag={showQuickAddBag}
+                    />
                   </div>
                 ))}
               </div>
@@ -347,14 +362,14 @@ export function PinnedHorizontalProducts({
 
           {/* Subtle Horizontal Scroll Progress Hairline */}
           {showProgressBar && products.length > 0 && (
-            <div className="mt-6 h-[2px] w-full overflow-hidden rounded-full bg-[#E5DDD6]">
+            <div className="mt-6 h-[2px] w-full overflow-hidden rounded-full bg-[#DBE2E6]">
               <div
                 ref={progressBarRef}
                 style={{
                   transform: `scaleX(${shouldActuallyPin ? progressState : 1})`,
                   transformOrigin: 'left center',
                 }}
-                className="h-full w-full bg-[#5A413F] transition-opacity duration-300"
+                className="h-full w-full bg-[#003049] transition-opacity duration-300"
               />
             </div>
           )}

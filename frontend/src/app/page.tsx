@@ -312,7 +312,7 @@ export default function HomePage() {
                       <Link
                         key={item.cat.id}
                         href={`/jewelry/${item.cat.slug}`}
-                        className={`group relative block overflow-hidden rounded-[6px] bg-[#FAF7F0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heritage focus-visible:ring-offset-2 ${item.mobileSpan} ${item.mdSpan} ${item.lgSpan} ${item.height}`}
+                        className={`group relative block overflow-hidden rounded-[6px] bg-[#FFFFFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heritage focus-visible:ring-offset-2 ${item.mobileSpan} ${item.mdSpan} ${item.lgSpan} ${item.height}`}
                       >
                         {imgSrc ? (
                           <img
@@ -376,7 +376,7 @@ export default function HomePage() {
         />
 
         {/* S7: 44px Primary Marquee Strip */}
-        <div className="overflow-hidden border-y border-hairline bg-[#FAF7F0] py-3 text-[11px] font-medium tracking-[0.06em] text-heritage">
+        <div className="overflow-hidden border-y border-hairline bg-[#FFFFFF] py-3 text-[11px] font-medium tracking-[0.06em] text-heritage">
           <div className="animate-marquee">
             {[...TICKER_ITEMS, ...TICKER_ITEMS].map((txt, i) => (
               <span key={i} className="mx-8 whitespace-nowrap">
@@ -400,7 +400,7 @@ export default function HomePage() {
                   <Link
                     key={o.name}
                     href={`/search?q=${encodeURIComponent(o.q)}`}
-                    className="group relative flex aspect-[5/7] flex-col justify-end overflow-hidden rounded-[2px] bg-[#FAF7F0] p-4 sm:p-6"
+                    className="group relative flex aspect-[5/7] flex-col justify-end overflow-hidden rounded-[2px] bg-[#FFFFFF] p-4 sm:p-6"
                   >
                     {occImg && (
                       <>
@@ -433,7 +433,7 @@ export default function HomePage() {
         </Reveal>
 
         {/* S9: Personalised Services — Open Editorial 3-Column Layout */}
-        <section className="bg-[#FAF7F0] py-16">
+        <section className="bg-[#FFFFFF] py-16">
           <Container>
             <h2 className="mb-10 text-center font-display text-[30px] font-normal tracking-[-0.01em] text-ink sm:text-[36px]">
               Personalised Services
@@ -497,7 +497,7 @@ export default function HomePage() {
 
         {/* S11: Join the Calliro Community — Primary Newsletter Band */}
         <ScrollReveal variant="fade-up">
-          <section data-section-id="sec-newsletter" data-section-type="newsletter" data-section-label="Newsletter Signup" className="bg-[#FAF7F0] py-14">
+          <section data-section-id="sec-newsletter" data-section-type="newsletter" data-section-label="Newsletter Signup" className="bg-[#FFFFFF] py-14">
             <Container>
               <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-2">
                 <div>

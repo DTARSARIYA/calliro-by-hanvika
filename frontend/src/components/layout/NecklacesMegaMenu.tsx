@@ -73,7 +73,7 @@ export function NecklacesMegaMenu({ onClose }: NecklacesMegaMenuProps) {
         <div className="grid grid-cols-[1.95fr_1fr_1fr_1fr] gap-6 xl:gap-10">
           {/* Section 1: SHOP BY STYLE (2 sub-columns) */}
           <div>
-            <p className="mb-4 text-[13.5px] font-medium uppercase tracking-[0.04em] text-[#3E2B2A]">
+            <p className="mb-4 text-[13.5px] font-medium uppercase tracking-[0.04em] text-[#002235]">
               SHOP BY STYLE
             </p>
             <ul className="grid grid-cols-2 gap-x-6 gap-y-3.5">
@@ -82,7 +82,7 @@ export function NecklacesMegaMenu({ onClose }: NecklacesMegaMenuProps) {
                   <Link
                     href={item.href}
                     onClick={onClose}
-                    className="group flex items-center gap-3.5 text-[15px] font-normal text-[#3E2B2A] transition-colors duration-150 hover:text-heritage"
+                    className="group flex items-center gap-3.5 text-[15px] font-normal text-[#002235] transition-colors duration-150 hover:text-heritage"
                   >
                     <span className="flex h-10 w-11 shrink-0 items-center justify-center overflow-hidden bg-white">
                       <img
@@ -100,7 +100,7 @@ export function NecklacesMegaMenu({ onClose }: NecklacesMegaMenuProps) {
 
           {/* Section 2: SHOP BY SHAPE */}
           <div>
-            <p className="mb-4 text-[13.5px] font-medium uppercase tracking-[0.04em] text-[#3E2B2A]">
+            <p className="mb-4 text-[13.5px] font-medium uppercase tracking-[0.04em] text-[#002235]">
               SHOP BY SHAPE
             </p>
             <ul className="space-y-2.5">
@@ -109,7 +109,7 @@ export function NecklacesMegaMenu({ onClose }: NecklacesMegaMenuProps) {
                   <Link
                     href={item.href}
                     onClick={onClose}
-                    className="group flex items-center gap-3.5 text-[15px] font-normal text-[#3E2B2A] transition-colors duration-150 hover:text-heritage"
+                    className="group flex items-center gap-3.5 text-[15px] font-normal text-[#002235] transition-colors duration-150 hover:text-heritage"
                   >
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-white">
                       <img
@@ -127,7 +127,7 @@ export function NecklacesMegaMenu({ onClose }: NecklacesMegaMenuProps) {
 
           {/* Section 3: SHOP BY MATERIAL */}
           <div>
-            <p className="mb-4 text-[13.5px] font-medium uppercase tracking-[0.04em] text-[#3E2B2A]">
+            <p className="mb-4 text-[13.5px] font-medium uppercase tracking-[0.04em] text-[#002235]">
               SHOP BY MATERIAL
             </p>
             <ul className="space-y-4">
@@ -136,7 +136,7 @@ export function NecklacesMegaMenu({ onClose }: NecklacesMegaMenuProps) {
                   <Link
                     href={item.href}
                     onClick={onClose}
-                    className="group flex items-center gap-3.5 text-[15px] font-normal text-[#3E2B2A] transition-colors duration-150 hover:text-heritage"
+                    className="group flex items-center gap-3.5 text-[15px] font-normal text-[#002235] transition-colors duration-150 hover:text-heritage"
                   >
                     <span
                       aria-hidden="true"
@@ -152,7 +152,7 @@ export function NecklacesMegaMenu({ onClose }: NecklacesMegaMenuProps) {
 
           {/* Section 4: SHOP BY PRICE */}
           <div>
-            <p className="mb-4 text-[13.5px] font-medium uppercase tracking-[0.04em] text-[#3E2B2A]">
+            <p className="mb-4 text-[13.5px] font-medium uppercase tracking-[0.04em] text-[#002235]">
               SHOP BY PRICE
             </p>
             <ul className="space-y-3">
@@ -161,7 +161,7 @@ export function NecklacesMegaMenu({ onClose }: NecklacesMegaMenuProps) {
                   <Link
                     href={item.href}
                     onClick={onClose}
-                    className="block text-[15px] font-normal text-[#3E2B2A] transition-colors duration-150 hover:text-heritage"
+                    className="block text-[15px] font-normal text-[#002235] transition-colors duration-150 hover:text-heritage"
                   >
                     {item.label}
                   </Link>

@@ -152,24 +152,24 @@ export function ReviewModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative my-auto max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-[#E5DDD6] bg-white p-6 shadow-2xl sm:p-7"
+        className="relative my-auto max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-[#DBE2E6] bg-white p-6 shadow-2xl sm:p-7"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#E5DDD6] pb-4">
+        <div className="flex items-start justify-between gap-4 border-b border-[#DBE2E6] pb-4">
           <div className="min-w-0">
             <h3
               id="review-modal-title"
-              className="font-display text-2xl font-normal leading-tight text-[#3E2B2A]"
+              className="font-display text-2xl font-normal leading-tight text-[#002235]"
             >
               Write a Review
             </h3>
-            <p className="mt-1 truncate font-sans text-xs text-[#75605D]">{productName}</p>
+            <p className="mt-1 truncate font-sans text-xs text-[#527283]">{productName}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close review dialog"
-            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#75605D] transition-colors hover:bg-[#FAF7F0] hover:text-[#3E2B2A]"
+            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#527283] transition-colors hover:bg-[#FFFFFF] hover:text-[#002235]"
           >
             <X className="h-5 w-5 stroke-[1.5]" />
           </button>
@@ -177,11 +177,11 @@ export function ReviewModal({
 
         {submitted ? (
           <div className="py-8 text-center">
-            <CheckCircle2 className="mx-auto h-11 w-11 text-[#5A413F]" />
-            <h4 className="mt-4 font-display text-2xl font-normal text-[#3E2B2A]">
+            <CheckCircle2 className="mx-auto h-11 w-11 text-[#003049]" />
+            <h4 className="mt-4 font-display text-2xl font-normal text-[#002235]">
               Thank you for your review
             </h4>
-            <p className="mx-auto mt-2 max-w-sm font-sans text-xs leading-relaxed text-[#75605D]">
+            <p className="mx-auto mt-2 max-w-sm font-sans text-xs leading-relaxed text-[#527283]">
               Your review has been received and is pending moderation. Once approved by the Calliro team, it will appear on this product page.
             </p>
             <Button type="button" variant="primary" size="md" className="mt-6" onClick={onClose}>
@@ -192,7 +192,7 @@ export function ReviewModal({
           <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-5 font-sans">
             {/* Rating Picker */}
             <div>
-              <span className="mb-2 block text-xs font-medium text-[#3E2B2A]">
+              <span className="mb-2 block text-xs font-medium text-[#002235]">
                 Your Rating <span className="text-[#8C2F39]">*</span>
               </span>
               <div className="flex flex-wrap items-center gap-3">
@@ -217,18 +217,18 @@ export function ReviewModal({
                           setErrors((prev) => ({ ...prev, rating: undefined }));
                         }}
                         onKeyDown={(e) => handleStarKeyDown(e, star)}
-                        className="cursor-pointer rounded p-0.5 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5A413F]"
+                        className="cursor-pointer rounded p-0.5 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003049]"
                       >
                         <Star
                           className={`h-6 w-6 stroke-[1.5] transition-colors ${
-                            active ? 'fill-[#5A413F] text-[#5A413F]' : 'text-[#5A413F]/25'
+                            active ? 'fill-[#003049] text-[#003049]' : 'text-[#003049]/25'
                           }`}
                         />
                       </button>
                     );
                   })}
                 </div>
-                <span className="text-xs font-medium text-[#5A413F]">
+                <span className="text-xs font-medium text-[#003049]">
                   {RATING_LABELS[displayedRating] || ''}
                 </span>
               </div>
@@ -241,7 +241,7 @@ export function ReviewModal({
             <div>
               <label
                 htmlFor="review-customer-name"
-                className="mb-1.5 block text-xs font-medium text-[#3E2B2A]"
+                className="mb-1.5 block text-xs font-medium text-[#002235]"
               >
                 Your Name <span className="text-[#8C2F39]">*</span>
               </label>
@@ -256,10 +256,10 @@ export function ReviewModal({
                 }}
                 placeholder="Enter your name"
                 aria-invalid={Boolean(errors.name)}
-                className={`w-full rounded-[6px] border bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#3E2B2A] transition-colors focus:bg-white focus:outline-none ${
+                className={`w-full rounded-[6px] border bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#002235] transition-colors focus:bg-white focus:outline-none ${
                   errors.name
                     ? 'border-[#8C2F39] focus:border-[#8C2F39]'
-                    : 'border-[#E5DDD6] focus:border-[#5A413F]'
+                    : 'border-[#DBE2E6] focus:border-[#003049]'
                 }`}
               />
               {errors.name && (
@@ -271,10 +271,10 @@ export function ReviewModal({
             <div>
               <label
                 htmlFor="review-headline"
-                className="mb-1.5 block text-xs font-medium text-[#3E2B2A]"
+                className="mb-1.5 block text-xs font-medium text-[#002235]"
               >
                 Review Headline{' '}
-                <span className="font-normal text-[#75605D]">(optional)</span>
+                <span className="font-normal text-[#527283]">(optional)</span>
               </label>
               <input
                 id="review-headline"
@@ -283,7 +283,7 @@ export function ReviewModal({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Stunning everyday sparkle"
-                className="w-full rounded-[6px] border border-[#E5DDD6] bg-[#FAF7F0] px-3.5 py-2.5 text-sm text-[#3E2B2A] transition-colors focus:border-[#5A413F] focus:bg-white focus:outline-none"
+                className="w-full rounded-[6px] border border-[#DBE2E6] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#002235] transition-colors focus:border-[#003049] focus:bg-white focus:outline-none"
               />
             </div>
 
@@ -292,11 +292,11 @@ export function ReviewModal({
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label
                   htmlFor="review-body"
-                  className="text-xs font-medium text-[#3E2B2A]"
+                  className="text-xs font-medium text-[#002235]"
                 >
                   Your Review <span className="text-[#8C2F39]">*</span>
                 </label>
-                <span className="tabular-nums text-[10.5px] text-[#75605D]">
+                <span className="tabular-nums text-[10.5px] text-[#527283]">
                   {body.length} / 1200
                 </span>
               </div>
@@ -311,10 +311,10 @@ export function ReviewModal({
                 }}
                 placeholder="Share your thoughts on craftsmanship, sparkle, and fit"
                 aria-invalid={Boolean(errors.body)}
-                className={`w-full resize-none rounded-[6px] border bg-[#FAF7F0] px-3.5 py-2.5 text-sm leading-relaxed text-[#3E2B2A] transition-colors focus:bg-white focus:outline-none ${
+                className={`w-full resize-none rounded-[6px] border bg-[#FFFFFF] px-3.5 py-2.5 text-sm leading-relaxed text-[#002235] transition-colors focus:bg-white focus:outline-none ${
                   errors.body
                     ? 'border-[#8C2F39] focus:border-[#8C2F39]'
-                    : 'border-[#E5DDD6] focus:border-[#5A413F]'
+                    : 'border-[#DBE2E6] focus:border-[#003049]'
                 }`}
               />
               {errors.body && (

@@ -54,7 +54,7 @@ export default function StyleGuideArticlePage() {
           </Link>
 
           {notFound ? (
-            <div className="mt-8 border border-[#E5DDD6] bg-[#FAF7F0] p-10 text-center">
+            <div className="mt-8 border border-[#DBE2E6] bg-[#FFFFFF] p-10 text-center">
               <h1 className="font-display text-3xl text-ink">Article not found</h1>
               <Link href="/style-guide" className="mt-4 inline-block text-xs text-heritage hover:underline">
                 Browse all guides
@@ -76,7 +76,7 @@ export default function StyleGuideArticlePage() {
                   <button
                     type="button"
                     onClick={copyLink}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E5DDD6] px-3 py-1 text-xs text-ink hover:border-heritage"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#DBE2E6] px-3 py-1 text-xs text-ink hover:border-heritage"
                   >
                     {copied ? <Check className="h-3.5 w-3.5 text-sage" /> : <Share2 className="h-3.5 w-3.5" />}
                     {copied ? 'Link Copied' : 'Share Article'}
@@ -85,7 +85,7 @@ export default function StyleGuideArticlePage() {
               </div>
 
               {post.coverImageUrl && (
-                <div className="aspect-[16/9] overflow-hidden rounded-[6px] bg-[#FAF7F0]">
+                <div className="aspect-[16/9] overflow-hidden rounded-[6px] bg-[#FFFFFF]">
                   <img src={post.coverImageUrl} alt={post.title} className="h-full w-full object-cover" />
                 </div>
               )}
@@ -95,7 +95,7 @@ export default function StyleGuideArticlePage() {
                 dangerouslySetInnerHTML={{ __html: post.bodyHtml }}
               />
 
-              <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[#E5DDD6] pt-6">
+              <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[#DBE2E6] pt-6">
                 <div>
                   <p className="font-display text-2xl text-ink">Need personal styling guidance?</p>
                   <p className="text-xs text-stone">Explore our collections or speak with a specialist.</p>

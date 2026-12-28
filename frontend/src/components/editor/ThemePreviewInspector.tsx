@@ -124,15 +124,15 @@ export function ThemePreviewInspector() {
         left: hoverRect.left,
         width: hoverRect.width,
         height: hoverRect.height,
-        outline: hoverRect.isBlock ? '2px dashed #5A413F' : '2px solid #5A413F',
+        outline: hoverRect.isBlock ? '2px dashed #003049' : '2px solid #003049',
         outlineOffset: '-2px',
-        backgroundColor: hoverRect.isBlock ? 'rgba(90,65,63,0.08)' : 'rgba(90,65,63,0.04)',
+        backgroundColor: hoverRect.isBlock ? 'rgba(0, 48, 73,0.08)' : 'rgba(0, 48, 73,0.04)',
       }}
     >
       <span
-        className="absolute left-0 top-0 inline-flex max-w-full truncate px-2 py-0.5 font-sans text-[10px] font-semibold text-[#FAF7F0] shadow-sm"
+        className="absolute left-0 top-0 inline-flex max-w-full truncate px-2 py-0.5 font-sans text-[10px] font-semibold text-[#FFFFFF] shadow-sm"
         style={{
-          backgroundColor: '#5A413F',
+          backgroundColor: '#003049',
           transform: hoverRect.top < 22 ? 'translateY(0)' : 'translateY(-100%)',
         }}
       >

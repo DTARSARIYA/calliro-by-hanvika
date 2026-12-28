@@ -658,7 +658,8 @@ export default function ThemeCustomizerPage() {
 
   const computedPreviewSrc = (() => {
     const slug = previewResourceSlug || previewOptions[0]?.slug || '';
-    if (!activeTemplate || activeTemplate.resourceType === 'home') return '/?preview=draft';
+    if (!activeTemplate || activeTemplate.resourceType === 'home' || activeTemplate.resourceType === 'global')
+      return '/?preview=draft';
     if (activeTemplate.resourceType === 'product')
       return slug ? `/products/${slug}?preview=draft` : '/jewelry?preview=draft';
     if (activeTemplate.resourceType === 'collection')
@@ -669,6 +670,11 @@ export default function ThemeCustomizerPage() {
     if (activeTemplate.resourceType === 'article')
       return slug ? `/style-guide/${slug}?preview=draft` : '/style-guide?preview=draft';
     if (activeTemplate.resourceType === 'cart') return '/cart?preview=draft';
+    if (activeTemplate.resourceType === 'search') return '/search?preview=draft';
+    if (activeTemplate.resourceType === 'checkout') return '/checkout?preview=draft';
+    if (activeTemplate.resourceType === 'auth') return '/login?preview=draft';
+    if (activeTemplate.resourceType === 'account') return '/account?preview=draft';
+    if (activeTemplate.resourceType === 'not_found') return '/__calliro_404_preview__?preview=draft';
     return '/?preview=draft';
   })();
 
@@ -695,7 +701,7 @@ export default function ThemeCustomizerPage() {
             );
           }}
           className={`flex min-h-[40px] cursor-pointer items-center justify-between gap-1.5 px-3 py-2 transition-colors ${
-            isSel ? 'bg-[#FAF7F0] text-[#4A3732]' : 'hover:bg-[#FAFAFA]'
+            isSel ? 'bg-[#FFFFFF] text-[#003049]' : 'hover:bg-[#FAFAFA]'
           }`}
         >
           <div className="flex min-w-0 items-center gap-1.5">
@@ -713,7 +719,7 @@ export default function ThemeCustomizerPage() {
             ) : (
               <span className="w-4 shrink-0" />
             )}
-            <p className={`truncate text-[13.5px] font-medium ${sec.visible ? 'text-[#2C221F]' : 'text-[#8A8A8A] line-through'}`}>
+            <p className={`truncate text-[13.5px] font-medium ${sec.visible ? 'text-[#002235]' : 'text-[#8A8A8A] line-through'}`}>
               {sec.label}
             </p>
           </div>
@@ -767,7 +773,7 @@ export default function ThemeCustomizerPage() {
                     setInspectorTab('content');
                   }}
                   className={`flex cursor-pointer items-center justify-between gap-1 rounded px-2 py-1 text-[11px] ${
-                    blkSel ? 'bg-[#FAF7F0] font-medium text-[#5A413F]' : 'text-[#4A4A4A] hover:bg-[#F1F1F1]'
+                    blkSel ? 'bg-[#FFFFFF] font-medium text-[#003049]' : 'text-[#4A4A4A] hover:bg-[#F1F1F1]'
                   }`}
                 >
                   <span className={`truncate ${blk.visible ? '' : 'line-through opacity-60'}`}>
@@ -799,7 +805,7 @@ export default function ThemeCustomizerPage() {
                     key={def.type}
                     type="button"
                     onClick={() => addBlockToSection(sec, def)}
-                    className="inline-flex cursor-pointer items-center gap-0.5 rounded border border-dashed border-[#C9C9C9] bg-white px-2 py-0.5 text-[10px] font-medium text-[#5A413F] hover:border-[#5A413F]"
+                    className="inline-flex cursor-pointer items-center gap-0.5 rounded border border-dashed border-[#C9C9C9] bg-white px-2 py-0.5 text-[10px] font-medium text-[#003049] hover:border-[#003049]"
                   >
                     <Plus className="h-2.5 w-2.5" /> {def.label}
                   </button>
@@ -929,7 +935,7 @@ export default function ThemeCustomizerPage() {
             onClick={() => setInspectMode((v) => !v)}
             className={`inline-flex cursor-pointer items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium ${
               inspectMode
-                ? 'border-[#5A413F] bg-[#FAF7F0] text-[#4A3732]'
+                ? 'border-[#003049] bg-[#FFFFFF] text-[#003049]'
                 : 'border-[#D4D4D4] bg-white text-[#616161]'
             }`}
           >
@@ -1013,7 +1019,7 @@ export default function ThemeCustomizerPage() {
             <button
               type="button"
               onClick={() => setAssignModalOpen(true)}
-              className="cursor-pointer rounded border border-[#5A413F]/30 bg-white px-2.5 py-1 font-medium text-[#4A3732] hover:bg-[#FAF7F0]"
+              className="cursor-pointer rounded border border-[#003049]/30 bg-white px-2.5 py-1 font-medium text-[#003049] hover:bg-[#FFFFFF]"
             >
               Assigned to {activeTemplate.assignedCount} items · Manage
             </button>
@@ -1072,7 +1078,7 @@ export default function ThemeCustomizerPage() {
                   <button
                     type="button"
                     onClick={() => setAddOpen(true)}
-                    className="inline-flex cursor-pointer items-center gap-0.5 text-[10.5px] font-medium text-[#5A413F] hover:underline"
+                    className="inline-flex cursor-pointer items-center gap-0.5 text-[10.5px] font-medium text-[#003049] hover:underline"
                   >
                     <Plus className="h-3 w-3" /> Add section
                   </button>
@@ -1220,7 +1226,7 @@ export default function ThemeCustomizerPage() {
         {rightOpen && (
           <aside className="flex w-[344px] shrink-0 flex-col border-l border-[#DCDCDC] bg-white">
             <div className="border-b border-[#EFEFEF] px-4 py-3">
-              <p className="truncate text-[14px] font-semibold text-[#2C221F]">
+              <p className="truncate text-[14px] font-semibold text-[#002235]">
                 {selected ? selected.label : 'Select a section'}
               </p>
             </div>
@@ -1230,7 +1236,7 @@ export default function ThemeCustomizerPage() {
                   key={tab}
                   type="button"
                   onClick={() => setInspectorTab(tab)}
-                  className={`cursor-pointer border-b-2 capitalize ${inspectorTab === tab ? 'border-[#5A413F] text-[#4A3732]' : 'border-transparent text-[#616161]'}`}
+                  className={`cursor-pointer border-b-2 capitalize ${inspectorTab === tab ? 'border-[#003049] text-[#003049]' : 'border-transparent text-[#616161]'}`}
                 >
                   {tab}
                 </button>
@@ -1241,11 +1247,11 @@ export default function ThemeCustomizerPage() {
               {selectedBlock && selected ? (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between border-b border-[#EFEFEF] pb-2">
-                    <span className="font-semibold text-[#5A413F]">{selectedBlock.label} Block</span>
+                    <span className="font-semibold text-[#003049]">{selectedBlock.label} Block</span>
                     <button
                       type="button"
                       onClick={() => setSelectedBlockId(null)}
-                      className="cursor-pointer text-[11px] text-[#5A413F] hover:underline"
+                      className="cursor-pointer text-[11px] text-[#003049] hover:underline"
                     >
                       Back to section
                     </button>
@@ -1366,7 +1372,7 @@ export default function ThemeCustomizerPage() {
                   )}
                   {selected.type === 'collections' && (
                     <div className="space-y-3 border-t border-[#EFEFEF] pt-3">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A413F]">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#003049]">
                         Spotlight Accordion
                       </p>
                       <label className="block">
@@ -1415,7 +1421,7 @@ export default function ThemeCustomizerPage() {
                               config: { ...(selected.config || {}), insetHorizontalPct: Number(e.target.value) },
                             })
                           }
-                          className="w-full accent-[#5A413F]"
+                          className="w-full accent-[#003049]"
                         />
                       </label>
                       <label className="block">
@@ -1433,7 +1439,7 @@ export default function ThemeCustomizerPage() {
                               config: { ...(selected.config || {}), insetVerticalPct: Number(e.target.value) },
                             })
                           }
-                          className="w-full accent-[#5A413F]"
+                          className="w-full accent-[#003049]"
                         />
                       </label>
                       <label className="block">
@@ -1451,7 +1457,7 @@ export default function ThemeCustomizerPage() {
                               config: { ...(selected.config || {}), grayscalePct: Number(e.target.value) },
                             })
                           }
-                          className="w-full accent-[#5A413F]"
+                          className="w-full accent-[#003049]"
                         />
                       </label>
                       <label className="block">
@@ -1469,7 +1475,7 @@ export default function ThemeCustomizerPage() {
                               config: { ...(selected.config || {}), brightnessPct: Number(e.target.value) },
                             })
                           }
-                          className="w-full accent-[#5A413F]"
+                          className="w-full accent-[#003049]"
                         />
                       </label>
                       <label className="block">
@@ -1502,7 +1508,7 @@ export default function ThemeCustomizerPage() {
                   )}
                   {selected.type === 'featured_products' && (
                     <div className="space-y-3 border-t border-[#EFEFEF] pt-3">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A413F]">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#003049]">
                         Horizontal Scroller
                       </p>
                       <label className="block">
@@ -1537,7 +1543,7 @@ export default function ThemeCustomizerPage() {
                               config: { ...(selected.config || {}), runwayMultiplier: Number(e.target.value) },
                             })
                           }
-                          className="w-full accent-[#5A413F]"
+                          className="w-full accent-[#003049]"
                         />
                       </label>
                       <label className="block">
@@ -1555,6 +1561,60 @@ export default function ThemeCustomizerPage() {
                           <option value="320">Balanced (320px)</option>
                           <option value="360">Editorial Large (360px)</option>
                         </select>
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block">Card Image Ratio</span>
+                        <select
+                          value={selected.config?.imageRatio || 'portrait'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), imageRatio: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="portrait">Portrait (4:5)</option>
+                          <option value="square">Square (1:1)</option>
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block">Card Image Fit</span>
+                        <select
+                          value={selected.config?.imageFit || 'cover'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), imageFit: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="cover">Cover</option>
+                          <option value="contain">Contain (Cutout Mode)</option>
+                        </select>
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-between">
+                        <span>Show Category Label</span>
+                        <input
+                          type="checkbox"
+                          checked={selected.config?.showCategoryLabel ?? true}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), showCategoryLabel: e.target.checked },
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-between">
+                        <span>Show Quick-Add Bag Button</span>
+                        <input
+                          type="checkbox"
+                          checked={selected.config?.showQuickAddBag ?? true}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), showQuickAddBag: e.target.checked },
+                            })
+                          }
+                        />
                       </label>
                       <label className="flex cursor-pointer items-center justify-between">
                         <span>Show Progress Hairline</span>
@@ -1584,7 +1644,7 @@ export default function ThemeCustomizerPage() {
                   )}
                   {selected.type === 'curated_looks' && (
                     <div className="space-y-3 border-t border-[#EFEFEF] pt-3">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A413F]">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#003049]">
                         Lookbook Showcase
                       </p>
                       <label className="flex items-center justify-between">
@@ -1660,7 +1720,7 @@ export default function ThemeCustomizerPage() {
                   )}
                   {selected.type === 'diamond_shapes' && (
                     <div className="space-y-3 border-t border-[#EFEFEF] pt-3">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A413F]">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#003049]">
                         Shape Carousel & Videos
                       </p>
                       <label className="block">
@@ -1718,7 +1778,7 @@ export default function ThemeCustomizerPage() {
                       <label className="block">
                         <span className="mb-1 flex items-center justify-between">
                           <span>Visible Shapes Desktop</span>
-                          <span className="tabular-nums text-[#5A413F]">
+                          <span className="tabular-nums text-[#003049]">
                             {Math.round(Number(selected.config?.visibleShapesDesktop) || 6)}
                           </span>
                         </span>
@@ -1851,11 +1911,11 @@ export default function ThemeCustomizerPage() {
             </div>
 
             {selected && (
-              <div className="shrink-0 border-t border-[#E8E1D7] bg-white px-4 py-3">
+              <div className="shrink-0 border-t border-[#DBE2E6] bg-white px-4 py-3">
                 <button
                   type="button"
                   onClick={() => setResetConfirm('section')}
-                  className="inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#D4D4D4] bg-white px-3.5 py-2 text-[13px] font-medium text-[#2C221F] transition-colors hover:border-[#5A413F] hover:text-[#4A3732]"
+                  className="inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#D4D4D4] bg-white px-3.5 py-2 text-[13px] font-medium text-[#002235] transition-colors hover:border-[#003049] hover:text-[#003049]"
                 >
                   <RotateCcw className="h-4 w-4" />
                   <span>Reset section</span>

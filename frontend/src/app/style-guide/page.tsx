@@ -62,7 +62,7 @@ export default function StyleGuideIndexPage() {
                   className={`cursor-pointer rounded-full border px-4 py-1.5 text-xs font-medium transition-colors ${
                     category === cat
                       ? 'border-heritage bg-heritage text-ivory'
-                      : 'border-[#E5DDD6] bg-white text-ink hover:border-heritage'
+                      : 'border-[#DBE2E6] bg-white text-ink hover:border-heritage'
                   }`}
                 >
                   {cat}
@@ -79,7 +79,7 @@ export default function StyleGuideIndexPage() {
             <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
               {filtered.map((post) => (
                 <Link key={post.id} href={`/style-guide/${post.slug}`} className="group flex flex-col">
-                  <div className="aspect-[4/3] overflow-hidden rounded-[4px] bg-[#FAF7F0]">
+                  <div className="aspect-[4/3] overflow-hidden rounded-[4px] bg-[#FFFFFF]">
                     {post.coverImageUrl && (
                       <img
                         src={post.coverImageUrl}
