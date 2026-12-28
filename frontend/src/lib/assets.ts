@@ -1,3 +1,5 @@
+import { API_ORIGIN } from '@/lib/api';
+
 /**
  * Centralized Visual Asset Registry for Calliro by Hanvika (India).
  *
@@ -21,8 +23,8 @@ export const CALLIRO_ASSETS = {
   } as Record<string, string>,
   explore: {
     'Virtual Consultation': '/images/calliro/exp-video.jpg',
-    'Custom Ring Studio': 'http://localhost:5000/uploads/cms/cat-womens-bands.jpg',
-    'Style Discovery Quiz': 'http://localhost:5000/uploads/cms/banner-mangalsutras.jpg',
+    'Custom Ring Studio': `${API_ORIGIN}/uploads/cms/cat-womens-bands.jpg`,
+    'Style Discovery Quiz': `${API_ORIGIN}/uploads/cms/banner-mangalsutras.jpg`,
   } as Record<string, string>,
   categories: {
     'engagement-rings': '/images/calliro/cat-engagement-rings.avif',

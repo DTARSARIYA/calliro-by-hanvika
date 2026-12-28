@@ -1,3 +1,5 @@
+import { API_ORIGIN } from '@/lib/api';
+
 export interface HeroSlide {
   id: string;
   eyebrow: string;
@@ -258,8 +260,8 @@ export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
     ctaHref: '/jewelry',
     secondaryLabel: 'Book a Visit',
     secondaryHref: '/appointments',
-    desktopImage: 'http://localhost:5000/uploads/cms/hero-bridal-set.jpg',
-    mobileImage: 'http://localhost:5000/uploads/cms/hero-bridal-set.jpg',
+    desktopImage: `${API_ORIGIN}/uploads/cms/hero-bridal-set.jpg`,
+    mobileImage: `${API_ORIGIN}/uploads/cms/hero-bridal-set.jpg`,
     textAlign: 'left',
     overlayOpacity: 55,
     overlayColor: '#181210',
