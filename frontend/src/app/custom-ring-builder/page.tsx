@@ -1,17 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Link from '@/compat/link';
 import {
   ArrowRight,
   Check,
   ChevronDown,
-  HelpCircle,
   MessageCircle,
   Minus,
   PhoneCall,
   Plus,
+  ShoppingBag,
+  X,
 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
+import { useCart } from '@/context/CartContext';
+import { Jewelry3DPreview, type PreviewCharm } from '@/components/custom-studio/Jewelry3DPreview';
 
 type CharmCategory = 'faraways' | 'fairytrails' | 'initials';
 
@@ -21,6 +25,7 @@ interface CharmOption {
   name: string;
   price: number;
   symbol: string;
+  image?: string;
 }
 
 const CHARM_CATEGORIES: { id: CharmCategory; label: string; icon: string }[] = [
@@ -31,17 +36,19 @@ const CHARM_CATEGORIES: { id: CharmCategory; label: string; icon: string }[] = [
 
 const CHARMS: CharmOption[] = [
   // Faraways Charms
-  { id: 'airplane', category: 'faraways', name: 'Airplane Charm - 14KT Yellow Gold', price: 9000, symbol: '✈' },
-  { id: 'camera', category: 'faraways', name: 'Camera Charm - 14KT Yellow Gold', price: 8984, symbol: '📷' },
-  { id: 'car', category: 'faraways', name: 'Car Charm - 14KT Yellow Gold', price: 6940, symbol: '🚗' },
+  { id: 'airplane', category: 'faraways', name: 'Airplane Charm - 14KT Yellow Gold', price: 9000, symbol: '✈', image: '/images/calliro/charm-faraway-1.png' },
+  { id: 'camera', category: 'faraways', name: 'Camera Charm - 14KT Yellow Gold', price: 8984, symbol: '📷', image: '/images/calliro/charm-faraway-2.png' },
+  { id: 'car', category: 'faraways', name: 'Car Charm - 14KT Yellow Gold', price: 6940, symbol: '🚗', image: '/images/calliro/charm-faraway-3.png' },
   // Fairytrails Charm
-  { id: 'crown', category: 'fairytrails', name: 'Crown Charm - 14KT Yellow Gold', price: 8450, symbol: '♛' },
-  { id: 'wand', category: 'fairytrails', name: 'Starry Wand Charm - 14KT Yellow Gold', price: 7800, symbol: '✦' },
-  { id: 'butterfly', category: 'fairytrails', name: 'Butterfly Charm - 14KT Yellow Gold', price: 8200, symbol: '🦋' },
+  { id: 'crown', category: 'fairytrails', name: 'Crown Charm - 14KT Yellow Gold', price: 8450, symbol: '♛', image: '/images/calliro/charm-fairy-3.png' },
+  { id: 'wand', category: 'fairytrails', name: 'Carriage Charm - 14KT Yellow Gold', price: 7800, symbol: '✦', image: '/images/calliro/charm-fairy-2.png' },
+  { id: 'butterfly', category: 'fairytrails', name: 'Bow Charm - 14KT Yellow Gold', price: 8200, symbol: '🎀', image: '/images/calliro/charm-fairy-1.png' },
   // Initials Charm
-  { id: 'initial-a', category: 'initials', name: 'Initial A Charm - 14KT Yellow Gold', price: 6500, symbol: 'A' },
-  { id: 'initial-k', category: 'initials', name: 'Initial K Charm - 14KT Yellow Gold', price: 6500, symbol: 'K' },
-  { id: 'initial-s', category: 'initials', name: 'Initial S Charm - 14KT Yellow Gold', price: 6500, symbol: 'S' },
+  { id: 'initial-a-bubble', category: 'initials', name: 'Bubble Initial A Charm - 14KT Yellow Gold', price: 6500, symbol: 'A', image: '/images/calliro/charm-initial-1.png' },
+  { id: 'initial-a', category: 'initials', name: 'Initial A Charm - 14KT Yellow Gold', price: 6500, symbol: 'A', image: '/images/calliro/charm-initial-2.png' },
+  { id: 'initial-k-heart', category: 'initials', name: 'Cursive Initial K Charm - 14KT Yellow Gold', price: 6800, symbol: 'K', image: '/images/calliro/charm-initial-3.png' },
+  { id: 'initial-k', category: 'initials', name: 'Initial K Charm - 14KT Yellow Gold', price: 6500, symbol: 'K', image: '/images/calliro/charm-initial-4.png' },
+  { id: 'initial-s', category: 'initials', name: 'Initial S Charm - 14KT Yellow Gold', price: 6500, symbol: 'S', image: '/images/calliro/charm-initial-5.png' },
 ];
 
 const CHARM_CHAIN_POSITIONS_4 = [
@@ -59,7 +66,32 @@ const CHARM_CHAIN_POSITIONS_5 = [
   { left: '69%', top: '69%', rotate: '20deg' },
 ];
 
+function getChainPositions(count: number) {
+  if (count === 1) {
+    return [{ left: '50%', top: '77%', rotate: '0deg' }];
+  }
+  if (count === 2) {
+    return [
+      { left: '43%', top: '75%', rotate: '-8deg' },
+      { left: '57%', top: '75%', rotate: '8deg' },
+    ];
+  }
+  if (count === 3) {
+    return [
+      { left: '38%', top: '73%', rotate: '-14deg' },
+      { left: '50%', top: '77%', rotate: '0deg' },
+      { left: '62%', top: '73%', rotate: '14deg' },
+    ];
+  }
+  if (count === 4) {
+    return CHARM_CHAIN_POSITIONS_4;
+  }
+  return CHARM_CHAIN_POSITIONS_5;
+}
+
 export default function CustomRingBuilderPage() {
+  const navigate = useNavigate();
+  const { addCustomItem } = useCart();
   const [selectedType, setSelectedType] = useState<'bracelets' | 'necklaces' | null>(null);
   const [selectedMaterial, setSelectedMaterial] = useState<'Yellow Gold' | 'Rose Gold' | null>(null);
   const [selectedKarat, setSelectedKarat] = useState<'14KT' | null>(null);
@@ -70,8 +102,15 @@ export default function CustomRingBuilderPage() {
   const [karatOpen, setKaratOpen] = useState(false);
   const [baseStyleOpen, setBaseStyleOpen] = useState(false);
   const [charmsOpen, setCharmsOpen] = useState(false);
-  const [zoom, setZoom] = useState(1);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const [summaryOpen, setSummaryOpen] = useState(false);
+
+  const selectedCharmsList: PreviewCharm[] = useMemo(
+    () =>
+      selectedCharmIds
+        .map((cid) => CHARMS.find((c) => c.id === cid))
+        .filter((c): c is CharmOption => Boolean(c)),
+    [selectedCharmIds]
+  );
 
   useEffect(() => {
     const handleReset = () => setSelectedType(null);
@@ -119,7 +158,7 @@ export default function CustomRingBuilderPage() {
   if (selectedType === 'bracelets' || selectedType === 'necklaces') {
     const isNecklace = selectedType === 'necklaces';
     const visibleCharms = CHARMS.filter((c) => c.category === activeCharmCategory);
-    const chainPositions = isNecklace ? CHARM_CHAIN_POSITIONS_5 : CHARM_CHAIN_POSITIONS_4;
+    const chainPositions = getChainPositions(selectedCharmIds.length);
     const baseStyleLabel = isNecklace
       ? 'Charm Bolo Chain Gold Necklaces - 14KT Yellow Gold / 18 Inch'
       : 'Charm Bolo Chain Gold Bracelets - 14KT Yellow Gold / 7 Inch';
@@ -129,19 +168,8 @@ export default function CustomRingBuilderPage() {
         <Header minimal />
 
         <main className="grid flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[58%_42%]">
-          {/* Fixed Left Image / 3D Chain Preview + Zoom Controls */}
-          <div
-            onMouseMove={(e) => {
-              if (!selectedBaseStyle) return;
-              const rect = e.currentTarget.getBoundingClientRect();
-              const nx = (e.clientX - rect.left) / rect.width - 0.5;
-              const ny = (e.clientY - rect.top) / rect.height - 0.5;
-              setTilt({ x: Number((-ny * 24).toFixed(2)), y: Number((nx * 24).toFixed(2)) });
-            }}
-            onMouseLeave={() => setTilt({ x: 0, y: 0 })}
-            style={{ perspective: '1000px' }}
-            className="relative hidden h-full overflow-hidden bg-[#FFFFFF] lg:flex lg:items-center lg:justify-center"
-          >
+          {/* Fixed Left Image / 3D WebGL Chain Preview */}
+          <div className="relative hidden h-full overflow-hidden bg-[#FFFFFF] lg:flex lg:items-center lg:justify-center">
             {!selectedBaseStyle ? (
               <img
                 src={isNecklace ? '/images/calliro/cat-necklaces.avif' : '/images/calliro/cat-bracelets.avif'}
@@ -149,85 +177,11 @@ export default function CustomRingBuilderPage() {
                 className="h-full w-full object-cover object-center"
               />
             ) : (
-              <>
-                <span className="absolute left-5 top-5 rounded-full border border-[#FAF7F0] bg-[#FFFFFF] px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#5A413F]">
-                  3D Preview
-                </span>
-                <div
-                  style={{
-                    transform: `scale(${zoom}) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
-                    transformStyle: 'preserve-3d',
-                  }}
-                  className="relative flex h-[430px] w-[430px] items-center justify-center transition-transform duration-150 ease-out"
-                >
-                  <img
-                    src="/images/calliro/charm-bolo-chain.png"
-                    alt={baseStyleLabel}
-                    className="h-full w-full object-contain"
-                  />
-
-                  {/* Selected Charms Hanging Along the Chain */}
-                  {selectedCharmIds.map((cid, index) => {
-                    const charm = CHARMS.find((c) => c.id === cid);
-                    const pos = chainPositions[index];
-                    if (!charm || !pos) return null;
-                    return (
-                      <div
-                        key={`${cid}-${index}`}
-                        style={{
-                          left: pos.left,
-                          top: pos.top,
-                          transform: `translate(-50%, -10%) rotate(${pos.rotate})`,
-                        }}
-                        title={charm.name}
-                        className="pointer-events-none absolute flex flex-col items-center text-[20px] leading-none text-[#5A413F] drop-shadow-sm"
-                      >
-                        <span className="h-1.5 w-0.5 bg-[#5A413F]" />
-                        <span>{charm.symbol}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Zoom In / Zoom Out Controls */}
-                <div className="absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-3">
-                  <div className="flex items-center gap-3 rounded-full border border-[#FAF7F0] bg-[#FFFFFF] px-4 py-2 shadow-sm">
-                    <button
-                      type="button"
-                      onClick={() => setZoom((z) => Math.max(0.7, Number((z - 0.15).toFixed(2))))}
-                      aria-label="Zoom out"
-                      className="text-[#5A413F] hover:opacity-75"
-                    >
-                      <Minus className="h-4 w-4" />
-                    </button>
-                    <input
-                      type="range"
-                      min="0.7"
-                      max="1.8"
-                      step="0.05"
-                      value={zoom}
-                      onChange={(e) => setZoom(Number(e.target.value))}
-                      aria-label="Zoom level"
-                      className="w-28 accent-[#5A413F]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setZoom((z) => Math.min(1.8, Number((z + 0.15).toFixed(2))))}
-                      aria-label="Zoom in"
-                      className="text-[#5A413F] hover:opacity-75"
-                    >
-                      <Plus className="h-4 w-4" />
-                    </button>
-                  </div>
-
-                  <span
-                    title="Select up to 4 charms to preview on your chain"
-                    className="flex h-10 w-10 items-center justify-center rounded-full border border-[#FAF7F0] bg-[#FFFFFF] text-[#5A413F] shadow-sm"
-                  >
-                    <HelpCircle className="h-4 w-4" />
-                  </span>
-                </div>
-              </>
+              <Jewelry3DPreview
+                isNecklace={isNecklace}
+                material={selectedMaterial}
+                charms={selectedCharmsList}
+              />
             )}
           </div>
 
@@ -480,9 +434,34 @@ export default function CustomRingBuilderPage() {
                               : 'border-[#FAF7F0] bg-[#FFFFFF]'
                               }`}
                           >
-                            <div className="flex h-20 items-center justify-center rounded-[6px] bg-[#FFFFFF] text-2xl font-semibold text-[#5A413F]">
-                              {charm.symbol}
-                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (count === 0) {
+                                  addCharm(charm.id);
+                                } else if (count === 1) {
+                                  removeCharm(charm.id);
+                                }
+                              }}
+                              aria-label={
+                                count === 0
+                                  ? `Select ${charm.name}`
+                                  : count === 1
+                                    ? `Deselect ${charm.name}`
+                                    : charm.name
+                              }
+                              className="flex h-20 w-full items-center justify-center rounded-[6px] bg-[#FFFFFF] p-2 text-2xl font-semibold text-[#5A413F] transition-transform hover:scale-105"
+                            >
+                              {charm.image ? (
+                                <img
+                                  src={charm.image}
+                                  alt={charm.name}
+                                  className="h-full w-full object-contain"
+                                />
+                              ) : (
+                                charm.symbol
+                              )}
+                            </button>
 
                             <div className="mt-2">
                               <p className="truncate text-[11.5px] font-normal text-[#5A413F]">
@@ -537,6 +516,7 @@ export default function CustomRingBuilderPage() {
               <button
                 type="button"
                 disabled={!hasAnySelection}
+                onClick={() => setSummaryOpen(true)}
                 className={`relative inline-flex items-center gap-2 overflow-hidden rounded-full border px-6 py-3 text-[12px] font-semibold uppercase tracking-[0.08em] transition-colors duration-300 ${hasAnySelection
                   ? 'border-[#5C4142] bg-[#FFFFFF] text-[#5C4142] before:absolute before:inset-0 before:origin-left before:scale-x-0 before:bg-[#5C4142] before:transition-transform before:duration-300 before:ease-out hover:text-[#FFFFFF] hover:before:scale-x-100'
                   : 'cursor-not-allowed border-[#F3EFE6] bg-[#F3EFE6] text-[#5C4142]/50'
@@ -548,6 +528,186 @@ export default function CustomRingBuilderPage() {
             </div>
           </div>
         </main>
+
+        {/* Order Summary Right-Side Drawer */}
+        {summaryOpen && (
+          <div className="fixed inset-0 z-50 flex justify-end bg-[#5C4142]/30 backdrop-blur-[2px]">
+            <div className="flex h-full w-full max-w-[420px] flex-col bg-[#FFFFFF] text-[#5C4142] shadow-2xl">
+              {/* Drawer Header */}
+              <div className="flex items-center justify-between border-b border-[#F3EFE6] px-6 py-4">
+                <span className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#5C4142]">
+                  ORDER SUMMARY
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSummaryOpen(false)}
+                  aria-label="Close order summary"
+                  className="text-[#5C4142] hover:opacity-70"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              {/* Drawer Body */}
+              <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+                {/* Preview Card */}
+                <div className="relative flex h-56 items-center justify-center overflow-hidden rounded-[10px] bg-[#F3EFE6] p-4">
+                  <div className="relative flex h-48 w-48 items-center justify-center">
+                    <img
+                      src="/images/calliro/charm-bolo-chain.png"
+                      alt={baseStyleLabel}
+                      className="h-full w-full object-contain"
+                    />
+                    {selectedCharmIds.map((cid, index) => {
+                      const charm = CHARMS.find((c) => c.id === cid);
+                      const pos = chainPositions[index];
+                      if (!charm || !pos) return null;
+                      return (
+                        <div
+                          key={`summary-${cid}-${index}`}
+                          style={{
+                            left: pos.left,
+                            top: pos.top,
+                            transform: `translate(-50%, -10%) rotate(${pos.rotate})`,
+                          }}
+                          className="pointer-events-none absolute flex flex-col items-center text-[13px] leading-none text-[#5C4142]"
+                        >
+                          <span className="h-1 w-0.5 bg-[#5C4142]" />
+                          {charm.image ? (
+                            <img
+                              src={charm.image}
+                              alt={charm.name}
+                              className="h-5 w-5 object-contain"
+                            />
+                          ) : (
+                            <span>{charm.symbol}</span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* STYLE & BASE */}
+                <div className="border-b border-[#F3EFE6] pb-4">
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5C4142]/70">
+                    STYLE &amp; BASE
+                  </p>
+                  <div className="flex items-start justify-between gap-4">
+                    <p className="text-[13.5px] font-medium leading-snug text-[#5C4142]">
+                      {baseStyleLabel} ({selectedKarat})
+                    </p>
+                    <span className="shrink-0 tabular-nums text-[14px] font-semibold text-[#5C4142]">
+                      ₹8,598
+                    </span>
+                  </div>
+                </div>
+
+                {/* PERSONALIZED CHARMS */}
+                <div className="border-b border-[#F3EFE6] pb-4">
+                  <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5C4142]/70">
+                    PERSONALIZED CHARMS ({selectedCharmIds.length})
+                  </p>
+                  <div className="space-y-3">
+                    {Array.from(new Set(selectedCharmIds)).map((cid) => {
+                      const charm = CHARMS.find((c) => c.id === cid);
+                      if (!charm) return null;
+                      const qty = getCharmCount(cid);
+                      return (
+                        <div key={cid} className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3">
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-[#F3EFE6] p-1 text-base font-semibold text-[#5C4142]">
+                              {charm.image ? (
+                                <img
+                                  src={charm.image}
+                                  alt={charm.name}
+                                  className="h-full w-full object-contain"
+                                />
+                              ) : (
+                                charm.symbol
+                              )}
+                            </span>
+                            <div>
+                              <p className="text-[13px] font-medium text-[#5C4142]">
+                                {charm.name}
+                              </p>
+                              <p className="text-[11.5px] text-[#5C4142]/70">
+                                Quantity: {qty}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="shrink-0 tabular-nums text-[13.5px] font-semibold text-[#5C4142]">
+                            ₹{(charm.price * qty).toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* SPECIFICATIONS */}
+                <div>
+                  <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5C4142]/70">
+                    SPECIFICATIONS
+                  </p>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#5C4142]/70">
+                        MATERIAL
+                      </p>
+                      <p className="mt-0.5 text-[13px] font-medium text-[#5C4142]">
+                        {selectedMaterial}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#5C4142]/70">
+                        LENGTH/KARAT
+                      </p>
+                      <p className="mt-0.5 text-[13px] font-medium text-[#5C4142]">
+                        {selectedKarat}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Drawer Footer */}
+              <div className="shrink-0 border-t border-[#F3EFE6] bg-[#FFFFFF] px-6 py-4">
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="text-[14px] font-medium text-[#5C4142]">Subtotal</span>
+                  <span className="tabular-nums text-[17px] font-semibold text-[#5C4142]">
+                    ₹{totalEstimate.toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const charmNames = Array.from(new Set(selectedCharmIds))
+                      .map((cid) => {
+                        const c = CHARMS.find((ch) => ch.id === cid);
+                        return c ? `${c.name.split(' - ')[0]} x${getCharmCount(cid)}` : '';
+                      })
+                      .filter(Boolean)
+                      .join(', ');
+                    addCustomItem({
+                      title: `${baseStyleLabel}${charmNames ? ` + ${charmNames}` : ''}`,
+                      metalPurity: selectedKarat || '14KT',
+                      metalType: selectedMaterial || 'Yellow Gold',
+                      ringSize: isNecklace ? '18 Inch' : '7 Inch',
+                      lineTotalPaise: totalEstimate * 100,
+                    });
+                    setSummaryOpen(false);
+                    navigate('/cart');
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#5C4142] py-3.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-[#FFFFFF] transition-opacity hover:opacity-90"
+                >
+                  <span>ADD TO SHOPPING BAG</span>
+                  <ShoppingBag className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
