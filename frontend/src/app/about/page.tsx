@@ -13,10 +13,10 @@ export default function AboutPage() {
             <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.1em] text-champagne-dark">
               The Maison
             </p>
-            <h1 className="font-display text-3xl font-normal text-ink sm:text-5xl">Calliro by Harvika</h1>
+            <h1 className="font-display text-3xl font-normal text-ink sm:text-5xl">Calliro by Hanvika</h1>
           </div>
           <p className="text-base leading-relaxed text-stone">
-            Calliro by Harvika is an independent, India-focused lab-grown diamond fine jewellery
+            Calliro by Hanvika is an independent, India-focused lab-grown diamond fine jewellery
             house built on quiet craftsmanship, contemporary silhouettes, and complete pricing
             transparency.
           </p>

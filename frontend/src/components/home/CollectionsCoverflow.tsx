@@ -114,7 +114,7 @@ export function CollectionsCoverflow({
                 {isCenter ? (
                   <Link
                     href={`/jewelry/${cat.slug}`}
-                    className="group relative block aspect-[16/10] w-full overflow-hidden rounded-[14px] bg-[#F6F1E5] shadow-[0_20px_50px_rgba(36,33,31,0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heritage focus-visible:ring-offset-2 sm:aspect-[1.68/1]"
+                    className="group relative block aspect-[16/10] w-full overflow-hidden rounded-[14px] bg-[#FAF7F0] shadow-[0_20px_50px_rgba(36,33,31,0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heritage focus-visible:ring-offset-2 sm:aspect-[1.68/1]"
                   >
                     {imgSrc ? (
                       <img
@@ -147,7 +147,7 @@ export function CollectionsCoverflow({
                     type="button"
                     onClick={() => setActiveIdx(idx)}
                     aria-label={`View ${cat.name} collection`}
-                    className="relative block aspect-[16/10] w-full cursor-pointer overflow-hidden rounded-[14px] bg-[#F6F1E5] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heritage sm:aspect-[1.68/1]"
+                    className="relative block aspect-[16/10] w-full cursor-pointer overflow-hidden rounded-[14px] bg-[#FAF7F0] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heritage sm:aspect-[1.68/1]"
                   >
                     {imgSrc ? (
                       <img

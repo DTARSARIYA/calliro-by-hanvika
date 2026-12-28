@@ -13,7 +13,7 @@ import { buttonClasses } from '@/components/ui/Button';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 
 const ANNOUNCEMENTS = [
-  'Calliro by Harvika — Lab-Grown Diamond Fine Jewellery',
+  'Calliro by Hanvika — Lab-Grown Diamond Fine Jewellery',
   'Full INR price breakup shown on every eligible design',
   'Book a private video appointment with our jewellery team',
 ];
@@ -68,7 +68,7 @@ export function Header({ minimal = false }: { minimal?: boolean } = {}) {
       )}
 
       {/* Tier 2: 64px Main Utility Bar */}
-      <div className="border-b border-neutral-100 bg-white">
+      <div className="border-b border-[var(--color-primary-subtle)] bg-[var(--color-secondary-soft)]">
         <Container className="flex h-[64px] items-center justify-between gap-4">
           <div className="flex min-w-0 flex-1 items-center gap-4">
             <button

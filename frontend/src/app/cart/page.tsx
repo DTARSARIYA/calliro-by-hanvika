@@ -5,10 +5,12 @@ import { Container } from '@/components/ui/Container';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { BrandLogo } from '@/components/ui/BrandLogo';
+import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { formatInrFromPaise, formatMetalType } from '@/lib/format';
 
 export default function CartPage() {
+  const { customer } = useAuth();
   const { cart, updateQuantity, removeItem, applyCoupon, removeCoupon } = useCart();
   const [couponInput, setCouponInput] = useState('');
   const [couponError, setCouponError] = useState<string | null>(null);
@@ -141,7 +143,7 @@ export default function CartPage() {
                   </div>
                 )}
 
-                <Link href="/checkout" className="block">
+                <Link href={customer ? '/checkout' : '/login?next=/checkout'} className="block">
                   <Button className="w-full">Continue to checkout</Button>
                 </Link>
               </aside>

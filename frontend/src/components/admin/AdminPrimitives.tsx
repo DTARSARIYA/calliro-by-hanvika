@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type DragEvent, type ReactNode } from 'react';
-import { Check, Image as ImageIcon, Loader2, Search, Upload, X } from 'lucide-react';
+import { Check, Image as ImageIcon, Loader2, Play, Search, Upload, X } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { isVideoMedia } from '@/components/ui/MediaRenderer';
 
 /* -----------------------------------------------------------
  * Polaris Card Container
@@ -230,6 +231,8 @@ interface MediaAssetRow {
   id: number;
   filename: string;
   url: string;
+  mimeType?: string;
+  mediaType?: 'image' | 'video';
   altText: string | null;
   folder: string;
 }
@@ -237,16 +240,19 @@ interface MediaAssetRow {
 export function MediaPickerModal({
   open,
   token,
+  allowedTypes = 'all',
   onClose,
   onSelect,
 }: {
   open: boolean;
   token: string | null;
+  allowedTypes?: 'all' | 'image' | 'video';
   onClose: () => void;
   onSelect: (url: string, altText?: string) => void;
 }) {
   const [assets, setAssets] = useState<MediaAssetRow[]>([]);
   const [q, setQ] = useState('');
+  const [typeTab, setTypeTab] = useState<'all' | 'image' | 'video'>(allowedTypes);
   const [customUrl, setCustomUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [uploadingCount, setUploadingCount] = useState(0);
@@ -259,8 +265,12 @@ export function MediaPickerModal({
     if (!token) return;
     setLoading(true);
     try {
+      const params = new URLSearchParams();
+      if (q) params.set('q', q);
+      if (typeTab !== 'all') params.set('type', typeTab);
+      const qs = params.toString();
       const res = await apiFetch<MediaAssetRow[]>(
-        `/admin/cms/media${q ? `?q=${encodeURIComponent(q)}` : ''}`,
+        `/admin/cms/media${qs ? `?${qs}` : ''}`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       setAssets(res.data);
@@ -269,7 +279,7 @@ export function MediaPickerModal({
     } finally {
       setLoading(false);
     }
-  }, [token, q]);
+  }, [token, q, typeTab]);
 
   useEffect(() => {
     if (!open) return;
@@ -297,13 +307,21 @@ export function MediaPickerModal({
     let lastAlt = '';
 
     for (const file of files) {
-      if (!/^image\/(jpeg|jpg|png|webp|avif)$/i.test(file.type)) {
-        setError(`"${file.name}" is not a supported image (use JPG, PNG, WEBP, or AVIF).`);
+      const isImg = /^image\/(jpeg|jpg|png|webp|avif)$/i.test(file.type);
+      const isVid = /^video\/(mp4|webm|quicktime)$/i.test(file.type);
+      if (!isImg && !isVid) {
+        setError(`"${file.name}" is not supported (Images: JPG, PNG, WEBP, AVIF · Videos: MP4, WEBM, MOV).`);
         setUploadingCount((c) => Math.max(0, c - 1));
         continue;
       }
-      if (file.size > 10 * 1024 * 1024) {
-        setError(`"${file.name}" exceeds the 10 MB upload limit.`);
+      if (allowedTypes === 'image' && !isImg) {
+        setError(`"${file.name}" must be an image for this slot.`);
+        setUploadingCount((c) => Math.max(0, c - 1));
+        continue;
+      }
+      const maxBytes = isVid ? 50 * 1024 * 1024 : 10 * 1024 * 1024;
+      if (file.size > maxBytes) {
+        setError(`"${file.name}" exceeds the ${isVid ? '50 MB video' : '10 MB image'} upload limit.`);
         setUploadingCount((c) => Math.max(0, c - 1));
         continue;
       }
@@ -446,6 +464,28 @@ export function MediaPickerModal({
             </div>
           </div>
 
+          {/* Filter Tabs */}
+          {allowedTypes === 'all' && (
+            <div className="flex w-fit rounded-lg border border-[#D4D4D4] bg-[#F6F6F7] p-0.5 text-[11.5px]">
+              {([
+                { id: 'all', label: 'All' },
+                { id: 'image', label: 'Images' },
+                { id: 'video', label: 'Videos' },
+              ] as const).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setTypeTab(tab.id)}
+                  className={`cursor-pointer rounded-md px-3 py-1 font-medium transition-colors ${
+                    typeTab === tab.id ? 'bg-white text-[#1A1A1A] shadow-xs' : 'text-[#616161]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Grid / Dropzone */}
           {loading ? (
             <div className="flex items-center justify-center py-12 text-[13px] text-[#616161]">
@@ -455,14 +495,18 @@ export function MediaPickerModal({
             <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#D4D4D4] bg-[#FAFAFA] py-12 text-center transition-colors hover:border-[#1A1A1A]">
               <ImageIcon className="h-8 w-8 text-[#8A8A8A]" />
               <p className="mt-2 font-sans text-[13.5px] font-medium text-[#1A1A1A]">
-                Drop jewellery photos here or click to upload
+                Drop jewellery images or videos here or click to upload
               </p>
               <p className="mt-0.5 font-sans text-[11.5px] text-[#616161]">
-                JPG, PNG, WEBP, or AVIF • Up to 10 MB per image
+                Images max 10 MB · Videos (MP4 H.264, WEBM, MOV) max 50 MB
               </p>
               <input
                 type="file"
-                accept="image/jpeg,image/png,image/webp,image/avif"
+                accept={
+                  allowedTypes === 'image'
+                    ? 'image/jpeg,image/png,image/webp,image/avif'
+                    : 'image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime'
+                }
                 multiple
                 onChange={(e) => {
                   if (e.target.files) uploadFiles(e.target.files);
@@ -484,6 +528,7 @@ export function MediaPickerModal({
               ))}
               {assets.map((asset) => {
                 const isSel = selectedUrl === asset.url;
+                const isVid = isVideoMedia(asset.url, asset.mediaType || asset.mimeType);
                 return (
                   <button
                     key={asset.id}
@@ -497,8 +542,17 @@ export function MediaPickerModal({
                       isSel ? 'border-[#1A1A1A] ring-2 ring-[#1A1A1A]' : 'border-[#E3E3E3] hover:border-[#8A8A8A]'
                     }`}
                   >
-                    <div className="aspect-square bg-[#F6F6F7]">
-                      <img src={asset.url} alt={asset.altText || asset.filename} className="h-full w-full object-cover" />
+                    <div className="relative aspect-square bg-[#F6F6F7]">
+                      {isVid ? (
+                        <>
+                          <video src={asset.url} preload="metadata" muted className="h-full w-full object-cover" />
+                          <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded bg-black/70 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-white">
+                            <Play className="h-2.5 w-2.5 fill-white" /> Video
+                          </span>
+                        </>
+                      ) : (
+                        <img src={asset.url} alt={asset.altText || asset.filename} className="h-full w-full object-cover" />
+                      )}
                     </div>
                     <p className="truncate px-2 py-1.5 font-sans text-[11px] text-[#303030]">
                       {asset.filename}

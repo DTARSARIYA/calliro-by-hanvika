@@ -1,10 +1,12 @@
 import Link from '@/compat/link';
 import { Trash2, X } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { formatInrFromPaise, formatMetalType } from '@/lib/format';
 import { buttonClasses } from '@/components/ui/Button';
 
 export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { customer } = useAuth();
   const { cart, removeItem } = useCart();
   if (!open) return null;
 
@@ -83,7 +85,7 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
                 View Bag
               </Link>
               <Link
-                href="/checkout"
+                href={customer ? '/checkout' : '/login?next=/checkout'}
                 onClick={onClose}
                 className={buttonClasses('primary', 'sm', 'w-full')}
               >

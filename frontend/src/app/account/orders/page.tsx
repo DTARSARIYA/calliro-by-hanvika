@@ -5,6 +5,7 @@ import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { AccountPageSkeleton } from '@/components/ui/Skeletons';
 import { OrderTimeline } from '@/components/orders/OrderTimeline';
 import { apiFetch } from '@/lib/api';
 import { formatInrFromPaise } from '@/lib/format';
@@ -40,7 +41,7 @@ export default function OrdersPage() {
         <Container className="max-w-4xl">
           <h1 className="mb-6 font-display text-4xl font-medium text-ink">Order History</h1>
           {loading ? (
-            <p className="text-sm text-stone">Loading…</p>
+            <AccountPageSkeleton cards={2} />
           ) : !customer ? (
             <div className="rounded-sm border border-hairline bg-surface p-10 text-center">
               <p className="font-display text-2xl text-ink">Sign in to view your orders.</p>

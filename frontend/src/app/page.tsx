@@ -6,8 +6,10 @@ import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { Button, buttonClasses } from '@/components/ui/Button';
 import { Reveal } from '@/components/ui/Reveal';
+import { ScrollProgressBar, ScrollReveal } from '@/components/ui/ScrollReveal';
 import { HeroCarousel, type CmsHeroInput } from '@/components/home/HeroCarousel';
-import { CollectionsCoverflow } from '@/components/home/CollectionsCoverflow';
+import { SignatureCollectionsSplit } from '@/components/home/SignatureCollectionsSplit';
+import { PinnedHorizontalProducts } from '@/components/home/PinnedHorizontalProducts';
 import { DiamondShapesSection } from '@/components/home/DiamondShapesSection';
 import { CuratedLooksSection } from '@/components/home/CuratedLooksSection';
 import { BrandPromisesSection } from '@/components/home/BrandPromisesSection';
@@ -130,7 +132,7 @@ const SIGNATURE_COLLECTIONS: Category[] = [
 export default function HomePage() {
   useDocumentMeta(
     'Lab-Grown Diamond Fine Jewellery',
-    'Calliro by Harvika — Contemporary Indian lab-grown diamond fine jewellery with transparent INR pricing.'
+    'Calliro by Hanvika — Contemporary Indian lab-grown diamond fine jewellery with transparent INR pricing.'
   );
 
   const [categories, setCategories] = useState<Category[]>([]);
@@ -201,7 +203,7 @@ export default function HomePage() {
   const heroVisible = heroSection ? heroSection.visible !== false : true;
 
   useEffect(() => {
-    const query = activeTab === 'all' ? '?limit=4' : `?category=${encodeURIComponent(activeTab)}&limit=4`;
+    const query = activeTab === 'all' ? '?limit=8' : `?category=${encodeURIComponent(activeTab)}&limit=8`;
     apiFetch<ProductListItem[]>(`/products${query}`)
       .then((res) => setProducts(res.data))
       .catch(() => setProducts([]));
@@ -224,55 +226,60 @@ export default function HomePage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <Header />
+      <ScrollProgressBar />
+      <div data-section-id="sec-header" data-section-type="header" data-section-label="Header">
+        <Header />
+      </div>
 
       <main className="flex-1">
         {/* S1: Full-width Hero Banner Carousel */}
         {heroVisible && (
-          <HeroCarousel
-            cmsHeroes={cmsSections}
-            themeSlides={heroSection?.slides}
-            autoplay={heroSection?.autoplay ?? true}
-            intervalSeconds={heroSection?.intervalSeconds ?? 6}
-            activeSlideIndex={previewHeroSlideIdx}
-            sectionStyle={heroSection?.style}
-            sectionAdvanced={heroSection?.advanced}
-          />
+          <div data-section-id={heroSection?.id || 'sec-hero'} data-section-type="hero" data-section-label="Hero Slideshow">
+            <HeroCarousel
+              cmsHeroes={cmsSections}
+              themeSlides={heroSection?.slides}
+              autoplay={heroSection?.autoplay ?? true}
+              intervalSeconds={heroSection?.intervalSeconds ?? 6}
+              activeSlideIndex={previewHeroSlideIdx}
+              sectionStyle={heroSection?.style}
+              sectionAdvanced={heroSection?.advanced}
+            />
+          </div>
         )}
 
-        {/* S2: 96px 4-Col Trust Strip */}
-        <section className="border-b border-hairline bg-white">
-          <Container className="grid min-h-[96px] grid-cols-2 items-center gap-4 py-5 md:grid-cols-4">
-            <div className="flex items-center justify-center gap-2.5 text-xs font-medium text-ink">
-              <Gem className="h-5 w-5 shrink-0 stroke-[1.4] text-heritage" />
+        {/* S2: 4-Col Trust Strip */}
+        <section data-section-id="sec-promises" data-section-type="brand_promises" data-section-label="Trust Promises Strip" className="border-b border-hairline bg-white">
+          <Container className="grid min-h-[112px] grid-cols-2 items-center gap-6 py-7 md:grid-cols-4">
+            <div className="flex items-center justify-center gap-3 text-[13.5px] font-medium text-ink sm:text-[14.5px]">
+              <Gem className="h-6 w-6 shrink-0 stroke-[1.4] text-heritage" />
               <span>Lab-Grown Diamond Jewellery</span>
             </div>
-            <div className="flex items-center justify-center gap-2.5 text-xs font-medium text-ink">
-              <ShieldCheck className="h-5 w-5 shrink-0 stroke-[1.4] text-heritage" />
+            <div className="flex items-center justify-center gap-3 text-[13.5px] font-medium text-ink sm:text-[14.5px]">
+              <ShieldCheck className="h-6 w-6 shrink-0 stroke-[1.4] text-heritage" />
               <span>Verified Certificates Only</span>
             </div>
-            <div className="flex items-center justify-center gap-2.5 text-xs font-medium text-ink">
-              <IndianRupee className="h-5 w-5 shrink-0 stroke-[1.4] text-heritage" />
+            <div className="flex items-center justify-center gap-3 text-[13.5px] font-medium text-ink sm:text-[14.5px]">
+              <IndianRupee className="h-6 w-6 shrink-0 stroke-[1.4] text-heritage" />
               <span>Clear INR Price Breakup</span>
             </div>
-            <div className="flex items-center justify-center gap-2.5 text-xs font-medium text-ink">
-              <Calendar className="h-5 w-5 shrink-0 stroke-[1.4] text-heritage" />
+            <div className="flex items-center justify-center gap-3 text-[13.5px] font-medium text-ink sm:text-[14.5px]">
+              <Calendar className="h-6 w-6 shrink-0 stroke-[1.4] text-heritage" />
               <span>Private Video Appointments</span>
             </div>
           </Container>
         </section>
 
         {/* S3: Shop Diamond Jewellery Online — Original Editorial 12-Col Grid */}
-        <section className="bg-white py-16">
+        <section data-section-id="sec-categories" data-section-type="categories" data-section-label="Category Showcase" className="bg-white py-16">
           <Container>
-            <div className="mb-10 flex flex-col items-center text-center">
+            <ScrollReveal variant="fade-up" className="mb-10 flex flex-col items-center text-center">
               <h2 className="font-display text-[32px] font-normal leading-tight tracking-[-0.01em] text-ink sm:text-[40px]">
                 Shop Diamond Jewellery Online
               </h2>
               <p className="mt-2 max-w-md font-sans text-xs text-stone sm:text-sm">
                 Explore every Calliro silhouette crafted for everyday wear and lasting milestones.
               </p>
-            </div>
+            </ScrollReveal>
 
             {(() => {
               const bySlug = new Map(categories.map((c) => [c.slug, c]));
@@ -305,7 +312,7 @@ export default function HomePage() {
                       <Link
                         key={item.cat.id}
                         href={`/jewelry/${item.cat.slug}`}
-                        className={`group relative block overflow-hidden rounded-[6px] bg-[#F6F1E5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heritage focus-visible:ring-offset-2 ${item.mobileSpan} ${item.mdSpan} ${item.lgSpan} ${item.height}`}
+                        className={`group relative block overflow-hidden rounded-[6px] bg-[#FAF7F0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heritage focus-visible:ring-offset-2 ${item.mobileSpan} ${item.mdSpan} ${item.lgSpan} ${item.height}`}
                       >
                         {imgSrc ? (
                           <img
@@ -341,78 +348,35 @@ export default function HomePage() {
           </Container>
         </section>
 
-        {/* S4: Signature Collections — Layered Coverflow Carousel */}
-        <Reveal>
-          <CollectionsCoverflow
-            categories={SIGNATURE_COLLECTIONS}
-            title="Signature Collections"
-            subtitle="Discover signature silhouettes crafted for everyday wear and lasting milestones."
-          />
-        </Reveal>
+        {/* S4: Signature Collections — 50/50 Split Editorial Accordion + Monochrome-to-Color Spotlight */}
+        <SignatureCollectionsSplit
+          collections={SIGNATURE_COLLECTIONS}
+          liveCategories={categories}
+          liveProducts={products}
+          themeSection={themeSections?.find((s) => s.type === 'collections') || null}
+        />
 
-        {/* S5: Featured Product Tabs + 1:1 Square Product Cards */}
-        <section className="bg-white py-14">
-          <Container>
-            <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <h2 className="font-display text-[30px] font-normal tracking-[-0.01em] text-ink sm:text-[36px]">
-                Diamond Jewellery
-              </h2>
-              <div className="flex flex-wrap gap-5 border-b border-hairline">
-                {PRODUCT_TABS.map((t) => (
-                  <button
-                    key={t.slug}
-                    type="button"
-                    onClick={() => setActiveTab(t.slug)}
-                    className={`border-b-2 pb-2 text-xs font-medium transition-colors ${
-                      activeTab === t.slug
-                        ? 'border-heritage text-heritage'
-                        : 'border-transparent text-stone hover:text-ink'
-                    }`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+        {/* S5: Featured Products — Sticky Pinned Horizontal Scroller (Desktop) / Swipe Carousel (Mobile) */}
+        <PinnedHorizontalProducts
+          products={products}
+          tabs={PRODUCT_TABS}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          themeSection={themeSections?.find((s) => s.type === 'featured_products') || null}
+        />
 
-            {products.length > 0 ? (
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                {products.map((p) => (
-                  <ProductCard key={p.id} product={p} />
-                ))}
-              </div>
-            ) : (
-              <div className="border-y border-hairline px-6 py-16 text-center">
-                <p className="font-display text-2xl font-normal text-ink">No Published Products Yet</p>
-                <p className="mt-1.5 text-xs text-stone">
-                  Genuine products published via the Calliro Admin Panel will automatically appear here.
-                </p>
-              </div>
-            )}
+        {/* S6: Diamond by Shapes and Cuts — 8-Col Video/Cutout Showcase */}
+        <DiamondShapesSection
+          themeSection={themeSections?.find((s) => s.type === 'diamond_shapes') || null}
+        />
 
-            <div className="mt-8 text-center">
-              <Link
-                href="/jewelry"
-                className={buttonClasses('primary', 'lg')}
-              >
-                View All Jewellery
-              </Link>
-            </div>
-          </Container>
-        </section>
-
-        {/* S6: Diamond by Shapes and Cuts — 8-Col Warm Blush */}
-        <Reveal>
-          <DiamondShapesSection />
-        </Reveal>
-
-        {/* S6.5: Curated Diamond Looks For You — Interactive Shop-the-Look Hotspots */}
-        <Reveal>
-          <CuratedLooksSection />
-        </Reveal>
+        {/* S6.5: Curated Diamond Looks For You — Editorial Portrait + Floating Cards + SVG Connectors */}
+        <CuratedLooksSection
+          themeSection={themeSections?.find((s) => s.type === 'curated_looks') || null}
+        />
 
         {/* S7: 44px Primary Marquee Strip */}
-        <div className="overflow-hidden border-y border-hairline bg-[#F6F1E5] py-3 text-[11px] font-medium tracking-[0.06em] text-heritage">
+        <div className="overflow-hidden border-y border-hairline bg-[#FAF7F0] py-3 text-[11px] font-medium tracking-[0.06em] text-heritage">
           <div className="animate-marquee">
             {[...TICKER_ITEMS, ...TICKER_ITEMS].map((txt, i) => (
               <span key={i} className="mx-8 whitespace-nowrap">
@@ -423,6 +387,7 @@ export default function HomePage() {
         </div>
 
         {/* S8: Diamond Jewellery by Occasion — 4-Col Tall Portrait */}
+        <ScrollReveal variant="fade-up">
         <section className="bg-white py-14">
           <Container>
             <h2 className="mb-8 text-center font-display text-[30px] font-normal tracking-[-0.01em] text-ink sm:text-[36px]">
@@ -435,7 +400,7 @@ export default function HomePage() {
                   <Link
                     key={o.name}
                     href={`/search?q=${encodeURIComponent(o.q)}`}
-                    className="group relative flex aspect-[5/7] flex-col justify-end overflow-hidden rounded-[2px] bg-[#F6F1E5] p-4 sm:p-6"
+                    className="group relative flex aspect-[5/7] flex-col justify-end overflow-hidden rounded-[2px] bg-[#FAF7F0] p-4 sm:p-6"
                   >
                     {occImg && (
                       <>
@@ -458,14 +423,17 @@ export default function HomePage() {
             </div>
           </Container>
         </section>
+        </ScrollReveal>
 
         {/* S8.5: Calliro Promises — 6-Col Trust Medallion Strip */}
         <Reveal>
-          <BrandPromisesSection />
+          <div data-section-id="sec-promises" data-section-type="brand_promises" data-section-label="Trust Promises Strip">
+            <BrandPromisesSection />
+          </div>
         </Reveal>
 
         {/* S9: Personalised Services — Open Editorial 3-Column Layout */}
-        <section className="bg-[#F6F1E5] py-16">
+        <section className="bg-[#FAF7F0] py-16">
           <Container>
             <h2 className="mb-10 text-center font-display text-[30px] font-normal tracking-[-0.01em] text-ink sm:text-[36px]">
               Personalised Services
@@ -521,43 +489,51 @@ export default function HomePage() {
         </section>
 
         {/* S10: Lab Grown Diamond FAQs */}
-        <FaqAccordion />
+        <ScrollReveal variant="fade-up">
+          <div data-section-id="sec-faq" data-section-type="faq_accordion" data-section-label="FAQ Accordion">
+            <FaqAccordion />
+          </div>
+        </ScrollReveal>
 
         {/* S11: Join the Calliro Community — Primary Newsletter Band */}
-        <section className="bg-[#F6F1E5] py-14">
-          <Container>
-            <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-2">
-              <div>
-                <h2 className="font-display text-[30px] font-normal tracking-[-0.01em] text-ink sm:text-[34px]">
-                  Join the Calliro Community
-                </h2>
-                <p className="mt-2 max-w-md text-sm text-stone">
-                  Receive updates on new arrivals, bespoke collections, and private consultation
-                  openings.
-                </p>
-              </div>
-              <form onSubmit={subscribe} className="space-y-2">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Enter your email address"
-                    className="flex-1 rounded-full border border-hairline bg-white px-5 py-3 text-sm text-ink focus:border-heritage focus:outline-none"
-                  />
-                  <Button type="submit" variant="primary" size="md">
-                    Subscribe
-                  </Button>
+        <ScrollReveal variant="fade-up">
+          <section data-section-id="sec-newsletter" data-section-type="newsletter" data-section-label="Newsletter Signup" className="bg-[#FAF7F0] py-14">
+            <Container>
+              <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-2">
+                <div>
+                  <h2 className="font-display text-[30px] font-normal tracking-[-0.01em] text-ink sm:text-[34px]">
+                    Join the Calliro Community
+                  </h2>
+                  <p className="mt-2 max-w-md text-sm text-stone">
+                    Receive updates on new arrivals, bespoke collections, and private consultation
+                    openings.
+                  </p>
                 </div>
-                {nlStatus && <p className="text-xs text-heritage">{nlStatus}</p>}
-              </form>
-            </div>
-          </Container>
-        </section>
+                <form onSubmit={subscribe} className="space-y-2">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="Enter your email address"
+                      className="flex-1 rounded-full border border-hairline bg-white px-5 py-3 text-sm text-ink focus:border-heritage focus:outline-none"
+                    />
+                    <Button type="submit" variant="primary" size="md">
+                      Subscribe
+                    </Button>
+                  </div>
+                  {nlStatus && <p className="text-xs text-heritage">{nlStatus}</p>}
+                </form>
+              </div>
+            </Container>
+          </section>
+        </ScrollReveal>
       </main>
 
-      <Footer />
+      <div data-section-id="sec-footer" data-section-type="footer" data-section-label="Footer">
+        <Footer />
+      </div>
     </div>
   );
 }

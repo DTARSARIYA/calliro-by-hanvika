@@ -79,16 +79,30 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return headers;
   }, [token]);
 
-  const applyResponse = useCallback((data: CartState) => {
-    if (data.guestToken && typeof window !== 'undefined') {
-      localStorage.setItem(GUEST_TOKEN_KEY, data.guestToken);
-    }
-    setCart(data);
-  }, []);
+  const applyResponse = useCallback(
+    (data: CartState) => {
+      if (!token && data.guestToken && typeof window !== 'undefined') {
+        localStorage.setItem(GUEST_TOKEN_KEY, data.guestToken);
+      }
+      setCart(data);
+    },
+    [token]
+  );
 
   const refreshCart = useCallback(async () => {
     setLoading(true);
     try {
+      const guest = typeof window !== 'undefined' ? localStorage.getItem(GUEST_TOKEN_KEY) : null;
+      if (token && guest) {
+        const merged = await apiFetch<CartState>('/cart/merge', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'x-cart-token': guest },
+          body: JSON.stringify({ guestCartToken: guest }),
+        });
+        localStorage.removeItem(GUEST_TOKEN_KEY);
+        setCart(merged.data);
+        return;
+      }
       const res = await apiFetch<CartState>('/cart', { headers: buildHeaders() });
       applyResponse(res.data);
     } catch {
@@ -96,7 +110,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [buildHeaders, applyResponse]);
+  }, [token, buildHeaders, applyResponse]);
 
   useEffect(() => {
     refreshCart();

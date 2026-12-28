@@ -550,7 +550,7 @@ export function CatalogBrowser({
 
       {/* Full-Width Product Grid / Empty State */}
       {loading ? (
-        <ProductGridSkeleton count={4} />
+        <ProductGridSkeleton count={8} />
       ) : error ? (
         <div className="rounded-sm border border-crimson/40 bg-[#FAEEEE] p-6 text-sm text-crimson">
           {error}

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, CreditCard, ShoppingBag, Truck } from 'lucide-react';
+import { CheckCircle2, CreditCard, LockKeyhole, ShoppingBag, Truck } from 'lucide-react';
 import Link from '@/compat/link';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonClasses } from '@/components/ui/Button';
 import { apiFetch } from '@/lib/api';
 import { formatInrFromPaise } from '@/lib/format';
 import { useAuth } from '@/context/AuthContext';
@@ -38,10 +38,8 @@ interface OrderConfirmation {
   items: Array<{ title: string; sku: string; quantity: number; lineTotalPaise: number | null }>;
 }
 
-const GUEST_TOKEN_KEY = 'calliro_guest_cart_token';
-
 export default function CheckoutPage() {
-  const { customer, token } = useAuth();
+  const { customer, token, loading: authLoading } = useAuth();
   const { cart, refreshCart, removeItem } = useCart();
   const [removingId, setRemovingId] = useState<number | null>(null);
 
@@ -118,13 +116,14 @@ export default function CheckoutPage() {
       return;
     }
 
-    const headers: Record<string, string> = {};
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
-    } else if (typeof window !== 'undefined') {
-      const guest = localStorage.getItem(GUEST_TOKEN_KEY);
-      if (guest) headers['x-cart-token'] = guest;
+    if (!token || !customer) {
+      setError('Please sign in to place your order.');
+      return;
     }
+
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${token}`,
+    };
 
     const body: Record<string, unknown> = {
       paymentMethod,
@@ -178,8 +177,8 @@ export default function CheckoutPage() {
         <Header />
         <main className="flex-1 py-16">
           <Container className="max-w-2xl">
-            <div className="rounded-[6px] border border-[#E7E2DA] bg-[#FAF8F5] p-8 text-center sm:p-10">
-              <CheckCircle2 className="mx-auto h-12 w-12 text-[#0C5132]" />
+            <div className="rounded-[6px] border border-[#E5DDD6] bg-[#FAF7F0] p-8 text-center sm:p-10">
+              <CheckCircle2 className="mx-auto h-12 w-12 text-[#5A413F]" />
               <p className="mt-4 font-sans text-[11px] font-medium uppercase tracking-[0.12em] text-champagne-dark">
                 Order Confirmed
               </p>
@@ -191,7 +190,7 @@ export default function CheckoutPage() {
                 <strong className="tabular-nums text-ink">{confirmation.orderNumber}</strong>
               </p>
 
-              <div className="mt-6 space-y-2 border-y border-[#E7E2DA] py-5 text-left text-xs">
+              <div className="mt-6 space-y-2 border-y border-[#E5DDD6] py-5 text-left text-xs">
                 {confirmation.items.map((item, i) => (
                   <div key={i} className="flex justify-between gap-4">
                     <span className="text-ink">
@@ -202,7 +201,7 @@ export default function CheckoutPage() {
                     </span>
                   </div>
                 ))}
-                <div className="flex justify-between border-t border-[#E7E2DA] pt-3 text-sm font-semibold text-ink">
+                <div className="flex justify-between border-t border-[#E5DDD6] pt-3 text-sm font-semibold text-ink">
                   <span>Total Payable</span>
                   <span className="tabular-nums">{formatInrFromPaise(confirmation.totalPaise)}</span>
                 </div>
@@ -253,18 +252,100 @@ export default function CheckoutPage() {
           </div>
 
           {cart.items.length === 0 ? (
-            <div className="rounded-[6px] border border-[#E7E2DA] bg-[#FAF8F5] p-12 text-center">
+            <div className="rounded-[6px] border border-[#E5DDD6] bg-[#FAF7F0] p-12 text-center">
               <ShoppingBag className="mx-auto h-9 w-9 text-stone/50" />
               <p className="mt-3 font-display text-2xl text-ink">Your shopping bag is empty</p>
               <Link href="/jewelry" className="mt-5 inline-block">
                 <Button>Explore Jewellery</Button>
               </Link>
             </div>
+          ) : !authLoading && !customer ? (
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+              <section className="rounded-[6px] border border-[#E5DDD6] bg-[#FAF7F0] p-8 lg:col-span-2 sm:p-10">
+                <div className="flex items-center gap-2 text-champagne-dark">
+                  <LockKeyhole className="h-5 w-5 stroke-[1.5]" />
+                  <span className="font-sans text-[11px] font-medium uppercase tracking-[0.14em]">
+                    Customer Account Required
+                  </span>
+                </div>
+                <h2 className="mt-3 font-display text-3xl font-normal text-ink">
+                  Sign in to complete your order
+                </h2>
+                <p className="mt-2 max-w-lg text-sm leading-relaxed text-stone">
+                  For insured delivery, invoice accuracy, and real-time order tracking, orders can only be placed with a Calliro customer account. Your shopping bag items will be saved when you sign in or register.
+                </p>
+                <div className="mt-7 flex flex-wrap gap-3">
+                  <Link
+                    href="/login?next=/checkout"
+                    className={buttonClasses('primary', 'lg')}
+                  >
+                    Sign In to Continue
+                  </Link>
+                  <Link
+                    href="/login?next=/checkout&mode=register"
+                    className={buttonClasses('outline', 'lg')}
+                  >
+                    Create Account
+                  </Link>
+                </div>
+              </section>
+
+              <aside className="space-y-4 self-start rounded-[6px] border border-[#E5DDD6] bg-[#FAF7F0] p-6">
+                <h2 className="font-display text-2xl font-normal text-ink">Order Summary</h2>
+                <ul className="divide-y divide-[#E5DDD6] text-xs">
+                  {cart.items.map((item) => {
+                    const unpriced =
+                      item.lineTotalPaise === null ||
+                      item.lineTotalPaise === undefined ||
+                      item.lineTotalPaise <= 0;
+                    return (
+                      <li key={item.cartItemId} className="flex items-start justify-between gap-2 py-2.5">
+                        <div className="min-w-0">
+                          <p className="text-ink">{item.title} × {item.quantity}</p>
+                          <button
+                            type="button"
+                            disabled={removingId === item.cartItemId}
+                            onClick={() => handleRemoveCartItem(item.cartItemId)}
+                            className="mt-0.5 cursor-pointer text-[11px] font-medium text-stone underline-offset-2 hover:text-crimson hover:underline disabled:opacity-50"
+                          >
+                            {removingId === item.cartItemId ? 'Removing…' : 'Remove'}
+                          </button>
+                        </div>
+                        <span
+                          className={`tabular-nums shrink-0 font-medium ${
+                            unpriced ? 'text-amber' : 'text-ink'
+                          }`}
+                        >
+                          {formatInrFromPaise(item.lineTotalPaise)}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <dl className="space-y-2 border-t border-[#E5DDD6] pt-3 text-xs">
+                  <div className="flex justify-between">
+                    <dt className="text-stone">GST</dt>
+                    <dd className="tabular-nums text-ink">{formatInrFromPaise(cart.totals?.gstPaise ?? 0)}</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-stone">Shipping</dt>
+                    <dd className="tabular-nums text-ink">{(cart.totals?.shippingPaise ?? 0) === 0 ? 'FREE' : formatInrFromPaise(cart.totals?.shippingPaise)}</dd>
+                  </div>
+                  <div className="flex justify-between border-t border-[#E5DDD6] pt-2 text-sm font-semibold">
+                    <dt className="text-ink">Total (INR ₹)</dt>
+                    <dd className="tabular-nums text-ink">{formatInrFromPaise(cart.totals?.finalTotalPaise)}</dd>
+                  </div>
+                </dl>
+                <p className="text-[11px] text-stone">
+                  Sign in on the left to choose your delivery address and place your order.
+                </p>
+              </aside>
+            </div>
           ) : (
             <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 gap-8 lg:grid-cols-3">
               <div className="space-y-6 lg:col-span-2">
                 {/* 1. Delivery Address */}
-                <section className="rounded-[6px] border border-[#E7E2DA] bg-white p-6">
+                <section className="rounded-[6px] border border-[#E5DDD6] bg-white p-6">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                     <h2 className="font-display text-2xl font-normal text-ink">1. Delivery Address</h2>
                     {addresses.length > 0 && (
@@ -281,7 +362,7 @@ export default function CheckoutPage() {
                   {!useInlineAddress && addresses.length > 0 ? (
                     <div className="space-y-3">
                       {addresses.map((addr) => (
-                        <label key={addr.id} className="flex cursor-pointer items-start gap-3 rounded-[4px] border border-[#E7E2DA] p-4 hover:border-heritage/60">
+                        <label key={addr.id} className="flex cursor-pointer items-start gap-3 rounded-[4px] border border-[#E5DDD6] p-4 hover:border-heritage/60">
                           <input
                             type="radio"
                             name="savedAddress"
@@ -298,23 +379,23 @@ export default function CheckoutPage() {
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
-                      <input required value={recipientName} onChange={(e) => setRecipientName(e.target.value)} placeholder="Full Name *" className="rounded-[4px] border border-[#E7E2DA] bg-[#FAF8F5] px-3.5 py-2.5 text-ink focus:border-heritage focus:outline-none" />
-                      <input required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Mobile Number *" className="rounded-[4px] border border-[#E7E2DA] bg-[#FAF8F5] px-3.5 py-2.5 text-ink focus:border-heritage focus:outline-none" />
-                      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email Address (for order updates)" className="rounded-[4px] border border-[#E7E2DA] bg-[#FAF8F5] px-3.5 py-2.5 text-ink focus:border-heritage focus:outline-none sm:col-span-2" />
-                      <input required value={line1} onChange={(e) => setLine1(e.target.value)} placeholder="Street Address / Flat / Building *" className="rounded-[4px] border border-[#E7E2DA] bg-[#FAF8F5] px-3.5 py-2.5 text-ink focus:border-heritage focus:outline-none sm:col-span-2" />
-                      <input value={line2} onChange={(e) => setLine2(e.target.value)} placeholder="Landmark / Area (Optional)" className="rounded-[4px] border border-[#E7E2DA] bg-[#FAF8F5] px-3.5 py-2.5 text-ink focus:border-heritage focus:outline-none sm:col-span-2" />
-                      <input required value={city} onChange={(e) => setCity(e.target.value)} placeholder="City *" className="rounded-[4px] border border-[#E7E2DA] bg-[#FAF8F5] px-3.5 py-2.5 text-ink focus:border-heritage focus:outline-none" />
-                      <input required value={stateName} onChange={(e) => setStateName(e.target.value)} placeholder="State *" className="rounded-[4px] border border-[#E7E2DA] bg-[#FAF8F5] px-3.5 py-2.5 text-ink focus:border-heritage focus:outline-none" />
-                      <input required maxLength={6} inputMode="numeric" value={pincode} onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))} placeholder="6-Digit Pincode *" className="tabular-nums rounded-[4px] border border-[#E7E2DA] bg-[#FAF8F5] px-3.5 py-2.5 text-ink focus:border-heritage focus:outline-none" />
+                      <input required value={recipientName} onChange={(e) => setRecipientName(e.target.value)} placeholder="Full Name *" className="rounded-[4px] border border-[#E5DDD6] bg-[#FAF7F0] px-3.5 py-2.5 text-ink focus:border-heritage focus:outline-none" />
+                      <input required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Mobile Number *" className="rounded-[4px] border border-[#E5DDD6] bg-[#FAF7F0] px-3.5 py-2.5 text-ink focus:border-heritage focus:outline-none" />
+                      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email Address (for order updates)" className="rounded-[4px] border border-[#E5DDD6] bg-[#FAF7F0] px-3.5 py-2.5 text-ink focus:border-heritage focus:outline-none sm:col-span-2" />
+                      <input required value={line1} onChange={(e) => setLine1(e.target.value)} placeholder="Street Address / Flat / Building *" className="rounded-[4px] border border-[#E5DDD6] bg-[#FAF7F0] px-3.5 py-2.5 text-ink focus:border-heritage focus:outline-none sm:col-span-2" />
+                      <input value={line2} onChange={(e) => setLine2(e.target.value)} placeholder="Landmark / Area (Optional)" className="rounded-[4px] border border-[#E5DDD6] bg-[#FAF7F0] px-3.5 py-2.5 text-ink focus:border-heritage focus:outline-none sm:col-span-2" />
+                      <input required value={city} onChange={(e) => setCity(e.target.value)} placeholder="City *" className="rounded-[4px] border border-[#E5DDD6] bg-[#FAF7F0] px-3.5 py-2.5 text-ink focus:border-heritage focus:outline-none" />
+                      <input required value={stateName} onChange={(e) => setStateName(e.target.value)} placeholder="State *" className="rounded-[4px] border border-[#E5DDD6] bg-[#FAF7F0] px-3.5 py-2.5 text-ink focus:border-heritage focus:outline-none" />
+                      <input required maxLength={6} inputMode="numeric" value={pincode} onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))} placeholder="6-Digit Pincode *" className="tabular-nums rounded-[4px] border border-[#E5DDD6] bg-[#FAF7F0] px-3.5 py-2.5 text-ink focus:border-heritage focus:outline-none" />
                     </div>
                   )}
                 </section>
 
                 {/* 2. Payment Method */}
-                <section className="rounded-[6px] border border-[#E7E2DA] bg-white p-6">
+                <section className="rounded-[6px] border border-[#E5DDD6] bg-white p-6">
                   <h2 className="mb-4 font-display text-2xl font-normal text-ink">2. Payment Method</h2>
                   <div className="space-y-3">
-                    <label className={`flex cursor-pointer items-start gap-3 rounded-[4px] border p-4 transition-colors ${paymentMethod === 'cod' ? 'border-heritage bg-[#F6F1E5]/60' : 'border-[#E7E2DA]'}`}>
+                    <label className={`flex cursor-pointer items-start gap-3 rounded-[4px] border p-4 transition-colors ${paymentMethod === 'cod' ? 'border-heritage bg-[#FAF7F0]/60' : 'border-[#E5DDD6]'}`}>
                       <input
                         type="radio"
                         name="paymentMethod"
@@ -330,7 +411,7 @@ export default function CheckoutPage() {
                       </div>
                     </label>
 
-                    <label className={`flex cursor-pointer items-start gap-3 rounded-[4px] border p-4 transition-colors ${paymentMethod === 'test_online' ? 'border-heritage bg-[#F6F1E5]/60' : 'border-[#E7E2DA]'}`}>
+                    <label className={`flex cursor-pointer items-start gap-3 rounded-[4px] border p-4 transition-colors ${paymentMethod === 'test_online' ? 'border-heritage bg-[#FAF7F0]/60' : 'border-[#E5DDD6]'}`}>
                       <input
                         type="radio"
                         name="paymentMethod"
@@ -349,19 +430,19 @@ export default function CheckoutPage() {
                 </section>
 
                 {/* 3. Optional GSTIN */}
-                <section className="rounded-[6px] border border-[#E7E2DA] bg-white p-6">
+                <section className="rounded-[6px] border border-[#E5DDD6] bg-white p-6">
                   <h2 className="mb-3 font-display text-2xl font-normal text-ink">3. GSTIN Invoice (Optional)</h2>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
-                    <input value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} placeholder="15-character GSTIN" maxLength={15} className="tabular-nums rounded-[4px] border border-[#E7E2DA] bg-[#FAF8F5] px-3.5 py-2.5 text-ink" />
-                    <input value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Company Legal Name" className="rounded-[4px] border border-[#E7E2DA] bg-[#FAF8F5] px-3.5 py-2.5 text-ink" />
+                    <input value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} placeholder="15-character GSTIN" maxLength={15} className="tabular-nums rounded-[4px] border border-[#E5DDD6] bg-[#FAF7F0] px-3.5 py-2.5 text-ink" />
+                    <input value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Company Legal Name" className="rounded-[4px] border border-[#E5DDD6] bg-[#FAF7F0] px-3.5 py-2.5 text-ink" />
                   </div>
                 </section>
               </div>
 
               {/* Order Summary Sidebar */}
-              <aside className="space-y-4 self-start rounded-[6px] border border-[#E7E2DA] bg-[#FAF8F5] p-6">
+              <aside className="space-y-4 self-start rounded-[6px] border border-[#E5DDD6] bg-[#FAF7F0] p-6">
                 <h2 className="font-display text-2xl font-normal text-ink">Order Summary</h2>
-                <ul className="divide-y divide-[#E7E2DA] text-xs">
+                <ul className="divide-y divide-[#E5DDD6] text-xs">
                   {cart.items.map((item) => {
                     const unpriced =
                       item.lineTotalPaise === null ||
@@ -392,7 +473,7 @@ export default function CheckoutPage() {
                   })}
                 </ul>
 
-                <dl className="space-y-2 border-t border-[#E7E2DA] pt-3 text-xs">
+                <dl className="space-y-2 border-t border-[#E5DDD6] pt-3 text-xs">
                   <div className="flex justify-between">
                     <dt className="text-stone">GST</dt>
                     <dd className="tabular-nums text-ink">{formatInrFromPaise(cart.totals?.gstPaise ?? 0)}</dd>
@@ -401,7 +482,7 @@ export default function CheckoutPage() {
                     <dt className="text-stone">Shipping</dt>
                     <dd className="tabular-nums text-ink">{(cart.totals?.shippingPaise ?? 0) === 0 ? 'FREE' : formatInrFromPaise(cart.totals?.shippingPaise)}</dd>
                   </div>
-                  <div className="flex justify-between border-t border-[#E7E2DA] pt-2 text-sm font-semibold">
+                  <div className="flex justify-between border-t border-[#E5DDD6] pt-2 text-sm font-semibold">
                     <dt className="text-ink">Total (INR ₹)</dt>
                     <dd className="tabular-nums text-ink">{formatInrFromPaise(cart.totals?.finalTotalPaise)}</dd>
                   </div>
@@ -414,9 +495,17 @@ export default function CheckoutPage() {
                 )}
 
                 {error && (
-                  <p role="alert" className="rounded-[4px] border border-crimson/35 bg-[#FAEEEE] p-3 text-xs text-crimson">
-                    {error}
-                  </p>
+                  <div role="alert" className="rounded-[4px] border border-crimson/35 bg-[#FAEEEE] p-3 text-xs text-crimson">
+                    <p>{error}</p>
+                    {error.toLowerCase().includes('sign in') && (
+                      <Link
+                        href="/login?next=/checkout"
+                        className="mt-1.5 inline-block font-semibold underline underline-offset-2 hover:text-heritage"
+                      >
+                        Sign in to continue
+                      </Link>
+                    )}
+                  </div>
                 )}
 
                 <Button type="submit" className="w-full" disabled={placing || hasUnpricedItem}>

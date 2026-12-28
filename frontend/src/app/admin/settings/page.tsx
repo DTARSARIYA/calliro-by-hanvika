@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Link from '@/compat/link';
+import { FormLoadingState } from '@/components/ui/Skeletons';
 import {
   Building2,
   CheckCircle2,
@@ -321,7 +322,7 @@ export default function AdminSettingsPage() {
           </p>
         </PolarisCard>
       ) : loading || !data ? (
-        <div className="py-16 text-center text-[13px] text-[#616161]">Loading store settings…</div>
+        <FormLoadingState fields={5} />
       ) : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[220px_1fr]">
           {/* Left Settings Sub-Nav (horizontal scrollable tabs on mobile) */}
@@ -469,7 +470,7 @@ export default function AdminSettingsPage() {
                     <input
                       value={values['seller_legal_name'] || ''}
                       onChange={(e) => setField('seller_legal_name', e.target.value)}
-                      placeholder="e.g. Harvika Fine Jewels Pvt. Ltd."
+                      placeholder="e.g. Hanvika Fine Jewels Pvt. Ltd."
                       className="w-full rounded-lg border border-[#D4D4D4] px-3 py-2"
                     />
                   </label>

@@ -164,8 +164,16 @@ export function AdminShell({
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F1F1F1] font-sans text-[13px] text-[#616161]">
-        Loading Calliro Admin…
+      <div
+        role="status"
+        aria-busy="true"
+        className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[var(--color-secondary)] font-sans text-[13px] text-[var(--color-primary-muted)]"
+      >
+        <div className="font-display text-2xl text-[var(--color-primary)]">Calliro</div>
+        <div className="h-[1.5px] w-32 overflow-hidden bg-[var(--color-primary-subtle)]">
+          <div className="calliro-preloader-bar h-full w-full bg-[var(--color-primary)]" />
+        </div>
+        <span className="sr-only">Loading Calliro Admin…</span>
       </div>
     );
   }
@@ -175,7 +183,7 @@ export function AdminShell({
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#F1F1F1] px-4 text-center">
         <p className="font-display text-3xl text-[#1A1A1A]">Admin Sign-In Required</p>
         <p className="mt-2 font-sans text-[13px] text-[#616161]">
-          Sign in with an authorized Calliro by Harvika admin account.
+          Sign in with an authorized Calliro by Hanvika admin account.
         </p>
         <Link href="/admin/login" className="mt-5">
           <Button>Go to Admin Login</Button>
@@ -265,23 +273,89 @@ export function AdminShell({
 
   return (
     <div className="flex min-h-screen bg-[#F1F1F1] font-sans text-[#1A1A1A] print:bg-white">
-      {/* Desktop Collapsible Sidebar */}
-      {!sidebarCollapsed && (
+      {/* Desktop Collapsible Sidebar (Expanded 240px or Sleek 60px Icon Rail) */}
+      {sidebarCollapsed ? (
+        <aside className="hidden w-[60px] shrink-0 flex-col border-r border-[#DCDCDC] bg-[#EBEBEB] print:hidden md:sticky md:top-0 md:flex md:h-screen">
+          <div className="flex h-14 items-center justify-center border-b border-[#DCDCDC]">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              title="Expand navigation menu"
+              aria-label="Expand navigation menu"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[#4A4A4A] hover:bg-[#DCDCDC] hover:text-[#1A1A1A]"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+          </div>
+          <nav className="no-scrollbar flex-1 space-y-1 overflow-y-auto px-2 py-2.5">
+            {NAV_GROUPS.flatMap((g) => g.items)
+              .filter((i) => i.roles.includes(admin.role))
+              .map((item) => {
+                const Icon = item.icon;
+                const active =
+                  item.href === '/admin'
+                    ? pathname === '/admin'
+                    : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    title={item.label}
+                    aria-label={item.label}
+                    className={`flex h-9 w-full items-center justify-center rounded-lg transition-colors ${
+                      active
+                        ? 'bg-white text-[#1A1A1A] shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
+                        : 'text-[#5A5A5A] hover:bg-[#DCDCDC]/80 hover:text-[#1A1A1A]'
+                    }`}
+                  >
+                    <Icon className="h-[19px] w-[19px]" />
+                  </Link>
+                );
+              })}
+          </nav>
+          <div className="space-y-1 border-t border-[#DCDCDC] p-2">
+            {BOTTOM_ITEMS.filter((i) => i.roles.includes(admin.role)).map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  title={item.label}
+                  aria-label={item.label}
+                  className="flex h-9 w-full items-center justify-center rounded-lg text-[#5A5A5A] hover:bg-[#DCDCDC]/80 hover:text-[#1A1A1A]"
+                >
+                  <Icon className="h-[19px] w-[19px]" />
+                </Link>
+              );
+            })}
+            <a
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="View Storefront"
+              aria-label="View Storefront"
+              className="flex h-9 w-full items-center justify-center rounded-lg text-[#5A5A5A] hover:bg-[#DCDCDC]/80 hover:text-[#1A1A1A]"
+            >
+              <ExternalLink className="h-[18px] w-[18px]" />
+            </a>
+          </div>
+        </aside>
+      ) : (
         <aside className="hidden w-[240px] shrink-0 border-r border-[#DCDCDC] print:hidden md:sticky md:top-0 md:flex md:h-screen md:flex-col">
           {sidebarContent}
         </aside>
       )}
 
-      {/* Mobile Drawer */}
+      {/* Expandable Drawer (Mobile + Desktop Icon-Rail Overlay) */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex print:hidden md:hidden">
+        <div className="fixed inset-0 z-50 flex print:hidden">
           <div className="anim-backdrop flex-1 bg-black/40" onClick={() => setMobileOpen(false)} />
           <aside className="relative flex w-[260px] flex-col shadow-2xl">
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
               aria-label="Close menu"
-              className="absolute right-3 top-3.5 z-10 rounded-lg p-1 text-[#4A4A4A] hover:bg-[#DCDCDC]"
+              className="absolute right-3 top-3.5 z-10 cursor-pointer rounded-lg p-1 text-[#4A4A4A] hover:bg-[#DCDCDC]"
             >
               <X className="h-5 w-5" />
             </button>

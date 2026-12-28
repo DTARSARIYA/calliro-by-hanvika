@@ -5,6 +5,7 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { PendantsCollectionView } from '@/components/catalog/PendantsCollectionView';
+import { CatalogPageSkeleton } from '@/components/ui/Skeletons';
 import { apiFetch } from '@/lib/api';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
 import type { Category } from '@/types';
@@ -38,7 +39,7 @@ export default function CategoryPage() {
       <main className="flex-1 py-8">
         <Container>
           {!loaded ? (
-            <p className="text-sm text-stone">Loading category…</p>
+            <CatalogPageSkeleton count={8} />
           ) : (
             <PendantsCollectionView
               key={`${category}:${q}:${purity}:${shape}:${minPrice}:${maxPrice}:${sort}`}

@@ -10,20 +10,31 @@ import { requireAdminAuth, requireRole } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { AppError, sendSuccess } from '../../middleware/errorHandler.js';
 import { logAdminAction } from '../../services/auditService.js';
+import {
+  ensureDefaultTemplates,
+  listTemplatesWithCounts,
+} from '../../services/themeTemplatesService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const MEDIA_UPLOADS_DIR = path.resolve(__dirname, '..', '..', '..', 'uploads', 'media');
 const LOCAL_PUBLIC_IMAGES_DIR = path.resolve(__dirname, '..', '..', '..', '..', 'frontend', 'public', 'images', 'calliro');
 
-const ALLOWED_MEDIA_MIME = new Map([
+const ALLOWED_IMAGE_MIME = new Map([
   ['image/jpeg', '.jpg'],
   ['image/jpg', '.jpg'],
   ['image/png', '.png'],
   ['image/webp', '.webp'],
   ['image/avif', '.avif'],
 ]);
-const MAX_MEDIA_BYTES = 10 * 1024 * 1024; // 10 MB
+const ALLOWED_VIDEO_MIME = new Map([
+  ['video/mp4', '.mp4'],
+  ['video/webm', '.webm'],
+  ['video/quicktime', '.mov'],
+]);
+const ALLOWED_MEDIA_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.mp4', '.webm', '.mov']);
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024; // 50 MB
 
 const router = Router();
 router.use('/admin', requireAdminAuth);
@@ -504,12 +515,22 @@ const mediaCreateSchema = z.object({
 router.get('/admin/cms/media', requireRole(...ALL_ROLES), (req, res) => {
   const db = getDb();
   const q = String(req.query.q || '').trim();
-  const where = q ? 'WHERE (filename LIKE ? OR alt_text LIKE ? OR folder LIKE ?)' : '';
-  const params = q ? [`%${q}%`, `%${q}%`, `%${q}%`] : [];
+  const typeFilter = String(req.query.type || '').trim().toLowerCase();
+  const clauses = [];
+  const params = [];
+  if (q) {
+    clauses.push('(filename LIKE ? OR alt_text LIKE ? OR folder LIKE ?)');
+    params.push(`%${q}%`, `%${q}%`, `%${q}%`);
+  }
+  if (typeFilter === 'image' || typeFilter === 'video') {
+    clauses.push('media_type = ?');
+    params.push(typeFilter);
+  }
+  const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
   const rows = db
     .prepare(
-      `SELECT id, filename, url, mime_type AS mimeType, size_bytes AS sizeBytes,
-              width, height, alt_text AS altText, folder, created_at AS createdAt
+      `SELECT id, filename, url, mime_type AS mimeType, media_type AS mediaType,
+              size_bytes AS sizeBytes, width, height, alt_text AS altText, folder, created_at AS createdAt
        FROM cms_media_assets ${where} ORDER BY id DESC`
     )
     .all(...params);
@@ -529,24 +550,41 @@ router.post('/admin/cms/media/upload', requireRole(...CONTENT_WRITE), validate({
     const { dataUrl, originalFilename, altText, folder } = req.body;
     const match = /^data:([^;]+);base64,(.+)$/.exec(dataUrl);
     if (!match) {
-      return next(new AppError(400, 'INVALID_DATA_URL', 'Expected a valid base64 image file.'));
+      return next(new AppError(400, 'INVALID_DATA_URL', 'Expected a valid base64 image or video file.'));
     }
 
     const mimeType = match[1].toLowerCase().trim();
-    const ext = ALLOWED_MEDIA_MIME.get(mimeType);
-    if (!ext) {
+    const origExt = path.extname(originalFilename || '').toLowerCase();
+    const imageExt = ALLOWED_IMAGE_MIME.get(mimeType);
+    const videoExt = ALLOWED_VIDEO_MIME.get(mimeType);
+    const ext = imageExt || videoExt;
+    const mediaType = videoExt ? 'video' : 'image';
+
+    if (!ext || (origExt && !ALLOWED_MEDIA_EXTS.has(origExt))) {
       return next(
         new AppError(
           400,
           'INVALID_FILE_TYPE',
-          `Unsupported file type "${mimeType}". Allowed: JPG, PNG, WEBP, AVIF.`
+          `Unsupported file type "${mimeType}". Allowed images: JPG, PNG, WEBP, AVIF. Allowed videos: MP4, WEBM, MOV.`
         )
       );
     }
 
     const buffer = Buffer.from(match[2], 'base64');
-    if (buffer.length === 0 || buffer.length > MAX_MEDIA_BYTES) {
-      return next(new AppError(400, 'INVALID_FILE_SIZE', 'Image size must be between 1 byte and 10 MB.'));
+    const maxBytes = mediaType === 'video' ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
+    if (buffer.length === 0) {
+      return next(new AppError(400, 'INVALID_FILE_SIZE', 'Uploaded file is empty.'));
+    }
+    if (buffer.length > maxBytes) {
+      return next(
+        new AppError(
+          413,
+          'FILE_TOO_LARGE',
+          mediaType === 'video'
+            ? 'Video size exceeds the 50 MB upload limit.'
+            : 'Image size exceeds the 10 MB upload limit.'
+        )
+      );
     }
 
     const baseClean = path
@@ -554,7 +592,7 @@ router.post('/admin/cms/media/upload', requireRole(...CONTENT_WRITE), validate({
       .toLowerCase()
       .replace(/[^a-z0-9-]+/g, '-')
       .replace(/^-|-$/g, '')
-      .slice(0, 50) || 'image';
+      .slice(0, 50) || mediaType;
     const safeName = `${baseClean}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}${ext}`;
 
     fs.mkdirSync(MEDIA_UPLOADS_DIR, { recursive: true });
@@ -563,17 +601,17 @@ router.post('/admin/cms/media/upload', requireRole(...CONTENT_WRITE), validate({
     const url = `http://localhost:${env.port}/uploads/media/${safeName}`;
     const ins = db
       .prepare(
-        `INSERT INTO cms_media_assets (filename, url, mime_type, size_bytes, alt_text, folder, created_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO cms_media_assets (filename, url, mime_type, media_type, size_bytes, alt_text, folder, created_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      .run(originalFilename, url, mimeType, buffer.length, altText || baseClean.replace(/-/g, ' '), folder, req.admin.sub);
+      .run(originalFilename, url, mimeType, mediaType, buffer.length, altText || baseClean.replace(/-/g, ' '), folder, req.admin.sub);
 
     logAdminAction(db, {
       adminUserId: req.admin.sub,
       action: 'cms_media.upload',
       entityType: 'cms_media_asset',
       entityId: ins.lastInsertRowid,
-      meta: { safeName, sizeBytes: buffer.length, folder },
+      meta: { safeName, mediaType, sizeBytes: buffer.length, folder },
     });
 
     return sendSuccess(
@@ -583,6 +621,8 @@ router.post('/admin/cms/media/upload', requireRole(...CONTENT_WRITE), validate({
         filename: originalFilename,
         url,
         mimeType,
+        mediaType,
+        size: buffer.length,
         sizeBytes: buffer.length,
         altText: altText || baseClean.replace(/-/g, ' '),
         folder,
@@ -916,8 +956,221 @@ router.delete('/admin/cms/reviews/:id', requireRole('super_admin'), (req, res, n
 });
 
 // ============================================================
-// 10. THEME / HOMEPAGE VISUAL BUILDER (Draft vs Publish)
+// 10. THEME / MULTI-TEMPLATE VISUAL BUILDER (Draft vs Publish)
 // ============================================================
+const createTemplateSchema = z.object({
+  resourceType: z.enum(['product', 'collection', 'page', 'article']),
+  name: z.string().trim().min(2, 'Template name is required.').max(80),
+  cloneFromId: z.number().int().positive().optional(),
+});
+
+const renameTemplateSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+});
+
+const assignmentsSchema = z.object({
+  resourceIds: z.array(z.number().int().positive()),
+});
+
+function slugifyHandle(input) {
+  return String(input || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60) || `template-${Date.now()}`;
+}
+
+/** GET /api/v1/admin/cms/theme/templates — All templates grouped by type with REAL SQL counts */
+router.get('/admin/cms/theme/templates', requireRole(...ALL_ROLES), (_req, res) => {
+  const db = getDb();
+  const payload = listTemplatesWithCounts(db);
+  return sendSuccess(res, payload);
+});
+
+/** GET /api/v1/admin/cms/theme/templates/:id — Load single template draft + published + assigned IDs */
+router.get('/admin/cms/theme/templates/:id', requireRole(...ALL_ROLES), (req, res, next) => {
+  const db = getDb();
+  ensureDefaultTemplates(db);
+  const id = Number(req.params.id);
+  const row = db
+    .prepare(
+      `SELECT id, resource_type AS resourceType, handle, name, is_default AS isDefault,
+              draft_json AS draftJson, published_json AS publishedJson, updated_at AS updatedAt
+       FROM theme_templates WHERE id = ?`
+    )
+    .get(id);
+  if (!row) return next(new AppError(404, 'TEMPLATE_NOT_FOUND', 'Theme template not found.'));
+
+  const assignedIds = db
+    .prepare('SELECT resource_id AS resourceId FROM theme_template_assignments WHERE template_id = ?')
+    .all(id)
+    .map((r) => r.resourceId);
+
+  const parse = (str) => {
+    try {
+      const p = JSON.parse(str || '{}');
+      return Array.isArray(p) ? { sections: p, settings: null } : { sections: p.sections || [], settings: p.settings || null };
+    } catch {
+      return { sections: [], settings: null };
+    }
+  };
+  const draft = parse(row.draftJson);
+  const published = parse(row.publishedJson);
+
+  return sendSuccess(res, {
+    id: row.id,
+    resourceType: row.resourceType,
+    handle: row.handle,
+    name: row.name,
+    isDefault: row.isDefault === 1,
+    draft: draft.sections,
+    published: published.sections,
+    settings: draft.settings,
+    assignedIds,
+    hasDraftChanges: row.draftJson !== row.publishedJson,
+    updatedAt: row.updatedAt,
+  });
+});
+
+/** POST /api/v1/admin/cms/theme/templates — Create custom template cloned from existing */
+router.post('/admin/cms/theme/templates', requireRole(...CONTENT_WRITE), validate({ body: createTemplateSchema }), (req, res) => {
+  const db = getDb();
+  ensureDefaultTemplates(db);
+  const { resourceType, name, cloneFromId } = req.body;
+
+  let source = null;
+  if (cloneFromId) {
+    source = db.prepare('SELECT draft_json, published_json FROM theme_templates WHERE id = ?').get(cloneFromId);
+  }
+  if (!source) {
+    source = db
+      .prepare('SELECT draft_json, published_json FROM theme_templates WHERE resource_type = ? AND is_default = 1 LIMIT 1')
+      .get(resourceType);
+  }
+
+  let handle = slugifyHandle(name);
+  const clash = db
+    .prepare('SELECT id FROM theme_templates WHERE resource_type = ? AND handle = ?')
+    .get(resourceType, handle);
+  if (clash) handle = `${handle}-${Date.now().toString().slice(-4)}`;
+
+  const draftJson = source?.draft_json || '{"sections":[],"settings":null}';
+  const publishedJson = draftJson;
+  const ins = db
+    .prepare(
+      `INSERT INTO theme_templates (resource_type, handle, name, is_default, draft_json, published_json, updated_by)
+       VALUES (?, ?, ?, 0, ?, ?, ?)`
+    )
+    .run(resourceType, handle, name, draftJson, publishedJson, req.admin.sub);
+
+  logAdminAction(db, { adminUserId: req.admin.sub, action: 'theme_template.create', entityType: 'theme_template', entityId: Number(ins.lastInsertRowid), meta: { resourceType, name, handle } });
+  return sendSuccess(res, { id: Number(ins.lastInsertRowid), resourceType, handle, name, isDefault: false, assignedCount: 0 }, undefined, 201);
+});
+
+/** PATCH /api/v1/admin/cms/theme/templates/:id — Rename template */
+router.patch('/admin/cms/theme/templates/:id', requireRole(...CONTENT_WRITE), validate({ body: renameTemplateSchema }), (req, res, next) => {
+  const db = getDb();
+  const id = Number(req.params.id);
+  const existing = db.prepare('SELECT id FROM theme_templates WHERE id = ?').get(id);
+  if (!existing) return next(new AppError(404, 'TEMPLATE_NOT_FOUND', 'Theme template not found.'));
+  db.prepare(
+    "UPDATE theme_templates SET name = ?, updated_by = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
+  ).run(req.body.name, req.admin.sub, id);
+  return sendSuccess(res, { id, name: req.body.name });
+});
+
+/** PUT /api/v1/admin/cms/theme/templates/:id/draft — Save draft JSON */
+router.put('/admin/cms/theme/templates/:id/draft', requireRole(...CONTENT_WRITE), (req, res, next) => {
+  const db = getDb();
+  const id = Number(req.params.id);
+  const existing = db.prepare('SELECT id, resource_type FROM theme_templates WHERE id = ?').get(id);
+  if (!existing) return next(new AppError(404, 'TEMPLATE_NOT_FOUND', 'Theme template not found.'));
+  const sections = Array.isArray(req.body?.sections) ? req.body.sections : [];
+  const settings = req.body?.settings && typeof req.body.settings === 'object' ? req.body.settings : null;
+  const json = JSON.stringify({ sections, settings });
+  runInTransaction(db, () => {
+    db.prepare(
+      "UPDATE theme_templates SET draft_json = ?, updated_by = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
+    ).run(json, req.admin.sub, id);
+    // Keep legacy cms_theme_drafts in sync for home/default
+    if (existing.resource_type === 'home') {
+      db.prepare(
+        `INSERT INTO cms_theme_drafts (page_key, draft_json, published_json, updated_by, updated_at)
+         VALUES ('home', ?, '[]', ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+         ON CONFLICT(page_key) DO UPDATE SET draft_json = excluded.draft_json, updated_by = excluded.updated_by, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+      ).run(json, req.admin.sub);
+    }
+  });
+  return sendSuccess(res, { id, saved: true, draft: sections, settings });
+});
+
+/** POST /api/v1/admin/cms/theme/templates/:id/publish — Publish draft -> live */
+router.post('/admin/cms/theme/templates/:id/publish', requireRole(...CONTENT_WRITE), (req, res, next) => {
+  const db = getDb();
+  const id = Number(req.params.id);
+  const row = db.prepare('SELECT id, resource_type, draft_json FROM theme_templates WHERE id = ?').get(id);
+  if (!row) return next(new AppError(404, 'TEMPLATE_NOT_FOUND', 'Theme template not found.'));
+  runInTransaction(db, () => {
+    db.prepare(
+      "UPDATE theme_templates SET published_json = draft_json, updated_by = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
+    ).run(req.admin.sub, id);
+    if (row.resource_type === 'home') {
+      db.prepare(
+        `INSERT INTO cms_theme_drafts (page_key, draft_json, published_json, updated_by, updated_at)
+         VALUES ('home', ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+         ON CONFLICT(page_key) DO UPDATE SET draft_json = excluded.draft_json, published_json = excluded.published_json, updated_by = excluded.updated_by, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+      ).run(row.draft_json, row.draft_json, req.admin.sub);
+    }
+  });
+  logAdminAction(db, { adminUserId: req.admin.sub, action: 'theme_template.publish', entityType: 'theme_template', entityId: id });
+  return sendSuccess(res, { id, publishedAt: new Date().toISOString() });
+});
+
+/** PUT /api/v1/admin/cms/theme/templates/:id/assignments — Assign resources to template */
+router.put('/admin/cms/theme/templates/:id/assignments', requireRole(...CONTENT_WRITE), validate({ body: assignmentsSchema }), (req, res, next) => {
+  const db = getDb();
+  const id = Number(req.params.id);
+  const tmpl = db.prepare('SELECT id, resource_type, is_default FROM theme_templates WHERE id = ?').get(id);
+  if (!tmpl) return next(new AppError(404, 'TEMPLATE_NOT_FOUND', 'Theme template not found.'));
+  if (!['product', 'collection', 'page', 'article'].includes(tmpl.resource_type)) {
+    return next(new AppError(400, 'NOT_ASSIGNABLE', 'This template type cannot have individual resource assignments.'));
+  }
+
+  runInTransaction(db, () => {
+    db.prepare('DELETE FROM theme_template_assignments WHERE template_id = ?').run(id);
+    if (tmpl.is_default !== 1) {
+      const upsert = db.prepare(
+        `INSERT INTO theme_template_assignments (resource_type, resource_id, template_id)
+         VALUES (?, ?, ?)
+         ON CONFLICT(resource_type, resource_id) DO UPDATE SET template_id = excluded.template_id`
+      );
+      for (const rid of req.body.resourceIds) {
+        upsert.run(tmpl.resource_type, rid, id);
+      }
+    }
+  });
+
+  const payload = listTemplatesWithCounts(db);
+  return sendSuccess(res, { id, assignedIds: req.body.resourceIds, grouped: payload.grouped });
+});
+
+/** DELETE /api/v1/admin/cms/theme/templates/:id — Delete non-default custom template */
+router.delete('/admin/cms/theme/templates/:id', requireRole(...CONTENT_WRITE), (req, res, next) => {
+  const db = getDb();
+  const id = Number(req.params.id);
+  const tmpl = db.prepare('SELECT id, is_default FROM theme_templates WHERE id = ?').get(id);
+  if (!tmpl) return next(new AppError(404, 'TEMPLATE_NOT_FOUND', 'Theme template not found.'));
+  if (tmpl.is_default === 1) {
+    return next(new AppError(400, 'CANNOT_DELETE_DEFAULT', 'Default templates cannot be deleted.'));
+  }
+  runInTransaction(db, () => {
+    db.prepare('DELETE FROM theme_template_assignments WHERE template_id = ?').run(id);
+    db.prepare('DELETE FROM theme_templates WHERE id = ?').run(id);
+  });
+  logAdminAction(db, { adminUserId: req.admin.sub, action: 'theme_template.delete', entityType: 'theme_template', entityId: id });
+  return sendSuccess(res, { deleted: true });
+});
+
 router.get('/admin/cms/theme/:pageKey', requireRole(...ALL_ROLES), (req, res) => {
   const db = getDb();
   const pageKey = String(req.params.pageKey);

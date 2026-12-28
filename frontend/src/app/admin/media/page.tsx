@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState, type DragEvent } from 'react';
-import { Copy, FolderSync, LayoutGrid, List, Loader2, Search, Trash2, Upload } from 'lucide-react';
+import { Copy, Film, FolderSync, LayoutGrid, List, Loader2, Play, Search, Trash2, Upload } from 'lucide-react';
 import { AdminShell } from '@/components/admin/AdminShell';
 import {
   ConfirmDialog,
   PolarisButton,
   PolarisCard,
 } from '@/components/admin/AdminPrimitives';
+import { isVideoMedia } from '@/components/ui/MediaRenderer';
 import { useAdminAuth } from '@/context/AdminAuthContext';
 import { apiFetch } from '@/lib/api';
 
@@ -14,6 +15,7 @@ interface MediaRow {
   filename: string;
   url: string;
   mimeType: string;
+  mediaType?: 'image' | 'video';
   sizeBytes?: number | null;
   altText: string | null;
   folder: string;
@@ -31,6 +33,7 @@ export default function AdminMediaLibraryPage() {
   const { token } = useAdminAuth();
   const [assets, setAssets] = useState<MediaRow[]>([]);
   const [q, setQ] = useState('');
+  const [typeFilter, setTypeFilter] = useState<'all' | 'image' | 'video'>('all');
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [uploadingCount, setUploadingCount] = useState(0);
   const [syncing, setSyncing] = useState(false);
@@ -42,11 +45,15 @@ export default function AdminMediaLibraryPage() {
 
   const load = useCallback(async () => {
     if (!token) return;
-    const res = await apiFetch<MediaRow[]>(`/admin/cms/media${q ? `?q=${encodeURIComponent(q)}` : ''}`, {
+    const params = new URLSearchParams();
+    if (q) params.set('q', q);
+    if (typeFilter !== 'all') params.set('type', typeFilter);
+    const qs = params.toString();
+    const res = await apiFetch<MediaRow[]>(`/admin/cms/media${qs ? `?${qs}` : ''}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     setAssets(res.data);
-  }, [token, q]);
+  }, [token, q, typeFilter]);
 
   useEffect(() => {
     load();
@@ -63,13 +70,16 @@ export default function AdminMediaLibraryPage() {
     let success = 0;
 
     for (const file of files) {
-      if (!/^image\/(jpeg|jpg|png|webp|avif)$/i.test(file.type)) {
-        setError(`"${file.name}" is not supported (use JPG, PNG, WEBP, or AVIF).`);
+      const isImg = /^image\/(jpeg|jpg|png|webp|avif)$/i.test(file.type);
+      const isVid = /^video\/(mp4|webm|quicktime)$/i.test(file.type);
+      if (!isImg && !isVid) {
+        setError(`"${file.name}" is not supported (Images: JPG, PNG, WEBP, AVIF · Videos: MP4, WEBM, MOV).`);
         setUploadingCount((c) => Math.max(0, c - 1));
         continue;
       }
-      if (file.size > 10 * 1024 * 1024) {
-        setError(`"${file.name}" exceeds the 10 MB upload limit.`);
+      const maxBytes = isVid ? 50 * 1024 * 1024 : 10 * 1024 * 1024;
+      if (file.size > maxBytes) {
+        setError(`"${file.name}" exceeds the ${isVid ? '50 MB video' : '10 MB image'} upload limit.`);
         setUploadingCount((c) => Math.max(0, c - 1));
         continue;
       }
@@ -154,7 +164,7 @@ export default function AdminMediaLibraryPage() {
             Upload Files
             <input
               type="file"
-              accept="image/jpeg,image/png,image/webp,image/avif"
+              accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime"
               multiple
               onChange={(e) => {
                 if (e.target.files) uploadFiles(e.target.files);
@@ -189,14 +199,14 @@ export default function AdminMediaLibraryPage() {
         <label className="flex cursor-pointer flex-col items-center">
           <Upload className="h-6 w-6 text-[#616161]" />
           <p className="mt-2 text-[13px] font-medium text-[#1A1A1A]">
-            Drag &amp; drop jewellery images here, or click to browse
+            Drag &amp; drop jewellery images or videos here, or click to browse
           </p>
           <p className="mt-0.5 text-[11.5px] text-[#616161]">
-            JPG, PNG, WEBP, AVIF • Up to 10 MB per file • Saved securely to local backend storage
+            Images: JPG, PNG, WEBP, AVIF (max 10 MB) · Videos: MP4 (H.264), WEBM, MOV (max 50 MB)
           </p>
           <input
             type="file"
-            accept="image/jpeg,image/png,image/webp,image/avif"
+            accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime"
             multiple
             onChange={(e) => {
               if (e.target.files) uploadFiles(e.target.files);
@@ -210,7 +220,25 @@ export default function AdminMediaLibraryPage() {
       <PolarisCard
         title={`Files (${assets.length})`}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex rounded-lg border border-[#D4D4D4] bg-[#F6F6F7] p-0.5 text-[11.5px]">
+              {([
+                { id: 'all', label: 'All' },
+                { id: 'image', label: 'Images' },
+                { id: 'video', label: 'Videos' },
+              ] as const).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setTypeFilter(tab.id)}
+                  className={`cursor-pointer rounded-md px-2.5 py-1 font-medium transition-colors ${
+                    typeFilter === tab.id ? 'bg-white text-[#1A1A1A] shadow-xs' : 'text-[#616161] hover:text-[#1A1A1A]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8A8A8A]" />
               <input
@@ -240,35 +268,49 @@ export default function AdminMediaLibraryPage() {
                 <Loader2 className="mb-1 h-5 w-5 animate-spin" /> Uploading…
               </div>
             ))}
-            {assets.map((a) => (
-              <div key={a.id} className="overflow-hidden rounded-lg border border-[#E3E3E3] bg-white">
-                <div className="aspect-square bg-[#F6F6F7]">
-                  <img src={a.url} alt={a.altText || a.filename} className="h-full w-full object-cover" />
-                </div>
-                <div className="p-2">
-                  <p className="truncate text-[11.5px] font-medium text-[#1A1A1A]" title={a.filename}>
-                    {a.filename}
-                  </p>
-                  <p className="text-[10px] text-[#8A8A8A]">{formatBytes(a.sizeBytes)}</p>
-                  <div className="mt-1.5 flex items-center justify-between">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard?.writeText(a.url);
-                        setCopiedId(a.id);
-                        window.setTimeout(() => setCopiedId(null), 1500);
-                      }}
-                      className="inline-flex cursor-pointer items-center gap-1 text-[10.5px] text-[#616161] hover:text-[#1A1A1A]"
-                    >
-                      <Copy className="h-3 w-3" /> {copiedId === a.id ? 'Copied' : 'URL'}
-                    </button>
-                    <button type="button" onClick={() => setDeleteId(a.id)} className="cursor-pointer text-[#616161] hover:text-[#C5283D]">
-                      <Trash2 className="h-3 w-3" />
-                    </button>
+            {assets.map((a) => {
+              const isVid = isVideoMedia(a.url, a.mediaType || a.mimeType);
+              return (
+                <div key={a.id} className="overflow-hidden rounded-lg border border-[#E3E3E3] bg-white">
+                  <div className="relative aspect-square bg-[#F6F6F7]">
+                    {isVid ? (
+                      <>
+                        <video src={a.url} preload="metadata" muted className="h-full w-full object-cover" />
+                        <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded bg-black/70 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-white">
+                          <Play className="h-2.5 w-2.5 fill-white" /> Video
+                        </span>
+                      </>
+                    ) : (
+                      <img src={a.url} alt={a.altText || a.filename} className="h-full w-full object-cover" />
+                    )}
+                  </div>
+                  <div className="p-2">
+                    <p className="truncate text-[11.5px] font-medium text-[#1A1A1A]" title={a.filename}>
+                      {a.filename}
+                    </p>
+                    <p className="text-[10px] text-[#8A8A8A]">
+                      {formatBytes(a.sizeBytes)}{isVid ? ' · Video' : ''}
+                    </p>
+                    <div className="mt-1.5 flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(a.url);
+                          setCopiedId(a.id);
+                          window.setTimeout(() => setCopiedId(null), 1500);
+                        }}
+                        className="inline-flex cursor-pointer items-center gap-1 text-[10.5px] text-[#616161] hover:text-[#1A1A1A]"
+                      >
+                        <Copy className="h-3 w-3" /> {copiedId === a.id ? 'Copied' : 'URL'}
+                      </button>
+                      <button type="button" onClick={() => setDeleteId(a.id)} className="cursor-pointer text-[#616161] hover:text-[#C5283D]">
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -283,22 +325,31 @@ export default function AdminMediaLibraryPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F1F1F1]">
-                {assets.map((a) => (
-                  <tr key={a.id} className="hover:bg-[#FAFAFA]">
-                    <td className="flex items-center gap-2.5 py-2 pr-3">
-                      <img src={a.url} alt="" className="h-9 w-9 rounded object-cover" />
-                      <span className="font-medium text-[#1A1A1A]">{a.filename}</span>
-                    </td>
-                    <td className="py-2 pr-3 text-[#616161]">{a.folder}</td>
-                    <td className="tabular-nums py-2 pr-3 text-[#616161]">{formatBytes(a.sizeBytes)}</td>
-                    <td className="py-2 pr-3 text-[#616161]">{a.altText || '—'}</td>
-                    <td className="py-2 text-right">
-                      <button type="button" onClick={() => setDeleteId(a.id)} className="cursor-pointer text-[#616161] hover:text-[#C5283D]">
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {assets.map((a) => {
+                  const isVid = isVideoMedia(a.url, a.mediaType || a.mimeType);
+                  return (
+                    <tr key={a.id} className="hover:bg-[#FAFAFA]">
+                      <td className="flex items-center gap-2.5 py-2 pr-3">
+                        {isVid ? (
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-[#2C221F] text-white">
+                            <Film className="h-4 w-4" />
+                          </div>
+                        ) : (
+                          <img src={a.url} alt="" className="h-9 w-9 shrink-0 rounded object-cover" />
+                        )}
+                        <span className="font-medium text-[#1A1A1A]">{a.filename}</span>
+                      </td>
+                      <td className="py-2 pr-3 text-[#616161]">{a.folder}</td>
+                      <td className="tabular-nums py-2 pr-3 text-[#616161]">{formatBytes(a.sizeBytes)}</td>
+                      <td className="py-2 pr-3 text-[#616161]">{a.altText || '—'}</td>
+                      <td className="py-2 text-right">
+                        <button type="button" onClick={() => setDeleteId(a.id)} className="cursor-pointer text-[#616161] hover:text-[#C5283D]">
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

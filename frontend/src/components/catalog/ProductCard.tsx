@@ -15,7 +15,6 @@ export interface ProductCardProps {
   isWishlisted?: boolean;
   onWishlistToggle?: (productId: number) => void;
   wishlistLoading?: boolean;
-  imageFit?: 'cover' | 'contain';
 }
 
 const SIZE_SENSITIVE_CATEGORIES = new Set([
@@ -28,39 +27,30 @@ const SIZE_SENSITIVE_CATEGORIES = new Set([
   'bangles',
 ]);
 
+function cleanDisplayTitle(name: string): string {
+  return name.replace(/\s*\(Sample\)\s*$/i, '').trim();
+}
+
 function getSingleBadge(
   product: ProductListItem,
-  isOutOfStock: boolean,
-  discountPercent: number | null
+  isOutOfStock: boolean
 ): { label: string; className: string } | null {
   if (isOutOfStock) {
     return {
       label: 'Sold Out',
-      className: 'bg-[#24211F]/80 text-white',
+      className: 'bg-[#3E2B2A]/80 text-[#FAF7F0]',
     };
   }
-  if (product.isDemo) {
+  if (product.isFeatured) {
     return {
-      label: 'DEMO',
-      className: 'bg-amber-50/95 text-amber-900 border border-amber-200/80',
-    };
-  }
-  if (discountPercent && discountPercent > 0) {
-    return {
-      label: `-${discountPercent}%`,
-      className: 'bg-heritage text-ivory',
-    };
-  }
-  if (product.certifications?.hasIgiCert || product.certifications?.hasSglCert) {
-    return {
-      label: 'Verified',
-      className: 'bg-white/92 text-ink border border-[#ECE7DF]',
+      label: 'Bestseller',
+      className: 'bg-white/90 text-[#5A413F] border border-[#E5DDD6]/80',
     };
   }
   if (product.isReadyToShip) {
     return {
       label: 'Ready to Ship',
-      className: 'bg-white/92 text-heritage border border-[#ECE7DF]',
+      className: 'bg-white/90 text-[#5A413F] border border-[#E5DDD6]/80',
     };
   }
   return null;
@@ -72,13 +62,13 @@ export function ProductCard({
   isWishlisted: controlledWishlisted,
   onWishlistToggle,
   wishlistLoading: controlledWishlistLoading = false,
-  imageFit = 'cover',
 }: ProductCardProps) {
   const isCompact = variant === 'compact';
   const navigate = useNavigate();
   const { token } = useAuth();
   const { addItem } = useCart();
 
+  const displayTitle = cleanDisplayTitle(product.name);
   const swatches: ProductMetalSwatch[] = product.metalSwatches ?? [];
   const hasMultipleSwatches = swatches.length > 1;
   const visibleSwatches = hasMultipleSwatches ? swatches.slice(0, 4) : [];
@@ -101,16 +91,14 @@ export function ProductCard({
       ? product.secondaryImage.url
       : null;
 
-  const isCalculated =
-    activeSwatch?.pricePaise != null || product.priceBreakup?.status === 'calculated';
   const displayPricePaise = activeSwatch?.pricePaise ?? product.displayPricePaise;
+  const hasValidPrice = typeof displayPricePaise === 'number' && displayPricePaise > 0;
   const compareAtPaise =
-    product.compareAtPricePaise && displayPricePaise && product.compareAtPricePaise > displayPricePaise
+    hasValidPrice &&
+    typeof product.compareAtPricePaise === 'number' &&
+    product.compareAtPricePaise > displayPricePaise
       ? product.compareAtPricePaise
       : null;
-  const discountPercent = compareAtPaise
-    ? Math.round(((compareAtPaise - displayPricePaise!) / compareAtPaise) * 100)
-    : null;
 
   const hasTrackedStock = Boolean(product.defaultVariant && product.defaultVariant.id > 0);
   const isOutOfStock =
@@ -124,12 +112,12 @@ export function ProductCard({
 
   const canQuickAdd =
     !isOutOfStock &&
-    isCalculated &&
+    hasValidPrice &&
     hasTrackedStock &&
     !needsSizeSelection &&
     Boolean(activeSwatch?.variantId || product.defaultVariant?.id);
 
-  const badge = getSingleBadge(product, isOutOfStock, discountPercent);
+  const badge = getSingleBadge(product, isOutOfStock);
 
   const specParts: string[] = [];
   if (product.availablePurities?.length > 0) {
@@ -142,9 +130,9 @@ export function ProductCard({
   }
   const microLabel =
     specParts.length > 0
-      ? specParts.join(' • ')
+      ? specParts.join(' · ')
       : product.certifications?.hasIgiCert || product.certifications?.hasSglCert
-        ? 'Verified Certificate'
+        ? 'Certified Lab-Grown'
         : product.category?.name || '';
 
   const showRating =
@@ -224,112 +212,105 @@ export function ProductCard({
     setSelectedSwatchIdx(idx);
   }
 
-  const imageFitClasses =
-    imageFit === 'contain' ? 'object-contain p-4' : 'object-cover object-center';
-
   return (
     <article
-      className="group relative flex h-full flex-col bg-transparent"
+      className="group relative flex h-full flex-col bg-transparent font-sans"
       data-product-slug={product.slug}
     >
-      {/* Media Container */}
-      <div
-        className={`relative w-full overflow-hidden rounded-[2px] border border-[#ECE7DF]/70 bg-[#F7F5F2] transition-colors duration-250 ease-out [@media(hover:hover)_and_(pointer:fine)]:group-hover:border-[#D9D0C3] ${
-          isCompact ? 'aspect-square' : 'aspect-[4/5]'
-        }`}
-      >
+      {/* Full-bleed locked 4:5 Editorial Image Frame */}
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[4px] bg-[#FAF7F0]">
         <Link
           href={targetHref}
-          aria-label={`View ${product.name}`}
-          className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heritage focus-visible:ring-offset-2"
+          aria-label={`View ${displayTitle}`}
+          className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5A413F] focus-visible:ring-offset-2"
         >
           {primaryImageSrc ? (
             <>
               <SmoothImage
                 src={primaryImageSrc}
-                alt={product.primaryImage?.altText || product.name}
-                className={`h-full w-full ${imageFitClasses} transition-[transform,opacity] duration-500 ease-out motion-reduce:transform-none motion-reduce:transition-none ${
+                alt={product.primaryImage?.altText || displayTitle}
+                className={`h-full w-full object-cover object-center transition-[transform,opacity] duration-500 ease-out motion-reduce:transform-none motion-reduce:transition-none ${
                   isOutOfStock ? 'opacity-70 saturate-[0.75]' : ''
                 } ${
                   secondaryImageSrc
                     ? '[@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-0'
-                    : '[@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.04]'
+                    : '[@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.03]'
                 }`}
               />
               {secondaryImageSrc && (
                 <img
                   src={secondaryImageSrc}
-                  alt={product.secondaryImage?.altText || `${product.name} alternate view`}
+                  alt={product.secondaryImage?.altText || `${displayTitle} alternate view`}
                   loading="lazy"
-                  className={`pointer-events-none absolute inset-0 h-full w-full ${imageFitClasses} opacity-0 transition-opacity duration-500 ease-out motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100`}
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-0 transition-opacity duration-500 ease-out motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100"
                 />
               )}
             </>
           ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-stone/45">
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-[#75605D]/50">
               <Gem className="h-8 w-8 stroke-[1]" />
-              <span className="font-sans text-[10px] uppercase tracking-[0.12em]">
-                Photo pending
+              <span className="font-sans text-[10px] uppercase tracking-[0.14em]">
+                Image coming soon
               </span>
             </div>
           )}
         </Link>
 
-        {/* Single Minimal Top-Left Badge */}
+        {/* Conditional Single Understated Top-Left Micro-Badge */}
         {badge && (
           <span
-            className={`pointer-events-none absolute left-2.5 top-2.5 z-10 rounded-[2px] px-2 py-0.5 font-sans text-[9.5px] font-medium uppercase tracking-[0.1em] ${badge.className}`}
+            className={`pointer-events-none absolute left-2.5 top-2.5 z-10 rounded-[2px] px-2 py-0.5 font-sans text-[9.5px] font-medium uppercase tracking-[0.12em] ${badge.className}`}
           >
             {badge.label}
           </span>
         )}
 
-        {/* Top-Right Wishlist Heart (sibling button, never nested inside Link) */}
+        {/* Quiet Top-Right Wishlist Heart */}
         <button
           type="button"
           onClick={handleWishlistClick}
           disabled={wishBusy}
-          aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
+          aria-label={isWishlisted ? `Remove ${displayTitle} from wishlist` : `Save ${displayTitle} to wishlist`}
           aria-pressed={isWishlisted}
-          className={`absolute right-2 top-2 z-10 flex h-8 w-8 min-h-[32px] min-w-[32px] cursor-pointer items-center justify-center rounded-full border transition-[background-color,color,border-color,opacity,transform] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heritage focus-visible:ring-offset-1 motion-reduce:transition-none sm:right-2.5 sm:top-2.5 ${
+          className={`absolute right-2.5 top-2.5 z-10 flex h-8 w-8 min-h-[32px] min-w-[32px] cursor-pointer items-center justify-center rounded-full border transition-[background-color,color,border-color,opacity] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5A413F] focus-visible:ring-offset-1 motion-reduce:transition-none ${
             isWishlisted
-              ? 'border-heritage/20 bg-white text-heritage opacity-100 shadow-sm'
-              : 'border-transparent bg-white/85 text-ink/80 opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-85 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[#E4DCD0] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white [@media(hover:hover)_and_(pointer:fine)]:hover:text-heritage'
+              ? 'border-[#5A413F]/15 bg-white text-[#5A413F]'
+              : 'border-transparent bg-white/80 text-[#3E2B2A]/80 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[#E5DDD6] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white [@media(hover:hover)_and_(pointer:fine)]:hover:text-[#5A413F]'
           }`}
         >
           {wishBusy ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin stroke-[1.6]" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin stroke-[1.5]" />
           ) : (
             <Heart
               className={`h-3.5 w-3.5 stroke-[1.5] transition-colors ${
-                isWishlisted ? 'fill-heritage text-heritage' : ''
+                isWishlisted ? 'fill-[#5A413F] text-[#5A413F]' : ''
               }`}
             />
           )}
         </button>
 
-        {/* Desktop Hover Bottom Action Strip (hidden on touch/compact cards to keep imagery clean) */}
+        {/* Subtle Bottom-Edge Hover Action Bar (desktop fine-pointer only, zero CLS) */}
         {!isCompact && (
-          <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 z-10 hidden sm:block">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 hidden sm:block">
             <button
               type="button"
               onClick={handleQuickAddClick}
               disabled={isOutOfStock || adding}
               aria-label={
                 isOutOfStock
-                  ? `${product.name} is sold out`
+                  ? `${displayTitle} is sold out`
                   : canQuickAdd
-                    ? `Quick add ${product.name} to bag`
+                    ? `Quick add ${displayTitle} to bag`
                     : needsSizeSelection
-                      ? `Select size for ${product.name}`
-                      : `View ${product.name}`
+                      ? `Select size for ${displayTitle}`
+                      : `View ${displayTitle}`
               }
-              className={`pointer-events-auto flex w-full translate-y-2 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 font-sans text-[10px] font-medium uppercase tracking-[0.14em] opacity-0 backdrop-blur-sm transition-[opacity,transform,background-color,color,border-color] duration-250 ease-out focus-visible:translate-y-0 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heritage motion-reduce:transform-none motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-y-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 ${
+              className={`pointer-events-auto flex w-full translate-y-full cursor-pointer items-center justify-center gap-1.5 border-t px-3 py-2.5 font-sans text-[10px] font-medium uppercase tracking-[0.16em] opacity-0 backdrop-blur-sm transition-[opacity,transform,background-color,color,border-color] duration-300 ease-out focus-visible:translate-y-0 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5A413F] motion-reduce:transform-none motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-y-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 ${
                 isOutOfStock
-                  ? 'cursor-not-allowed border-[#DCD5CA] bg-white/90 text-stone'
+                  ? 'cursor-not-allowed border-[#E5DDD6] bg-[#FAF7F0]/95 text-[#75605D]'
                   : added
-                    ? 'border-heritage bg-heritage text-ivory'
-                    : 'border-[#E7E2DA] bg-white/92 text-ink hover:border-heritage hover:bg-heritage hover:text-ivory'
+                    ? 'border-[#5A413F] bg-[#5A413F] text-[#FAF7F0]'
+                    : 'border-[#E5DDD6] bg-white/95 text-[#3E2B2A] hover:border-[#5A413F] hover:bg-[#5A413F] hover:text-[#FAF7F0]'
               }`}
             >
               {adding ? (
@@ -356,9 +337,9 @@ export function ProductCard({
         )}
       </div>
 
-      {/* Content Stack Below Image */}
+      {/* Strict Vertical Content Stack */}
       <div className={`flex flex-1 flex-col ${isCompact ? 'pt-2.5' : 'pt-3.5'}`}>
-        {/* Metal Tone Swatches (only if > 1 variant swatch exists) */}
+        {/* Optional Subtle Metal Swatches */}
         {visibleSwatches.length > 0 && (
           <div className="mb-2 flex items-center gap-1.5 overflow-hidden">
             {visibleSwatches.map((swatch, idx) => {
@@ -368,11 +349,11 @@ export function ProductCard({
                   key={swatch.id}
                   type="button"
                   onClick={(e) => handleSwatchClick(e, idx)}
-                  aria-label={`Select ${swatch.label} finish for ${product.name}`}
+                  aria-label={`Select ${swatch.label} finish for ${displayTitle}`}
                   aria-pressed={isSelected}
                   title={swatch.label}
-                  className={`flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-[border-color,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heritage focus-visible:ring-offset-1 ${
-                    isSelected ? 'border-ink' : 'border-transparent hover:border-stone/50'
+                  className={`flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5A413F] focus-visible:ring-offset-1 ${
+                    isSelected ? 'border-[#5A413F]' : 'border-transparent hover:border-[#75605D]/50'
                   }`}
                 >
                   <span
@@ -383,57 +364,55 @@ export function ProductCard({
               );
             })}
             {overflowSwatches > 0 && (
-              <span className="font-sans text-[10px] text-stone">+{overflowSwatches}</span>
+              <span className="font-sans text-[10px] text-[#75605D]">+{overflowSwatches}</span>
             )}
           </div>
         )}
 
-        {/* Micro-label (short real spec or category) */}
-        {microLabel && (
-          <p className="truncate font-sans text-[10px] uppercase tracking-[0.12em] text-stone">
-            {microLabel}
-          </p>
-        )}
-
-        {/* Product Title — clamped to 2 lines with consistent min-height so price rows align */}
+        {/* Product Title — clamped to 2 lines with consistent min-h so rows align razor-straight */}
         <h3
-          className={`mt-1 line-clamp-2 font-sans font-normal leading-[1.35] text-ink transition-colors duration-200 ${
+          className={`line-clamp-2 font-sans font-normal leading-[1.35] text-[#3E2B2A] ${
             isCompact
               ? 'min-h-[2.7em] text-[12.5px]'
-              : 'min-h-[2.7em] text-[13px] sm:text-[13.5px]'
+              : 'min-h-[2.7em] text-[13.5px] sm:text-[14px]'
           }`}
         >
           <Link
             href={targetHref}
-            className="hover:text-heritage focus-visible:rounded-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heritage focus-visible:ring-offset-1"
+            className="transition-colors duration-200 hover:text-[#5A413F] focus-visible:rounded-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5A413F] focus-visible:ring-offset-1"
           >
-            {product.name}
+            {displayTitle}
           </Link>
         </h3>
 
-        {/* Price Row + Optional Real Rating */}
-        <div className="mt-auto pt-2">
+        {/* Short Real Metal / Diamond Micro-line */}
+        {microLabel && (
+          <p className="mt-1 truncate font-sans text-[11px] font-normal tracking-[0.02em] text-[#75605D]">
+            {microLabel}
+          </p>
+        )}
+
+        {/* Honest INR Price Row (always aligned to card bottom) */}
+        <div className="mt-auto pt-2.5">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <span
-              className={`tabular-nums font-sans font-semibold text-ink ${
-                isCompact ? 'text-[13px]' : 'text-[13.5px] sm:text-[14.5px]'
-              } ${isOutOfStock ? 'text-stone' : ''}`}
+              className={`tabular-nums font-sans font-semibold ${
+                isCompact ? 'text-[13px]' : 'text-[14px] sm:text-[14.5px]'
+              } ${isOutOfStock || !hasValidPrice ? 'text-[#75605D]' : 'text-[#3E2B2A]'}`}
             >
-              {isCalculated && displayPricePaise != null
-                ? formatInrFromPaise(displayPricePaise)
-                : 'Price pending'}
+              {hasValidPrice ? formatInrFromPaise(displayPricePaise) : 'Price on request'}
             </span>
             {compareAtPaise && (
-              <span className="tabular-nums font-sans text-[11.5px] font-normal text-stone line-through">
+              <span className="tabular-nums font-sans text-[12px] font-normal text-[#75605D] line-through">
                 {formatInrFromPaise(compareAtPaise)}
               </span>
             )}
           </div>
 
           {showRating && (
-            <div className="mt-1 flex items-center gap-1 font-sans text-[11px] text-stone">
-              <Star className="h-3 w-3 fill-champagne text-champagne" />
-              <span className="tabular-nums font-medium text-ink">
+            <div className="mt-1 flex items-center gap-1 font-sans text-[11px] text-[#75605D]">
+              <Star className="h-3 w-3 fill-[#5A413F] text-[#5A413F]" />
+              <span className="tabular-nums font-medium text-[#3E2B2A]">
                 {product.averageRating!.toFixed(1)}
               </span>
               <span className="tabular-nums">({product.reviewCount})</span>
@@ -441,7 +420,7 @@ export function ProductCard({
           )}
 
           {isOutOfStock && (
-            <p className="mt-1 font-sans text-[10.5px] uppercase tracking-[0.08em] text-stone/80">
+            <p className="mt-1 font-sans text-[10px] uppercase tracking-[0.1em] text-[#75605D]">
               Currently unavailable
             </p>
           )}

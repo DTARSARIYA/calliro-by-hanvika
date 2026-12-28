@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useRouter } from '@/compat/navigation';
+import { useRouter, useSearchParams } from '@/compat/navigation';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
@@ -8,11 +8,25 @@ import { apiFetch } from '@/lib/api';
 import { useAuth, type CustomerProfile } from '@/context/AuthContext';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
 
+const GUEST_TOKEN_KEY = 'calliro_guest_cart_token';
+
+function getSafeNextPath(raw: string | null): string {
+  if (!raw) return '/account';
+  if (raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/\\')) {
+    return raw;
+  }
+  return '/account';
+}
+
 export default function LoginPage() {
-  useDocumentMeta('Sign In or Create Account | Calliro by Harvika');
+  useDocumentMeta('Sign In or Create Account | Calliro by Hanvika');
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const safeNext = getSafeNextPath(searchParams.get('next'));
+  const initialMode = searchParams.get('mode') === 'register' ? 'register' : 'login';
+
   const { setSession } = useAuth();
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [authMode, setAuthMode] = useState<'login' | 'register'>(initialMode);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -31,17 +45,38 @@ export default function LoginPage() {
     setBusy(true);
     try {
       const endpoint = authMode === 'register' ? '/auth/register' : '/auth/login';
+      const guestToken =
+        typeof window !== 'undefined' ? localStorage.getItem(GUEST_TOKEN_KEY) : null;
+      const headers: Record<string, string> = {};
+      if (guestToken) {
+        headers['x-cart-token'] = guestToken;
+      }
+
       const body =
         authMode === 'register'
-          ? { fullName: fullName.trim(), email: email.trim(), phone: phone.trim(), password }
-          : { email: email.trim(), password };
+          ? {
+              fullName: fullName.trim(),
+              email: email.trim(),
+              phone: phone.trim(),
+              password,
+              ...(guestToken ? { guestCartToken: guestToken } : {}),
+            }
+          : {
+              email: email.trim(),
+              password,
+              ...(guestToken ? { guestCartToken: guestToken } : {}),
+            };
 
       const res = await apiFetch<{ token: string; customer: CustomerProfile }>(endpoint, {
         method: 'POST',
+        headers,
         body: JSON.stringify(body),
       });
+      if (guestToken && typeof window !== 'undefined') {
+        localStorage.removeItem(GUEST_TOKEN_KEY);
+      }
       setSession(res.data.token, res.data.customer);
-      router.push('/account');
+      router.push(safeNext);
     } catch (err) {
       setError(
         err instanceof Error
@@ -65,9 +100,11 @@ export default function LoginPage() {
               {authMode === 'login' ? 'Sign In' : 'Create Account'}
             </h1>
             <p className="mt-1.5 text-xs text-stone">
-              {authMode === 'login'
-                ? 'Sign in with your email address and password.'
-                : 'Create your Calliro account to save addresses, wishlist, and orders.'}
+              {safeNext === '/checkout'
+                ? 'Please sign in or create an account to complete your order. Your shopping bag will be preserved.'
+                : authMode === 'login'
+                  ? 'Sign in with your email address and password.'
+                  : 'Create your Calliro account to save addresses, wishlist, and orders.'}
             </p>
 
             {/* Sign In / Create Account Switcher */}

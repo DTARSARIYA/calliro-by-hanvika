@@ -2,8 +2,9 @@ import crypto from 'node:crypto';
 import { Router } from 'express';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
-import { getDb } from '../config/db.js';
+import { getDb, runInTransaction } from '../config/db.js';
 import { env } from '../config/env.js';
+import { requireCustomerAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { AppError, sendSuccess } from '../middleware/errorHandler.js';
 import { evaluateCoupon } from '../services/couponService.js';
@@ -83,6 +84,71 @@ const updateItemSchema = z.object({
 
 const couponSchema = z.object({
   code: z.string().trim().min(2).max(40),
+});
+
+export function mergeGuestCartIntoCustomer(db, rawGuestToken, customerId) {
+  const guestToken = String(rawGuestToken || '').trim();
+  if (!guestToken || !customerId) {
+    return { merged: 0, guestCartFound: false };
+  }
+
+  return runInTransaction(db, () => {
+    const guestCart = db
+      .prepare('SELECT * FROM carts WHERE guest_token = ?')
+      .get(guestToken);
+    if (!guestCart || guestCart.customer_id === customerId) {
+      return { merged: 0, guestCartFound: false };
+    }
+
+    let userCart = db
+      .prepare('SELECT * FROM carts WHERE customer_id = ?')
+      .get(customerId);
+    if (!userCart) {
+      const ins = db
+        .prepare('INSERT INTO carts (customer_id) VALUES (?)')
+        .run(customerId);
+      userCart = db
+        .prepare('SELECT * FROM carts WHERE id = ?')
+        .get(ins.lastInsertRowid);
+    }
+
+    const guestItems = db
+      .prepare('SELECT product_id, variant_id, quantity FROM cart_items WHERE cart_id = ?')
+      .all(guestCart.id);
+
+    const upsertItem = db.prepare(
+      `INSERT INTO cart_items (cart_id, product_id, variant_id, quantity)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT(cart_id, variant_id) DO UPDATE SET
+         quantity = MIN(10, cart_items.quantity + excluded.quantity),
+         updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+    );
+
+    let mergedCount = 0;
+    for (const item of guestItems) {
+      upsertItem.run(userCart.id, item.product_id, item.variant_id, item.quantity);
+      mergedCount += 1;
+    }
+
+    if (guestCart.coupon_code && !userCart.coupon_code) {
+      db.prepare(
+        "UPDATE carts SET coupon_code = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
+      ).run(guestCart.coupon_code, userCart.id);
+    }
+
+    db.prepare('DELETE FROM cart_items WHERE cart_id = ?').run(guestCart.id);
+    db.prepare('DELETE FROM carts WHERE id = ?').run(guestCart.id);
+
+    return { merged: mergedCount, guestCartFound: true };
+  });
+}
+
+router.post('/cart/merge', requireCustomerAuth, (req, res) => {
+  const db = getDb();
+  const guestToken = req.headers['x-cart-token'] || req.body?.guestCartToken || '';
+  const result = mergeGuestCartIntoCustomer(db, guestToken, req.customer.sub);
+  const cart = getOrCreateCart(db, req);
+  return sendSuccess(res, { ...serializeCart(db, cart), mergeResult: result });
 });
 
 router.get('/cart', (req, res) => {

@@ -1,4 +1,4 @@
--- Calliro by Harvika — Additive Shopify-style CMS & Admin Suite Migration
+-- Calliro by Hanvika — Additive Shopify-style CMS & Admin Suite Migration
 -- Preserves all 35 existing tables and all live records.
 
 CREATE TABLE IF NOT EXISTS cms_pages (

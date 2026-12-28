@@ -4,6 +4,7 @@ import Link from '@/compat/link';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
+import { CmsPageSkeleton } from '@/components/ui/Skeletons';
 import { apiFetch } from '@/lib/api';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
 
@@ -22,7 +23,7 @@ export default function CmsPublicPage() {
   const [page, setPage] = useState<PublicCmsPage | null>(null);
   const [notFound, setNotFound] = useState(false);
 
-  useDocumentMeta(page?.seoTitle || page?.title || 'Calliro by Harvika');
+  useDocumentMeta(page?.seoTitle || page?.title || 'Calliro by Hanvika');
 
   useEffect(() => {
     setNotFound(false);
@@ -37,7 +38,7 @@ export default function CmsPublicPage() {
       <main className="flex-1 py-16">
         <Container className="max-w-3xl">
           {notFound ? (
-            <div className="border border-[#E7E2DA] bg-[#FAF8F5] p-10 text-center">
+            <div className="border border-[#E5DDD6] bg-[#FAF7F0] p-10 text-center">
               <h1 className="font-display text-3xl text-ink">Page not found</h1>
               <p className="mt-2 text-sm text-stone">
                 This page may be unpublished or moved.
@@ -47,12 +48,12 @@ export default function CmsPublicPage() {
               </Link>
             </div>
           ) : !page ? (
-            <p className="text-sm text-stone">Loading…</p>
+            <CmsPageSkeleton />
           ) : (
             <article className="space-y-6">
-              <div className="border-b border-[#E7E2DA] pb-6">
+              <div className="border-b border-[#E5DDD6] pb-6">
                 <p className="mb-2 font-sans text-[11px] font-medium uppercase tracking-[0.12em] text-champagne-dark">
-                  Calliro by Harvika
+                  Calliro by Hanvika
                 </p>
                 <h1 className="font-display text-4xl font-normal text-ink sm:text-5xl">
                   {page.title}

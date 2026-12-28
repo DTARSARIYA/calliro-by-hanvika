@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Link from '@/compat/link';
 import { BarChart3, Download, Gem, Search } from 'lucide-react';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { PolarisButton, PolarisCard, StatusPill } from '@/components/admin/AdminPrimitives';
 import { apiFetch } from '@/lib/api';
 import { formatInrFromPaise } from '@/lib/format';
@@ -250,11 +251,15 @@ export default function AdminOrdersPage() {
             </thead>
             <tbody className="divide-y divide-[#F1F1F1]">
               {loading ? (
-                <tr>
-                  <td colSpan={11} className="px-4 py-10 text-center text-[#616161]">
-                    Loading orders…
-                  </td>
-                </tr>
+                Array.from({ length: 6 }).map((_, r) => (
+                  <tr key={r}>
+                    {Array.from({ length: 11 }).map((__, c) => (
+                      <td key={c} className="px-3 py-3">
+                        <Skeleton className="h-3.5 w-full" />
+                      </td>
+                    ))}
+                  </tr>
+                ))
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={11} className="px-4 py-10 text-center text-[#616161]">

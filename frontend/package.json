@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Calliro by Harvika (India) — Pure React 19 + Vite + React Router DOM + TypeScript + Tailwind CSS storefront",
+  "description": "Calliro by Hanvika (India) — Pure React 19 + Vite + React Router DOM + TypeScript + Tailwind CSS storefront",
   "engines": {
     "node": ">=22.13.0"
   },

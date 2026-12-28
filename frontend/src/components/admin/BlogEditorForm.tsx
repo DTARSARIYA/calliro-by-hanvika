@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Link from '@/compat/link';
 import { Bold, ExternalLink, Heading2, Image as ImageIcon, Italic, List, Quote, X } from 'lucide-react';
+import { AdminEditorSkeleton } from '@/components/ui/Skeletons';
 import { AdminShell } from '@/components/admin/AdminShell';
 import {
   ConfirmDialog,
@@ -199,7 +200,7 @@ export function BlogEditorForm({ mode, articleId }: { mode: 'create' | 'edit'; a
       {err && <div className="mb-4 rounded-lg bg-[#FEE8EB] px-4 py-2 text-[12.5px] text-[#8E1F2E]">{err}</div>}
 
       {loading ? (
-        <div className="py-16 text-center text-[13px] text-[#616161]">Loading article…</div>
+        <AdminEditorSkeleton />
       ) : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_310px]">
           <div className="space-y-5">

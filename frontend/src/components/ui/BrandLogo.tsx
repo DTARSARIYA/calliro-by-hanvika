@@ -8,8 +8,8 @@ interface BrandLogoProps {
 }
 
 /**
- * Single source of truth for the Calliro by Harvika brand wordmark.
- * Always displays BOTH "Calliro" and "by Harvika" across desktop, tablet, and mobile.
+ * Single source of truth for the Calliro by Hanvika brand wordmark.
+ * Always displays BOTH "Calliro" and "by Hanvika" across desktop, tablet, and mobile.
  */
 export function BrandLogo({
   href = '/',
@@ -34,7 +34,7 @@ export function BrandLogo({
         Calliro
       </span>
       <span className={`mt-0.5 font-sans font-normal tracking-[0.14em] ${subSize} ${subColor}`}>
-        by Harvika
+        by Hanvika
       </span>
     </span>
   );

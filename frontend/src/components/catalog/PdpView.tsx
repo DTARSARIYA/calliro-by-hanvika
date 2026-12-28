@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Link from '@/compat/link';
 import {
-  Calendar,
+  Award,
+  Camera,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -11,17 +12,27 @@ import {
   Heart,
   IndianRupee,
   Maximize2,
+  MessageCircle,
+  Package,
+  Pencil,
+  Play,
+  RefreshCw,
   Ruler,
   Share2,
   ShieldCheck,
   ShoppingBag,
+  Sparkles,
+  Star,
   Truck,
+  Video,
   X,
 } from 'lucide-react';
-import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClasses } from '@/components/ui/Button';
+import { isVideoMedia, MediaRenderer } from '@/components/ui/MediaRenderer';
+import { ScrollProgressBar, ScrollReveal } from '@/components/ui/ScrollReveal';
 import { SmoothImage } from '@/components/ui/SmoothImage';
 import { ProductCard } from '@/components/catalog/ProductCard';
+import { ReviewModal } from '@/components/catalog/ReviewModal';
 import { RecentlyViewed, recordRecentlyViewed } from '@/components/catalog/RecentlyViewed';
 import { apiFetch } from '@/lib/api';
 import { formatBpsAsPercent, formatInrFromPaise, formatMetalType } from '@/lib/format';
@@ -30,56 +41,181 @@ import { useCart } from '@/context/CartContext';
 import type { PincodeResult, ProductDetail, ProductListItem } from '@/types';
 
 const METAL_SWATCH: Record<string, string> = {
-  yellow_gold: '#DFC37E',
-  white_gold: '#E5E7EB',
-  rose_gold: '#DFB1A4',
-  platinum: '#D1D5DB',
+  yellow_gold: 'linear-gradient(135deg, #F0D998 0%, #C9A14C 100%)',
+  white_gold: 'linear-gradient(135deg, #F3F4F6 0%, #CBD0D6 100%)',
+  rose_gold: 'linear-gradient(135deg, #F0CBC0 0%, #C98C7C 100%)',
+  platinum: 'linear-gradient(135deg, #E5E7EB 0%, #9CA3AF 100%)',
 };
 
 const INDIAN_RING_SIZES = [
-  { size: '8', dia: '15.3 mm', circ: '48.0 mm' },
+  { size: '05', dia: '14.3 mm', circ: '44.8 mm' },
+  { size: '06', dia: '14.6 mm', circ: '45.9 mm' },
+  { size: '08', dia: '15.3 mm', circ: '48.0 mm' },
   { size: '10', dia: '15.9 mm', circ: '50.0 mm' },
   { size: '12', dia: '16.5 mm', circ: '51.9 mm' },
   { size: '14', dia: '17.2 mm', circ: '54.0 mm' },
   { size: '16', dia: '17.8 mm', circ: '55.9 mm' },
   { size: '18', dia: '18.5 mm', circ: '58.1 mm' },
-  { size: '20', dia: '19.1 mm', circ: '60.0 mm' },
 ];
+
+const CRAFTSMANSHIP_STEPS = [
+  { num: '01', title: 'Ideation & Sketch', desc: 'Balanced proportions drafted by hand.' },
+  { num: '02', title: '3D CAD Design', desc: 'Precision geometry mapped to the tenth of a mm.' },
+  { num: '03', title: 'Casting & Polishing', desc: 'Hallmarked gold refined to a mirror finish.' },
+  { num: '04', title: 'Hand Diamond Setting', desc: 'Master setters secure every stone under magnification.' },
+  { num: '05', title: 'Quality & Certification', desc: 'Independent grading and final loupe inspection.' },
+  { num: '06', title: 'Insured Packaging', desc: 'Tamper-evident box dispatched with transit insurance.' },
+];
+
+const COMPARISON_ROWS = [
+  {
+    feature: 'Chemical & Optical Identity',
+    lab: 'Identical crystalline carbon, brilliance, fire & hardness (10 Mohs)',
+    mined: 'Natural crystalline carbon formed underground',
+  },
+  {
+    feature: 'Global Certification',
+    lab: 'Individually graded by IGI / SGL with verified report numbers',
+    mined: 'Graded by GIA / IGI / SGL',
+  },
+  {
+    feature: 'Origin & Ethics',
+    lab: '100% conflict-free, traceable laboratory origin',
+    mined: 'Requires complex multi-tier mine traceability',
+  },
+  {
+    feature: 'Value & Price Transparency',
+    lab: 'Significant value advantage with itemized INR breakup',
+    mined: 'Substantially higher cost for comparable grade',
+  },
+  {
+    feature: 'Everyday Durability',
+    lab: 'Built for lifelong wear, identical scratch resistance',
+    mined: 'Lifelong durability',
+  },
+];
+
+const FALLBACK_FAQS = [
+  {
+    id: -1,
+    question: 'Are Calliro lab-grown diamonds real diamonds?',
+    answer:
+      'Yes. Lab-grown diamonds share the exact same chemical, physical, and optical composition as mined diamonds — pure crystallized carbon with the same 10/10 Mohs hardness and brilliance.',
+  },
+  {
+    id: -2,
+    question: 'Do your jewellery pieces come with certification and hallmarking?',
+    answer:
+      'Every certified diamond piece includes its verified laboratory grading report (IGI / SGL) and BIS hallmark details wherever applicable, accessible in your Certificate Vault after purchase.',
+  },
+  {
+    id: -3,
+    question: 'How is delivery insured across India?',
+    answer:
+      'All shipments are dispatched in tamper-evident packaging with full transit insurance until signed handover at your delivery address.',
+  },
+  {
+    id: -4,
+    question: 'Can I request a custom metal purity, diamond size, or engraving?',
+    answer:
+      'Yes. Use the selector above for available variants, add complimentary inner-band engraving, or open our Custom Studio / book a private video viewing for bespoke pieces.',
+  },
+];
+
+interface PublicReview {
+  id: number;
+  customerName: string;
+  rating: number;
+  title: string | null;
+  body: string;
+  adminReply: string | null;
+  createdAt: string;
+}
+
+interface PublicFaq {
+  id: number;
+  question: string;
+  answer: string;
+  category?: string;
+  productId?: number | null;
+}
+
+function cleanDisplayTitle(name: string): string {
+  return name.replace(/\s*\(Sample\)\s*$/i, '').trim();
+}
 
 export function PdpView({ product }: { product: ProductDetail }) {
   const navigate = useNavigate();
-  const { token } = useAuth();
+  const { token, customer } = useAuth();
   const { addItem } = useCart();
-  const [buyingNow, setBuyingNow] = useState(false);
 
+  const displayTitle = cleanDisplayTitle(product.name);
   const defaultVariant = product.variants.find((v) => v.isDefault) || product.variants[0];
   const [selectedVariantId, setSelectedVariantId] = useState<number>(defaultVariant?.id ?? 0);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
-  const [breakupOpen, setBreakupOpen] = useState(true);
-  const [openAccordion, setOpenAccordion] = useState<string | null>('story');
 
+  // Accordions (Product Details & Price Breakup open by default)
+  const [openDetails, setOpenDetails] = useState(true);
+  const [breakupOpen, setBreakupOpen] = useState(true);
+  const [openCertAcc, setOpenCertAcc] = useState(false);
+  const [openPolicyAcc, setOpenPolicyAcc] = useState(false);
+  const [openFaqId, setOpenFaqId] = useState<number | null>(null);
+
+  // Engraving
+  const [engravingOpen, setEngravingOpen] = useState(false);
+  const [engravingText, setEngravingText] = useState('');
+  const [engravingApplied, setEngravingApplied] = useState(false);
+
+  // Interactive States
   const [wishlisted, setWishlisted] = useState(false);
   const [copied, setCopied] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [buyingNow, setBuyingNow] = useState(false);
   const [addedFeedback, setAddedFeedback] = useState(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
+  // Pincode
   const [pincode, setPincode] = useState('');
   const [pincodeResult, setPincodeResult] = useState<PincodeResult | null>(null);
   const [pincodeLoading, setPincodeLoading] = useState(false);
   const [pincodeError, setPincodeError] = useState<string | null>(null);
 
-  const [showMobileBar, setShowMobileBar] = useState(false);
+  // Reviews & FAQs
+  const [reviews, setReviews] = useState<PublicReview[]>([]);
+  const [reviewCount, setReviewCount] = useState(0);
+  const [averageRating, setAverageRating] = useState(0);
+  const [reviewModalOpen, setReviewModalOpen] = useState(false);
+  const [faqs, setFaqs] = useState<PublicFaq[]>(FALLBACK_FAQS);
+
+  // Sticky Bottom Buy Bar
+  const [showStickyBar, setShowStickyBar] = useState(false);
   const mainCtaRef = useRef<HTMLDivElement>(null);
-  const breakupRef = useRef<HTMLElement>(null);
-  const mobileCarouselRef = useRef<HTMLDivElement>(null);
+  const breakupRef = useRef<HTMLDivElement>(null);
 
   const selectedVariant =
     product.variants.find((v) => v.id === selectedVariantId) || defaultVariant;
   const priceBreakup = selectedVariant?.priceBreakup;
-  const isCalculated = priceBreakup?.status === 'calculated';
+  const isCalculated =
+    priceBreakup?.status === 'calculated' &&
+    typeof priceBreakup.finalTotalPaise === 'number' &&
+    priceBreakup.finalTotalPaise > 0;
+
+  const hasFlatPriceOnly =
+    isCalculated &&
+    (priceBreakup?.metalPricePaise ?? 0) === 0 &&
+    (priceBreakup?.makingChargePaise ?? 0) === 0;
+
+  const compareAtPaise =
+    (product as ProductDetail & { compareAtPricePaise?: number | null }).compareAtPricePaise ?? null;
+  const hasRealDiscount =
+    isCalculated &&
+    typeof compareAtPaise === 'number' &&
+    compareAtPaise > priceBreakup!.finalTotalPaise!;
+  const discountPct = hasRealDiscount
+    ? Math.round(((compareAtPaise! - priceBreakup!.finalTotalPaise!) / compareAtPaise!) * 100)
+    : 0;
 
   const hasAnyVerifiedCert =
     product.certifications.hasIgiCert ||
@@ -95,77 +231,129 @@ export function PdpView({ product }: { product: ProductDetail }) {
     return [...seen.values()];
   }, [product.variants]);
 
-  const ringSizes = useMemo(
+  const variantSizes = useMemo(
     () => [...new Set(product.variants.map((v) => v.ringSize).filter(Boolean))] as string[],
     [product.variants]
   );
 
+  const isRingCategory = /ring|solitaire|band/i.test(product.category.slug || product.category.name);
+  const isBraceletCategory = /bracelet|bangle/i.test(product.category.slug || product.category.name);
   const activeImage = product.images[activeImageIdx] || null;
   const isOutOfStock = Boolean(
     selectedVariant && !selectedVariant.isReadyToShip && selectedVariant.stockQty === 0 && !product.isDemo
   );
+
+  // Sync saved engraving draft if present
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(`calliro_engraving_${product.id}`);
+      if (saved) {
+        setEngravingText(saved);
+        setEngravingApplied(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [product.id]);
+
+  // Load approved reviews & FAQs from real backend APIs
+  useEffect(() => {
+    apiFetch<{ reviews: PublicReview[]; reviewCount: number; averageRating: number }>(
+      `/cms/reviews?productId=${product.id}`
+    )
+      .then((res) => {
+        setReviews(res.data.reviews || []);
+        setReviewCount(res.data.reviewCount || 0);
+        setAverageRating(res.data.averageRating || 0);
+      })
+      .catch(() => {});
+
+    apiFetch<PublicFaq[]>('/cms/faqs')
+      .then((res) => {
+        const list = res.data || [];
+        const relevant = list.filter((f) => !f.productId || f.productId === product.id);
+        if (relevant.length > 0) setFaqs(relevant);
+      })
+      .catch(() => {});
+  }, [product.id]);
 
   // Record recently viewed
   useEffect(() => {
     if (product.isDemo) return;
     recordRecentlyViewed({
       slug: product.slug,
-      name: product.name,
+      name: displayTitle,
       categorySlug: product.category.slug,
       categoryName: product.category.name,
       imageUrl: product.images[0]?.url || null,
     });
-  }, [product.slug, product.name, product.category.slug, product.category.name, product.images, product.isDemo]);
+  }, [product.slug, displayTitle, product.category.slug, product.category.name, product.images, product.isDemo]);
 
-  // Reset image index when product changes
   useEffect(() => {
     setActiveImageIdx(0);
     setSelectedVariantId(defaultVariant?.id ?? 0);
   }, [product.id, defaultVariant?.id]);
 
-  // Observe main Add to Bag button for sticky mobile bottom bar
+  // Sticky bottom buy bar observer (desktop & mobile)
   useEffect(() => {
     const el = mainCtaRef.current;
     if (!el) return;
     const observer = new IntersectionObserver(
-      (entries) => {
-        setShowMobileBar(!entries[0]?.isIntersecting);
-      },
-      { threshold: 0.1 }
+      (entries) => setShowStickyBar(!entries[0]?.isIntersecting),
+      { threshold: 0.05 }
     );
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
-  // Keyboard navigation for Lightbox & Size Guide modals
+  // Keyboard navigation for modals
   useEffect(() => {
-    if (!lightboxOpen && !sizeGuideOpen) return;
+    if (!lightboxOpen && !sizeGuideOpen && !reviewModalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setLightboxOpen(false);
         setSizeGuideOpen(false);
+        setReviewModalOpen(false);
       } else if (lightboxOpen && product.images.length > 1) {
-        if (e.key === 'ArrowRight') {
-          setActiveImageIdx((i) => (i + 1) % product.images.length);
-        } else if (e.key === 'ArrowLeft') {
+        if (e.key === 'ArrowRight') setActiveImageIdx((i) => (i + 1) % product.images.length);
+        if (e.key === 'ArrowLeft')
           setActiveImageIdx((i) => (i - 1 + product.images.length) % product.images.length);
-        }
       }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [lightboxOpen, sizeGuideOpen, product.images.length]);
+  }, [lightboxOpen, sizeGuideOpen, reviewModalOpen, product.images.length]);
+
+  function persistEngraving() {
+    const trimmed = engravingText.trim().slice(0, 18);
+    setEngravingText(trimmed);
+    if (trimmed) {
+      setEngravingApplied(true);
+      try {
+        localStorage.setItem(`calliro_engraving_${product.id}`, trimmed);
+      } catch {
+        // ignore
+      }
+    } else {
+      setEngravingApplied(false);
+      try {
+        localStorage.removeItem(`calliro_engraving_${product.id}`);
+      } catch {
+        // ignore
+      }
+    }
+  }
 
   async function handleAddToBag() {
-    if (!selectedVariant || adding) return;
+    if (!selectedVariant || adding || isOutOfStock) return;
     setAdding(true);
     setActionNotice(null);
     try {
       await addItem(product.id, selectedVariant.id, 1);
       setAddedFeedback(true);
       setActionNotice(
-        product.isDemo
-          ? 'Added demo item to bag for QA testing.'
+        engravingApplied && engravingText
+          ? `Added to bag with complimentary engraving "${engravingText}".`
           : 'Added to your shopping bag.'
       );
       window.setTimeout(() => setAddedFeedback(false), 1800);
@@ -173,6 +361,20 @@ export function PdpView({ product }: { product: ProductDetail }) {
       setActionNotice(err instanceof Error ? err.message : 'Unable to add item to bag.');
     } finally {
       setAdding(false);
+    }
+  }
+
+  async function handleBuyNow() {
+    if (!selectedVariant || buyingNow || isOutOfStock) return;
+    setBuyingNow(true);
+    setActionNotice(null);
+    try {
+      await addItem(product.id, selectedVariant.id, 1);
+      navigate(token ? '/checkout' : '/login?next=/checkout');
+    } catch (err) {
+      setActionNotice(err instanceof Error ? err.message : 'Unable to start checkout.');
+    } finally {
+      setBuyingNow(false);
     }
   }
 
@@ -202,10 +404,10 @@ export function PdpView({ product }: { product: ProductDetail }) {
     const url = window.location.href;
     if (navigator.share) {
       try {
-        await navigator.share({ title: product.name, url });
+        await navigator.share({ title: displayTitle, url });
         return;
       } catch {
-        // Fallback to clipboard
+        // fallback to clipboard
       }
     }
     try {
@@ -239,7 +441,10 @@ export function PdpView({ product }: { product: ProductDetail }) {
 
   function selectMetalPurity(metalType: string, metalPurity: string) {
     const exactWithSize = product.variants.find(
-      (v) => v.metalType === metalType && v.metalPurity === metalPurity && v.ringSize === selectedVariant?.ringSize
+      (v) =>
+        v.metalType === metalType &&
+        v.metalPurity === metalPurity &&
+        v.ringSize === selectedVariant?.ringSize
     );
     const fallback = product.variants.find(
       (v) => v.metalType === metalType && v.metalPurity === metalPurity
@@ -259,125 +464,199 @@ export function PdpView({ product }: { product: ProductDetail }) {
     if (match) setSelectedVariantId(match.id);
   }
 
-  const keySpecsLine = [
-    selectedVariant ? `${selectedVariant.metalPurity} ${formatMetalType(selectedVariant.metalType)}` : null,
-    'Lab-Grown Diamond',
-    hasAnyVerifiedCert ? 'Verified Certificate' : null,
+  const quickSpecSummary = [
+    selectedVariant?.diamondClarity && selectedVariant?.diamondColor
+      ? `${selectedVariant.diamondClarity}, ${selectedVariant.diamondColor}`
+      : selectedVariant?.diamondClarity || selectedVariant?.diamondColor || null,
+    selectedVariant?.diamondCarat ? `${selectedVariant.diamondCarat} ct` : null,
+    selectedVariant
+      ? `${selectedVariant.metalPurity} ${formatMetalType(selectedVariant.metalType)}`
+      : null,
   ]
     .filter(Boolean)
-    .join(' • ');
+    .join(' · ');
 
-  const specRows: { label: string; value: string }[] = [
-    selectedVariant ? { label: 'Metal & Purity', value: `${selectedVariant.metalPurity} ${formatMetalType(selectedVariant.metalType)}` } : null,
-    selectedVariant?.metalWeightGrams ? { label: 'Metal Weight', value: `${selectedVariant.metalWeightGrams} g` } : null,
-    selectedVariant?.diamondShape ? { label: 'Diamond Shape', value: selectedVariant.diamondShape } : null,
-    selectedVariant?.diamondCarat ? { label: 'Diamond Carat', value: `${selectedVariant.diamondCarat} ct` } : null,
-    selectedVariant?.diamondColor ? { label: 'Diamond Color', value: selectedVariant.diamondColor } : null,
-    selectedVariant?.diamondClarity ? { label: 'Diamond Clarity', value: selectedVariant.diamondClarity } : null,
-    selectedVariant?.diamondCut ? { label: 'Diamond Cut', value: selectedVariant.diamondCut } : null,
-    selectedVariant?.ringSize ? { label: 'Ring Size', value: `Indian Size ${selectedVariant.ringSize}` } : null,
-    product.occasion ? { label: 'Occasion', value: product.occasion } : null,
-    selectedVariant
-      ? {
-          label: 'Availability',
-          value: selectedVariant.isReadyToShip
-            ? `Ready to Ship${selectedVariant.stockQty > 0 ? ` (${selectedVariant.stockQty} in stock)` : ''}`
-            : 'Made to Order / Specialist Confirmation',
-        }
-      : null,
-  ].filter((r): r is { label: string; value: string } => r !== null);
+  const metalDetails = [
+    selectedVariant && { label: 'Metal Purity', value: selectedVariant.metalPurity },
+    selectedVariant && { label: 'Metal Color', value: formatMetalType(selectedVariant.metalType) },
+    selectedVariant?.metalWeightGrams && {
+      label: 'Net Metal Weight',
+      value: `${selectedVariant.metalWeightGrams} g`,
+    },
+    selectedVariant?.ringSize && {
+      label: 'Size / Length',
+      value: isRingCategory ? `Indian Size ${selectedVariant.ringSize}` : selectedVariant.ringSize,
+    },
+  ].filter((r): r is { label: string; value: string } => Boolean(r));
+
+  const diamondDetails = [
+    selectedVariant?.diamondShape && { label: 'Shape', value: selectedVariant.diamondShape },
+    selectedVariant?.diamondCarat && { label: 'Total Carat', value: `${selectedVariant.diamondCarat} ct` },
+    (selectedVariant?.diamondClarity || selectedVariant?.diamondColor) && {
+      label: 'Clarity & Color',
+      value: [selectedVariant?.diamondClarity, selectedVariant?.diamondColor].filter(Boolean).join(', '),
+    },
+    selectedVariant?.diamondCut && { label: 'Cut', value: selectedVariant.diamondCut },
+  ].filter((r): r is { label: string; value: string } => Boolean(r));
+
+  const storyText = product.descriptionHtml
+    ? product.descriptionHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+    : product.shortDescription ||
+      'Thoughtfully proportioned for everyday comfort and lasting brilliance in contemporary Indian fine jewellery. Crafted in hallmarked gold and set with certified lab-grown diamonds.';
 
   return (
-    <div className="space-y-14 pb-20 sm:space-y-20 md:pb-8">
-      {/* SECTION 1: Minimal Breadcrumb */}
+    <div className="space-y-14 pb-24 sm:space-y-20">
+      <ScrollProgressBar />
+      {/* 1. Breadcrumb */}
       <nav
         aria-label="Breadcrumb"
-        className="no-scrollbar flex items-center gap-2 overflow-x-auto whitespace-nowrap font-sans text-[11px] uppercase tracking-[0.08em] text-stone"
+        className="no-scrollbar flex items-center gap-2 overflow-x-auto whitespace-nowrap font-sans text-[11px] uppercase tracking-[0.08em] text-[#75605D]"
       >
-        <Link href="/" className="hover:text-heritage hover:underline underline-offset-4">
+        <Link href="/" className="hover:text-[#5A413F] hover:underline underline-offset-4">
           Home
         </Link>
         <span aria-hidden="true">/</span>
-        <Link href={`/jewelry/${product.category.slug}`} className="hover:text-heritage hover:underline underline-offset-4">
+        <Link href="/jewelry" className="hover:text-[#5A413F] hover:underline underline-offset-4">
+          All Jewellery
+        </Link>
+        <span aria-hidden="true">/</span>
+        <Link
+          href={`/jewelry/${product.category.slug}`}
+          className="hover:text-[#5A413F] hover:underline underline-offset-4"
+        >
           {product.category.name}
         </Link>
         <span aria-hidden="true">/</span>
-        <span className="truncate text-ink">{product.name}</span>
+        <span className="truncate text-[#3E2B2A]">{displayTitle}</span>
       </nav>
 
-      {/* SECTION 2: Above-the-Fold Split Hero (Desktop ~58% Left / ~42% Right) */}
+      {/* 2. ABOVE-THE-FOLD: 2-Column Gallery + Buy Box */}
       <section className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
-        {/* LEFT COLUMN: Media Gallery */}
+        {/* LEFT (~55%): Interactive Product Gallery */}
         <div className="lg:col-span-7">
           {product.images.length > 0 ? (
             <>
-              {/* Desktop: Vertical Thumbnail Rail + Primary Stage */}
-              <div className="hidden gap-4 md:flex">
+              {/* Desktop: Vertical Thumbnail Rail + Sticky Primary Stage */}
+              <div className="hidden gap-4 md:flex lg:sticky lg:top-[132px]">
                 {product.images.length > 1 && (
-                  <div className="no-scrollbar flex max-h-[640px] w-20 shrink-0 flex-col gap-3 overflow-y-auto">
+                  <div className="no-scrollbar flex max-h-[620px] w-20 shrink-0 flex-col gap-3 overflow-y-auto">
                     {product.images.map((img, idx) => {
                       const active = idx === activeImageIdx;
+                      const isVid = isVideoMedia(img.url, img.assetType);
                       return (
                         <button
                           key={img.id ?? idx}
                           type="button"
                           onClick={() => setActiveImageIdx(idx)}
-                          aria-label={`View image ${idx + 1}`}
+                          aria-label={`View media ${idx + 1}`}
                           aria-pressed={active}
-                          className={`aspect-[4/5] w-full shrink-0 cursor-pointer overflow-hidden rounded-[4px] border bg-[#F7F5F2] transition-colors ${
-                            active ? 'border-heritage' : 'border-[#E7E2DA] hover:border-stone'
+                          className={`relative aspect-[4/5] w-full shrink-0 cursor-pointer overflow-hidden rounded-[4px] border bg-[#FAF7F0] transition-colors ${
+                            active ? 'border-[#5A413F]' : 'border-[#E5DDD6] hover:border-[#75605D]'
                           }`}
                         >
-                          <img
-                            src={img.url}
-                            alt={img.altText || `${product.name} thumbnail ${idx + 1}`}
-                            className="h-full w-full object-cover object-center"
-                          />
+                          {isVid ? (
+                            <>
+                              <video src={img.url} preload="metadata" muted className="h-full w-full object-cover" />
+                              <span className="absolute inset-0 flex items-center justify-center bg-black/25">
+                                <Play className="h-4 w-4 fill-white text-white" />
+                              </span>
+                            </>
+                          ) : (
+                            <img
+                              src={img.url}
+                              alt={img.altText || `${displayTitle} thumbnail ${idx + 1}`}
+                              className="h-full w-full object-cover object-center"
+                            />
+                          )}
                         </button>
                       );
                     })}
                   </div>
                 )}
 
-                <div className="group relative aspect-[4/5] max-h-[640px] flex-1 overflow-hidden rounded-[6px] bg-[#F7F5F2]">
-                  <button
-                    type="button"
-                    onClick={() => setLightboxOpen(true)}
-                    aria-label="Open fullscreen image viewer"
-                    className="h-full w-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heritage"
-                  >
-                    <SmoothImage
+                <div className="group relative aspect-[4/5] max-h-[620px] flex-1 overflow-hidden rounded-[6px] bg-[#FAF7F0]">
+                  {isVideoMedia(activeImage?.url, activeImage?.assetType) ? (
+                    <MediaRenderer
                       key={activeImage?.url}
                       src={activeImage?.url || ''}
-                      alt={activeImage?.altText || product.name}
-                      priority
-                      className="h-full w-full object-cover object-center transition-transform duration-700 ease-out sm:group-hover:scale-[1.04]"
+                      alt={activeImage?.altText || displayTitle}
+                      mediaType="video"
+                      autoPlay
+                      loop
+                      muted
+                      controls
+                      isDecorative={false}
+                      className="h-full w-full object-cover object-center"
                     />
-                  </button>
-
-                  {(hasAnyVerifiedCert || product.isReadyToShip || product.isDemo) && (
-                    <div className="pointer-events-none absolute left-4 top-4 flex flex-wrap gap-2">
-                      {product.isDemo && <Badge tone="amber">Demo Record</Badge>}
-                      {hasAnyVerifiedCert && <Badge tone="sage">Verified Certificate</Badge>}
-                      {product.isReadyToShip && <Badge tone="neutral">Ready to Ship</Badge>}
-                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setLightboxOpen(true)}
+                      aria-label="Open fullscreen image viewer"
+                      className="h-full w-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5A413F]"
+                    >
+                      <SmoothImage
+                        key={activeImage?.url}
+                        src={activeImage?.url || ''}
+                        alt={activeImage?.altText || displayTitle}
+                        priority
+                        className="h-full w-full object-cover object-center transition-transform duration-700 ease-out sm:group-hover:scale-[1.04]"
+                      />
+                    </button>
                   )}
+
+                  {/* Top-Right Gallery Actions: Wishlist & Share */}
+                  <div className="absolute right-4 top-4 z-10 flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={handleWishlist}
+                      aria-label={wishlisted ? 'Saved to wishlist' : 'Save to wishlist'}
+                      aria-pressed={wishlisted}
+                      className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-colors ${
+                        wishlisted
+                          ? 'border-[#5A413F] bg-[#5A413F] text-[#FAF7F0]'
+                          : 'border-[#E5DDD6]/80 bg-white/90 text-[#3E2B2A] hover:bg-white hover:text-[#5A413F]'
+                      }`}
+                    >
+                      <Heart className={`h-4 w-4 stroke-[1.5] ${wishlisted ? 'fill-current' : ''}`} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleShare}
+                      aria-label="Share product link"
+                      className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#E5DDD6]/80 bg-white/90 text-[#3E2B2A] backdrop-blur-sm transition-colors hover:bg-white hover:text-[#5A413F]"
+                    >
+                      {copied ? (
+                        <Check className="h-4 w-4 text-[#5A413F]" />
+                      ) : (
+                        <Share2 className="h-4 w-4 stroke-[1.5]" />
+                      )}
+                    </button>
+                  </div>
+
+                  {/* Bottom-Left Virtual Try-On Pill */}
+                  <Link
+                    href={`/virtual-try-on?product=${encodeURIComponent(product.slug)}`}
+                    className="absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full border border-[#E5DDD6]/80 bg-white/92 px-3.5 py-1.5 font-sans text-[11px] font-medium text-[#3E2B2A] backdrop-blur-sm transition-colors hover:border-[#5A413F] hover:bg-white hover:text-[#5A413F]"
+                  >
+                    <Camera className="h-3.5 w-3.5 stroke-[1.5]" />
+                    Virtual Try-On
+                  </Link>
 
                   <button
                     type="button"
                     onClick={() => setLightboxOpen(true)}
                     aria-label="Zoom image"
-                    className="absolute bottom-4 right-4 flex cursor-pointer items-center gap-1.5 rounded-full bg-white/92 px-3.5 py-1.5 font-sans text-[11px] font-medium text-ink transition-colors hover:bg-white"
+                    className="absolute bottom-4 right-4 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E5DDD6]/80 bg-white/92 px-3 py-1.5 font-sans text-[11px] font-medium text-[#3E2B2A] backdrop-blur-sm transition-colors hover:bg-white"
                   >
-                    <Maximize2 className="h-3.5 w-3.5" /> Zoom
+                    <Maximize2 className="h-3.5 w-3.5 stroke-[1.5]" /> Zoom
                   </button>
                 </div>
               </div>
 
-              {/* Mobile: Edge-to-Edge Swipeable Snap Carousel */}
+              {/* Mobile: Swipeable Carousel + Dot Indicators */}
               <div className="relative md:hidden">
                 <div
-                  ref={mobileCarouselRef}
                   onScroll={(e) => {
                     const el = e.currentTarget;
                     const idx = Math.round(el.scrollLeft / el.clientWidth);
@@ -385,7 +664,7 @@ export function PdpView({ product }: { product: ProductDetail }) {
                       setActiveImageIdx(idx);
                     }
                   }}
-                  className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-[6px] bg-[#F7F5F2]"
+                  className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-[6px] bg-[#FAF7F0]"
                 >
                   {product.images.map((img, idx) => (
                     <button
@@ -400,7 +679,7 @@ export function PdpView({ product }: { product: ProductDetail }) {
                     >
                       <SmoothImage
                         src={img.url}
-                        alt={img.altText || `${product.name} view ${idx + 1}`}
+                        alt={img.altText || `${displayTitle} view ${idx + 1}`}
                         priority={idx === 0}
                         className="h-full w-full object-cover object-center"
                       />
@@ -408,198 +687,307 @@ export function PdpView({ product }: { product: ProductDetail }) {
                   ))}
                 </div>
 
-                <span className="absolute bottom-3 right-3 rounded-full bg-ink/65 px-2.5 py-0.5 font-sans text-[11px] text-white">
-                  {activeImageIdx + 1} / {product.images.length}
-                </span>
+                <div className="absolute right-3 top-3 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={handleWishlist}
+                    aria-label="Save to wishlist"
+                    className={`flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-sm ${
+                      wishlisted
+                        ? 'border-[#5A413F] bg-[#5A413F] text-[#FAF7F0]'
+                        : 'border-[#E5DDD6]/80 bg-white/90 text-[#3E2B2A]'
+                    }`}
+                  >
+                    <Heart className={`h-4 w-4 stroke-[1.5] ${wishlisted ? 'fill-current' : ''}`} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleShare}
+                    aria-label="Share product"
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E5DDD6]/80 bg-white/90 text-[#3E2B2A] backdrop-blur-sm"
+                  >
+                    {copied ? <Check className="h-4 w-4 text-[#5A413F]" /> : <Share2 className="h-4 w-4 stroke-[1.5]" />}
+                  </button>
+                </div>
+
+                <Link
+                  href={`/virtual-try-on?product=${encodeURIComponent(product.slug)}`}
+                  className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-white/92 px-3 py-1 font-sans text-[10.5px] font-medium text-[#3E2B2A]"
+                >
+                  <Camera className="h-3 w-3" /> Try-On
+                </Link>
+
+                {product.images.length > 1 && (
+                  <div className="mt-3 flex justify-center gap-1.5">
+                    {product.images.map((_, idx) => (
+                      <span
+                        key={idx}
+                        className={`h-1.5 rounded-full transition-all ${
+                          idx === activeImageIdx ? 'w-5 bg-[#5A413F]' : 'w-1.5 bg-[#D8CFC4]'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             </>
           ) : (
-            <div className="flex aspect-[4/5] items-center justify-center rounded-[6px] bg-[#F7F5F2] px-6 text-center text-sm text-stone">
+            <div className="flex aspect-[4/5] items-center justify-center rounded-[6px] bg-[#FAF7F0] px-6 text-center text-sm text-[#75605D]">
               Product photography is not available yet.
             </div>
           )}
         </div>
 
-        {/* RIGHT COLUMN: Sticky Luxury Buy Box */}
+        {/* RIGHT (~45%): Interactive Buy Box */}
         <div className="lg:col-span-5">
-          <div className="space-y-6 lg:sticky lg:top-[152px]">
-            {/* Top Row: Category Label + Wishlist & Share */}
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="font-sans text-[11px] font-medium uppercase tracking-[0.12em] text-champagne-dark">
-                  {product.category.name}
-                  {product.occasion ? ` • ${product.occasion}` : ''}
-                </p>
-                <h1 className="mt-1.5 font-display text-[32px] font-normal leading-[1.12] text-ink sm:text-[38px]">
-                  {product.name}
-                </h1>
+          <div className="space-y-6">
+            {/* Title, Spec Micro-line & Optional Verified Rating */}
+            <div>
+              <p className="font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[#75605D]">
+                {product.category.name}
+                {product.occasion ? ` · ${product.occasion}` : ''}
+              </p>
+              <h1 className="mt-1.5 font-display text-[30px] font-normal leading-[1.14] text-[#3E2B2A] sm:text-[36px]">
+                {displayTitle}
+              </h1>
+
+              {quickSpecSummary && (
+                <p className="mt-2 font-sans text-xs text-[#75605D]">{quickSpecSummary}</p>
+              )}
+
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
                 {selectedVariant && (
-                  <p className="mt-1.5 font-sans text-xs text-stone">SKU: {selectedVariant.sku}</p>
+                  <span className="font-sans text-[#75605D]">SKU: {selectedVariant.sku}</span>
+                )}
+                {reviewCount > 0 && (
+                  <a
+                    href="#reviews"
+                    className="inline-flex items-center gap-1 rounded-full border border-[#E5DDD6] bg-[#FAF7F0] px-2.5 py-0.5 font-sans text-[11px] font-medium text-[#3E2B2A] hover:border-[#5A413F]"
+                  >
+                    <Star className="h-3 w-3 fill-[#5A413F] text-[#5A413F]" />
+                    <span className="tabular-nums">{averageRating.toFixed(1)}</span>
+                    <span className="tabular-nums text-[#75605D]">({reviewCount})</span>
+                  </a>
                 )}
               </div>
-
-              <div className="flex shrink-0 items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleWishlist}
-                  aria-label="Save to wishlist"
-                  aria-pressed={wishlisted}
-                  className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition-colors ${
-                    wishlisted
-                      ? 'border-heritage bg-heritage text-ivory'
-                      : 'border-[#E7E2DA] bg-white text-ink hover:border-heritage hover:text-heritage'
-                  }`}
-                >
-                  <Heart className={`h-4 w-4 stroke-[1.5] ${wishlisted ? 'fill-current' : ''}`} />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleShare}
-                  aria-label="Share product"
-                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#E7E2DA] bg-white text-ink transition-colors hover:border-heritage hover:text-heritage"
-                >
-                  {copied ? <Check className="h-4 w-4 text-sage" /> : <Share2 className="h-4 w-4 stroke-[1.5]" />}
-                </button>
-              </div>
+              {copied && (
+                <p className="mt-2 text-[11px] font-medium text-[#5A413F]">
+                  Link copied to clipboard.
+                </p>
+              )}
             </div>
 
-            {copied && <p className="text-[11px] font-medium text-sage">Product link copied to clipboard.</p>}
-
-            {/* Key Real Spec Line */}
-            {keySpecsLine && (
-              <p className="font-sans text-xs text-stone">{keySpecsLine}</p>
-            )}
-
-            {/* Price Block */}
-            <div className="border-y border-[#E7E2DA] py-5">
+            {/* Price & Breakup Trigger */}
+            <div className="border-y border-[#E5DDD6] py-5">
               {isCalculated ? (
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div className="flex flex-wrap items-end justify-between gap-3">
                   <div>
-                    <p className="tabular-nums font-sans text-[28px] font-semibold leading-none text-ink">
-                      {formatInrFromPaise(priceBreakup!.finalTotalPaise)}
+                    <div className="flex flex-wrap items-baseline gap-2.5">
+                      <p className="tabular-nums font-sans text-[28px] font-semibold leading-none text-[#3E2B2A]">
+                        {formatInrFromPaise(priceBreakup!.finalTotalPaise)}
+                      </p>
+                      {hasRealDiscount && (
+                        <>
+                          <span className="tabular-nums font-sans text-sm text-[#75605D] line-through">
+                            {formatInrFromPaise(compareAtPaise)}
+                          </span>
+                          <span className="rounded-[2px] bg-[#FAF7F0] px-2 py-0.5 font-sans text-[10.5px] font-semibold text-[#5A413F]">
+                            {discountPct}% OFF
+                          </span>
+                        </>
+                      )}
+                    </div>
+                    <p className="mt-1.5 font-sans text-[11px] text-[#75605D]">
+                      Inclusive of all taxes
                     </p>
-                    <p className="mt-1.5 font-sans text-[11px] text-stone">Inclusive of applicable GST (INR ₹)</p>
                   </div>
+
                   <button
                     type="button"
                     onClick={() => {
                       setBreakupOpen(true);
                       breakupRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     }}
-                    className="cursor-pointer border-b border-heritage/60 pb-0.5 font-sans text-[11px] font-medium text-heritage hover:border-ink hover:text-ink"
+                    className="cursor-pointer border-b border-[#5A413F]/60 pb-0.5 font-sans text-[11.5px] font-medium text-[#5A413F] hover:border-[#3E2B2A] hover:text-[#3E2B2A]"
                   >
-                    View Price Breakup
+                    See Price Breakup ↓
                   </button>
                 </div>
               ) : (
                 <div>
-                  <p className="font-sans text-xl font-medium text-ink">
-                    Price on Request
-                  </p>
-                  <p className="mt-1 font-sans text-xs leading-relaxed text-stone">
-                    {priceBreakup?.message ||
-                      'Contact our specialists for pricing or set a valid INR price in the Admin Panel.'}
+                  <p className="font-sans text-xl font-medium text-[#3E2B2A]">Price on Request</p>
+                  <p className="mt-1 font-sans text-xs leading-relaxed text-[#75605D]">
+                    Contact our concierge for bespoke pricing and current gold rate details.
                   </p>
                 </div>
               )}
             </div>
 
-            {/* Metal & Purity Swatches */}
-            {uniqueMetalPurities.length > 0 && (
-              <div>
-                <p className="mb-2.5 font-sans text-[11px] font-medium uppercase tracking-[0.1em] text-stone">
-                  Metal:{' '}
-                  <span className="font-semibold normal-case tracking-normal text-ink">
-                    {selectedVariant
-                      ? `${selectedVariant.metalPurity} ${formatMetalType(selectedVariant.metalType)}`
-                      : ''}
-                  </span>
-                </p>
-                <div className="flex flex-wrap gap-2.5">
-                  {uniqueMetalPurities.map((v) => {
-                    const active =
-                      v.metalType === selectedVariant?.metalType &&
-                      v.metalPurity === selectedVariant?.metalPurity;
-                    return (
-                      <button
-                        key={`${v.metalType}-${v.metalPurity}`}
-                        type="button"
-                        onClick={() => selectMetalPurity(v.metalType, v.metalPurity)}
-                        aria-pressed={active}
-                        className={`flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 font-sans text-xs transition-colors ${
-                          active
-                            ? 'border-heritage bg-[#F6F1E5] font-medium text-heritage'
-                            : 'border-[#E7E2DA] bg-white text-ink hover:border-heritage/60'
-                        }`}
-                      >
-                        <span
-                          className="h-3.5 w-3.5 rounded-full border border-ink/15"
-                          style={{ backgroundColor: METAL_SWATCH[v.metalType] || '#DFC37E' }}
-                          aria-hidden="true"
-                        />
-                        {v.metalPurity} {formatMetalType(v.metalType).replace(' Gold', '')}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Ring Size Selector + Size Guide Modal Trigger */}
-            {ringSizes.length > 0 && (
-              <div>
-                <div className="mb-2.5 flex items-center justify-between">
-                  <p className="font-sans text-[11px] font-medium uppercase tracking-[0.1em] text-stone">
-                    Ring Size:{' '}
-                    <span className="font-semibold normal-case tracking-normal text-ink">
-                      {selectedVariant?.ringSize || ringSizes[0]}
-                    </span>
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setSizeGuideOpen(true)}
-                    className="inline-flex cursor-pointer items-center gap-1 font-sans text-[11px] font-medium text-heritage hover:underline underline-offset-4"
-                  >
-                    <Ruler className="h-3.5 w-3.5" /> Size Guide
-                  </button>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {ringSizes.map((size) => {
-                    const active = selectedVariant?.ringSize === size;
-                    return (
-                      <button
-                        key={size}
-                        type="button"
-                        onClick={() => selectRingSize(size)}
-                        aria-pressed={active}
-                        className={`h-9 min-w-10 cursor-pointer rounded-[4px] border px-3 font-sans text-xs font-medium transition-colors ${
-                          active
-                            ? 'border-heritage bg-heritage text-ivory'
-                            : 'border-[#E7E2DA] bg-white text-ink hover:border-heritage'
-                        }`}
-                      >
-                        {size}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Availability Line */}
-            {selectedVariant && (
-              <p className="font-sans text-xs text-stone">
-                {selectedVariant.isReadyToShip
-                  ? 'In stock and ready for dispatch once order pricing is confirmed.'
-                  : 'Crafted to order — reach out for current lead time.'}
+            {/* CUSTOMIZE YOUR PIECE */}
+            <div className="space-y-5">
+              <p className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#5A413F]">
+                Customize Your Piece
               </p>
-            )}
+
+              {/* Metal Purity & Color Swatches */}
+              {uniqueMetalPurities.length > 0 && (
+                <div>
+                  <p className="mb-2.5 font-sans text-xs text-[#75605D]">
+                    Metal:{' '}
+                    <span className="font-medium text-[#3E2B2A]">
+                      {selectedVariant
+                        ? `${selectedVariant.metalPurity} ${formatMetalType(selectedVariant.metalType)}`
+                        : ''}
+                    </span>
+                    {selectedVariant?.metalWeightGrams ? (
+                      <span className="ml-2 text-[#75605D]">
+                        · {selectedVariant.metalWeightGrams} g net wt.
+                      </span>
+                    ) : null}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {uniqueMetalPurities.map((v) => {
+                      const active =
+                        v.metalType === selectedVariant?.metalType &&
+                        v.metalPurity === selectedVariant?.metalPurity;
+                      return (
+                        <button
+                          key={`${v.metalType}-${v.metalPurity}`}
+                          type="button"
+                          onClick={() => selectMetalPurity(v.metalType, v.metalPurity)}
+                          aria-pressed={active}
+                          className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 font-sans text-xs transition-colors ${
+                            active
+                              ? 'border-[#5A413F] bg-[#FAF7F0] font-medium text-[#5A413F]'
+                              : 'border-[#E5DDD6] bg-white text-[#3E2B2A] hover:border-[#5A413F]/60'
+                          }`}
+                        >
+                          <span
+                            className="h-3.5 w-3.5 rounded-full border border-black/15"
+                            style={{ background: METAL_SWATCH[v.metalType] || METAL_SWATCH.yellow_gold }}
+                            aria-hidden="true"
+                          />
+                          {v.metalPurity} {formatMetalType(v.metalType).replace(' Gold', '')}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Ring Size / Length Selector */}
+              {(variantSizes.length > 0 || isRingCategory) && (
+                <div>
+                  <div className="mb-2.5 flex items-center justify-between gap-2">
+                    <p className="font-sans text-xs text-[#75605D]">
+                      {isRingCategory ? 'Ring Size (IND):' : isBraceletCategory ? 'Length / Size:' : 'Size:'}{' '}
+                      <span className="font-medium text-[#3E2B2A]">
+                        {selectedVariant?.ringSize || variantSizes[0] || 'Standard'}
+                      </span>
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSizeGuideOpen(true)}
+                      className="inline-flex cursor-pointer items-center gap-1 font-sans text-[11.5px] font-medium text-[#5A413F] hover:underline underline-offset-4"
+                    >
+                      <Ruler className="h-3.5 w-3.5" /> Size Guide
+                    </button>
+                  </div>
+
+                  {variantSizes.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {variantSizes.map((size) => {
+                        const active = selectedVariant?.ringSize === size;
+                        return (
+                          <button
+                            key={size}
+                            type="button"
+                            onClick={() => selectRingSize(size)}
+                            aria-pressed={active}
+                            className={`tabular-nums h-9 min-w-[42px] cursor-pointer rounded-[4px] border px-2.5 font-sans text-xs font-medium transition-colors ${
+                              active
+                                ? 'border-[#5A413F] bg-[#5A413F] text-[#FAF7F0]'
+                                : 'border-[#E5DDD6] bg-white text-[#3E2B2A] hover:border-[#5A413F]'
+                            }`}
+                          >
+                            {size}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="rounded-[4px] border border-[#E5DDD6] bg-[#FAF7F0] px-3 py-2 font-sans text-xs text-[#75605D]">
+                      Custom Indian sizes 05–18 available via{' '}
+                      <Link href="/appointments" className="font-medium text-[#5A413F] underline underline-offset-2">
+                        Concierge
+                      </Link>
+                      .
+                    </p>
+                  )}
+
+                  <p className="mt-2 font-sans text-[11px] text-[#75605D]">
+                    Easy size exchange · {selectedVariant?.isReadyToShip ? 'Ready to dispatch' : 'Crafted to order'}
+                  </p>
+                </div>
+              )}
+
+              {/* Optional Complimentary Engraving */}
+              <div className="rounded-[4px] border border-[#E5DDD6] bg-[#FAF7F0]/70">
+                <button
+                  type="button"
+                  onClick={() => setEngravingOpen((v) => !v)}
+                  className="flex w-full cursor-pointer items-center justify-between gap-2 px-4 py-3 text-left"
+                >
+                  <span className="inline-flex items-center gap-2 font-sans text-xs font-medium text-[#3E2B2A]">
+                    <Pencil className="h-3.5 w-3.5 stroke-[1.5] text-[#5A413F]" />
+                    Complimentary Inner-Band Engraving — Optional
+                    {engravingApplied && engravingText && (
+                      <span className="rounded-[2px] bg-[#FAF7F0] px-1.5 py-0.5 text-[10px] text-[#5A413F]">
+                        Applied
+                      </span>
+                    )}
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 text-[#75605D] transition-transform ${engravingOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
+
+                {engravingOpen && (
+                  <div className="space-y-2.5 border-t border-[#E5DDD6] px-4 py-3.5">
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        maxLength={18}
+                        value={engravingText}
+                        onChange={(e) => {
+                          setEngravingText(e.target.value);
+                          setEngravingApplied(false);
+                        }}
+                        placeholder="e.g. Forever Yours (max 18)"
+                        className="flex-1 rounded-[4px] border border-[#E5DDD6] bg-white px-3 py-2 text-xs text-[#3E2B2A] focus:border-[#5A413F] focus:outline-none"
+                      />
+                      <Button type="button" variant="outline" size="sm" onClick={persistEngraving}>
+                        {engravingApplied ? 'Saved' : 'Apply'}
+                      </Button>
+                    </div>
+                    {engravingText.trim() && (
+                      <p className="font-display text-sm italic text-[#5A413F]">
+                        Preview: &ldquo;{engravingText.trim()}&rdquo;
+                      </p>
+                    )}
+                    <p className="font-sans text-[10.5px] text-[#75605D]">
+                      {engravingText.length}/18 characters · Stored with this piece on add to bag.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
 
             {/* Primary CTA Stack */}
-            <div ref={mainCtaRef} className="space-y-3">
+            <div ref={mainCtaRef} className="space-y-3 pt-1">
               {!isCalculated ? (
                 <Link
-                  href={`/appointments?product=${encodeURIComponent(product.name)}`}
+                  href={`/appointments?product=${encodeURIComponent(displayTitle)}`}
                   className={buttonClasses('primary', 'lg', 'w-full')}
                 >
                   Request Quote / Book Viewing
@@ -628,57 +1016,78 @@ export function PdpView({ product }: { product: ProductDetail }) {
                     size="lg"
                     className="w-full"
                     disabled={!selectedVariant || adding || buyingNow || isOutOfStock}
-                    onClick={async () => {
-                      if (!selectedVariant || isOutOfStock) return;
-                      setBuyingNow(true);
-                      setActionNotice(null);
-                      try {
-                        await addItem(product.id, selectedVariant.id, 1);
-                        navigate('/checkout');
-                      } catch (err) {
-                        setActionNotice(
-                          err instanceof Error ? err.message : 'Unable to start checkout.'
-                        );
-                      } finally {
-                        setBuyingNow(false);
-                      }
-                    }}
+                    onClick={handleBuyNow}
                   >
                     {isOutOfStock ? 'Out of Stock' : buyingNow ? 'Starting…' : 'Buy Now'}
                   </Button>
                 </div>
               )}
 
-              {isCalculated && (
-                <Link
-                  href={`/appointments?product=${encodeURIComponent(product.name)}`}
-                  className={buttonClasses('outline', 'lg', 'w-full')}
-                >
-                  Book a Private Video Viewing
-                </Link>
-              )}
-
-              <div className="text-center">
-                <Link
-                  href="/custom-ring-builder"
-                  className="font-sans text-[11px] font-medium text-stone underline-offset-4 hover:text-heritage hover:underline"
-                >
-                  Customize this design in Custom Studio
-                </Link>
+              {/* Talk to Jewellery Expert Strip */}
+              <div className="rounded-[4px] border border-[#E5DDD6] bg-[#FAF7F0] px-4 py-3">
+                <p className="mb-2 font-sans text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#75605D]">
+                  Talk to Jewellery Expert
+                </p>
+                <div className="grid grid-cols-3 gap-2 text-center font-sans text-[11px]">
+                  <Link
+                    href={`/appointments?product=${encodeURIComponent(displayTitle)}`}
+                    className="inline-flex flex-col items-center gap-1 rounded-[4px] py-1.5 text-[#3E2B2A] transition-colors hover:bg-white hover:text-[#5A413F]"
+                  >
+                    <Video className="h-4 w-4 stroke-[1.5] text-[#5A413F]" />
+                    <span>Video Viewing</span>
+                  </Link>
+                  <Link
+                    href="/custom-ring-builder"
+                    className="inline-flex flex-col items-center gap-1 rounded-[4px] py-1.5 text-[#3E2B2A] transition-colors hover:bg-white hover:text-[#5A413F]"
+                  >
+                    <Sparkles className="h-4 w-4 stroke-[1.5] text-[#5A413F]" />
+                    <span>Custom Studio</span>
+                  </Link>
+                  <Link
+                    href="/contact"
+                    className="inline-flex flex-col items-center gap-1 rounded-[4px] py-1.5 text-[#3E2B2A] transition-colors hover:bg-white hover:text-[#5A413F]"
+                  >
+                    <MessageCircle className="h-4 w-4 stroke-[1.5] text-[#5A413F]" />
+                    <span>Concierge</span>
+                  </Link>
+                </div>
               </div>
             </div>
 
             {actionNotice && (
-              <p role="status" className="rounded-[4px] border border-[#E7E2DA] bg-[#FAF8F5] px-4 py-2.5 text-xs text-ink">
+              <p
+                role="status"
+                className="rounded-[4px] border border-[#E5DDD6] bg-[#FAF7F0] px-4 py-2.5 text-xs text-[#3E2B2A]"
+              >
                 {actionNotice}
               </p>
             )}
 
+            {/* 4-Item Brand Trust Strip */}
+            <div className="grid grid-cols-2 gap-3 rounded-[6px] border border-[#E5DDD6]/70 bg-white p-4 font-sans text-[11px] text-[#3E2B2A]">
+              <div className="flex items-center gap-2">
+                <Truck className="h-4 w-4 shrink-0 stroke-[1.4] text-[#5A413F]" />
+                <span>Free &amp; Insured Shipping</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Gem className="h-4 w-4 shrink-0 stroke-[1.4] text-[#5A413F]" />
+                <span>Certified Lab-Grown</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <IndianRupee className="h-4 w-4 shrink-0 stroke-[1.4] text-[#5A413F]" />
+                <span>Transparent INR Breakup</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <RefreshCw className="h-4 w-4 shrink-0 stroke-[1.4] text-[#5A413F]" />
+                <span>15-Day Return &amp; Exchange</span>
+              </div>
+            </div>
+
             {/* Pincode Delivery Check */}
-            <div className="border-t border-[#E7E2DA] pt-5">
-              <p className="mb-2 flex items-center gap-2 font-sans text-[11px] font-medium uppercase tracking-[0.1em] text-ink">
-                <Truck className="h-4 w-4 stroke-[1.5] text-champagne-dark" />
-                Check Delivery Pincode (India)
+            <div className="border-t border-[#E5DDD6] pt-5">
+              <p className="mb-2 flex items-center gap-2 font-sans text-[11px] font-medium uppercase tracking-[0.12em] text-[#3E2B2A]">
+                <Truck className="h-4 w-4 stroke-[1.5] text-[#5A413F]" />
+                Check Delivery Pincode
               </p>
               <form onSubmit={handleCheckPincode} className="flex gap-2">
                 <input
@@ -688,207 +1097,420 @@ export function PdpView({ product }: { product: ProductDetail }) {
                   value={pincode}
                   onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))}
                   placeholder="Enter 6-digit pincode"
-                  className="flex-1 rounded-full border border-[#E7E2DA] bg-[#FAF8F5] px-4 py-2 text-xs text-ink focus:border-heritage focus:outline-none"
+                  className="flex-1 rounded-[4px] border border-[#E5DDD6] bg-[#FAF7F0] px-3.5 py-2 text-xs text-[#3E2B2A] focus:border-[#5A413F] focus:outline-none"
                 />
                 <Button type="submit" variant="outline" size="sm" disabled={pincodeLoading}>
                   {pincodeLoading ? 'Checking…' : 'Check'}
                 </Button>
               </form>
-              {pincodeError && <p className="mt-2 text-xs text-crimson">{pincodeError}</p>}
-              {pincodeResult && <p className="mt-2 text-xs text-stone">{pincodeResult.message}</p>}
-            </div>
-
-            {/* Compact 2x2 Calliro Trust Grid */}
-            <div className="grid grid-cols-2 gap-3 rounded-[6px] bg-[#FAF8F5] p-4 text-[11px] text-ink">
-              <div className="flex items-center gap-2">
-                <Gem className="h-4 w-4 shrink-0 stroke-[1.4] text-heritage" />
-                <span>Lab-Grown Diamond</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 shrink-0 stroke-[1.4] text-heritage" />
-                <span>Verified Certificates</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <IndianRupee className="h-4 w-4 shrink-0 stroke-[1.4] text-heritage" />
-                <span>Clear INR Breakup</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Calendar className="h-4 w-4 shrink-0 stroke-[1.4] text-heritage" />
-                <span>Private Video Calls</span>
-              </div>
+              {pincodeError && <p className="mt-2 text-xs text-[#8C2F39]">{pincodeError}</p>}
+              {pincodeResult && (
+                <p className="mt-2 text-xs text-[#75605D]">
+                  {pincodeResult.message}
+                  {pincodeResult.serviceable && pincodeResult.etaDaysMin && pincodeResult.etaDaysMax
+                    ? ` (Est. ${pincodeResult.etaDaysMin}–${pincodeResult.etaDaysMax} business days)`
+                    : ''}
+                </p>
+              )}
             </div>
           </div>
         </div>
       </section>
 
-      {/* SECTION 3: Clear INR Price Breakup Card */}
-      <section ref={breakupRef} className="rounded-[6px] border border-[#E7E2DA] bg-white p-6 sm:p-8">
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="font-display text-2xl font-normal text-ink sm:text-3xl">
-            Clear INR Price Breakup
-          </h2>
+      {/* 3. BELOW-THE-FOLD: Structured Product & Price Accordions */}
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* Product Details (Open by Default) */}
+        <div className="rounded-[6px] border border-[#E5DDD6] bg-white">
+          <button
+            type="button"
+            onClick={() => setOpenDetails((v) => !v)}
+            aria-expanded={openDetails}
+            className="flex w-full cursor-pointer items-center justify-between gap-4 px-6 py-4 text-left"
+          >
+            <h2 className="font-display text-2xl font-normal text-[#3E2B2A]">Product Details</h2>
+            <ChevronDown
+              className={`h-4 w-4 text-[#75605D] transition-transform ${openDetails ? 'rotate-180' : ''}`}
+            />
+          </button>
+          {openDetails && (
+            <div className="space-y-5 border-t border-[#E5DDD6] px-6 py-5 text-xs">
+              {selectedVariant && (
+                <div className="flex items-center justify-between border-b border-[#E5DDD6]/70 pb-3">
+                  <span className="text-[#75605D]">SKU</span>
+                  <span className="tabular-nums font-medium text-[#3E2B2A]">{selectedVariant.sku}</span>
+                </div>
+              )}
+
+              {metalDetails.length > 0 && (
+                <div>
+                  <p className="mb-2 font-sans text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#5A413F]">
+                    Metal
+                  </p>
+                  <dl className="grid grid-cols-2 gap-x-6 gap-y-2.5">
+                    {metalDetails.map((row) => (
+                      <div key={row.label} className="flex flex-col">
+                        <dt className="text-[#75605D]">{row.label}</dt>
+                        <dd className="tabular-nums font-medium text-[#3E2B2A]">{row.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
+
+              {diamondDetails.length > 0 && (
+                <div className="border-t border-[#E5DDD6]/70 pt-4">
+                  <p className="mb-2 font-sans text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#5A413F]">
+                    Diamond
+                  </p>
+                  <dl className="grid grid-cols-2 gap-x-6 gap-y-2.5">
+                    {diamondDetails.map((row) => (
+                      <div key={row.label} className="flex flex-col">
+                        <dt className="text-[#75605D]">{row.label}</dt>
+                        <dd className="tabular-nums font-medium text-[#3E2B2A]">{row.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Price & Tax Breakup (Open by Default, scroll target) */}
+        <div ref={breakupRef} className="rounded-[6px] border border-[#E5DDD6] bg-white">
           <button
             type="button"
             onClick={() => setBreakupOpen((v) => !v)}
             aria-expanded={breakupOpen}
-            className="inline-flex cursor-pointer items-center gap-1 font-sans text-xs font-medium text-heritage"
+            className="flex w-full cursor-pointer items-center justify-between gap-4 px-6 py-4 text-left"
           >
-            {breakupOpen ? 'Hide' : 'Show'}
-            <ChevronDown className={`h-4 w-4 transition-transform ${breakupOpen ? 'rotate-180' : ''}`} />
+            <h2 className="font-display text-2xl font-normal text-[#3E2B2A]">
+              Price &amp; Tax Breakup
+            </h2>
+            <ChevronDown
+              className={`h-4 w-4 text-[#75605D] transition-transform ${breakupOpen ? 'rotate-180' : ''}`}
+            />
           </button>
+          {breakupOpen && (
+            <div className="border-t border-[#E5DDD6] px-6 py-5 text-xs">
+              {isCalculated ? (
+                <dl className="space-y-2.5">
+                  {hasFlatPriceOnly ? (
+                    <div className="flex justify-between border-b border-[#E5DDD6]/70 pb-2">
+                      <dt className="text-[#75605D]">Base Jewellery Price</dt>
+                      <dd className="tabular-nums font-medium text-[#3E2B2A]">
+                        {formatInrFromPaise(priceBreakup?.subtotalPaise ?? priceBreakup?.diamondPricePaise)}
+                      </dd>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex justify-between border-b border-[#E5DDD6]/70 pb-2">
+                        <dt className="text-[#75605D]">Metal Value</dt>
+                        <dd className="tabular-nums font-medium text-[#3E2B2A]">
+                          {formatInrFromPaise(priceBreakup?.metalPricePaise)}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between border-b border-[#E5DDD6]/70 pb-2">
+                        <dt className="text-[#75605D]">Diamond Value</dt>
+                        <dd className="tabular-nums font-medium text-[#3E2B2A]">
+                          {formatInrFromPaise(priceBreakup?.diamondPricePaise)}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between border-b border-[#E5DDD6]/70 pb-2">
+                        <dt className="text-[#75605D]">Making Charges</dt>
+                        <dd className="tabular-nums font-medium text-[#3E2B2A]">
+                          {formatInrFromPaise(priceBreakup?.makingChargePaise)}
+                        </dd>
+                      </div>
+                    </>
+                  )}
+                  <div className="flex justify-between border-b border-[#E5DDD6]/70 pb-2">
+                    <dt className="text-[#75605D]">Taxable Value</dt>
+                    <dd className="tabular-nums font-medium text-[#3E2B2A]">
+                      {formatInrFromPaise(priceBreakup?.subtotalPaise ?? priceBreakup?.finalTotalPaise)}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between border-b border-[#E5DDD6]/70 pb-2">
+                    <dt className="text-[#75605D]">
+                      GST {priceBreakup?.gstRateBps ? `(${formatBpsAsPercent(priceBreakup.gstRateBps)})` : ''}
+                    </dt>
+                    <dd className="tabular-nums font-medium text-[#3E2B2A]">
+                      {formatInrFromPaise(priceBreakup?.gstPaise ?? 0)}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between pt-2 text-sm font-semibold">
+                    <dt className="text-[#3E2B2A]">Total (INR)</dt>
+                    <dd className="tabular-nums text-[#5A413F]">
+                      {formatInrFromPaise(priceBreakup?.finalTotalPaise)}
+                    </dd>
+                  </div>
+                </dl>
+              ) : (
+                <p className="leading-relaxed text-[#75605D]">
+                  Itemized pricing will appear here once rates are confirmed for this piece.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Secondary Accordions: Certification + Care/Policy */}
+      <section className="divide-y divide-[#E5DDD6] border-y border-[#E5DDD6]">
+        <div>
+          <button
+            type="button"
+            onClick={() => setOpenCertAcc((v) => !v)}
+            aria-expanded={openCertAcc}
+            className="flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left"
+          >
+            <span className="font-display text-xl font-normal text-[#3E2B2A]">
+              Certified Quality &amp; Hallmarking
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 text-[#75605D] transition-transform ${openCertAcc ? 'rotate-180' : ''}`}
+            />
+          </button>
+          {openCertAcc && (
+            <div className="space-y-3 pb-5 text-xs leading-relaxed text-[#75605D]">
+              {hasAnyVerifiedCert ? (
+                <ul className="space-y-1.5 text-[#3E2B2A]">
+                  {product.certifications.hasIgiCert && <li>· Verified IGI Lab-Grown Diamond Certificate</li>}
+                  {product.certifications.hasSglCert && <li>· Verified SGL Lab-Grown Diamond Certificate</li>}
+                  {product.certifications.bisHallmarkCode && (
+                    <li>· BIS Hallmark Code: {product.certifications.bisHallmarkCode}</li>
+                  )}
+                </ul>
+              ) : (
+                <p>
+                  Every eligible piece is accompanied by verified laboratory grading and hallmark documentation attached at dispatch.
+                </p>
+              )}
+              <Link
+                href="/certificates"
+                className="inline-block font-medium text-[#5A413F] underline underline-offset-4 hover:text-[#3E2B2A]"
+              >
+                View Sample Certificate Guide →
+              </Link>
+            </div>
+          )}
         </div>
 
-        {breakupOpen && (
-          <div className="mt-5 border-t border-[#E7E2DA] pt-5">
-            {isCalculated ? (
-              <dl className="grid max-w-2xl grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-                <div className="flex justify-between border-b border-[#E7E2DA]/70 pb-2">
-                  <dt className="text-stone">Metal Price</dt>
-                  <dd className="tabular-nums font-medium text-ink">
-                    {formatInrFromPaise(priceBreakup?.metalPricePaise)}
-                  </dd>
-                </div>
-                <div className="flex justify-between border-b border-[#E7E2DA]/70 pb-2">
-                  <dt className="text-stone">Lab-Grown Diamond Price</dt>
-                  <dd className="tabular-nums font-medium text-ink">
-                    {formatInrFromPaise(priceBreakup?.diamondPricePaise)}
-                  </dd>
-                </div>
-                <div className="flex justify-between border-b border-[#E7E2DA]/70 pb-2">
-                  <dt className="text-stone">Making Charges</dt>
-                  <dd className="tabular-nums font-medium text-ink">
-                    {formatInrFromPaise(priceBreakup?.makingChargePaise)}
-                  </dd>
-                </div>
-                <div className="flex justify-between border-b border-[#E7E2DA]/70 pb-2">
-                  <dt className="text-stone">
-                    GST {priceBreakup?.gstRateBps ? `(${formatBpsAsPercent(priceBreakup.gstRateBps)})` : ''}
-                  </dt>
-                  <dd className="tabular-nums font-medium text-ink">
-                    {formatInrFromPaise(priceBreakup?.gstPaise)}
-                  </dd>
-                </div>
-                <div className="flex justify-between pt-2 text-base font-semibold sm:col-span-2">
-                  <dt className="text-ink">Final Payable Total (INR)</dt>
-                  <dd className="tabular-nums text-heritage">
-                    {formatInrFromPaise(priceBreakup?.finalTotalPaise)}
-                  </dd>
-                </div>
-              </dl>
+        <div>
+          <button
+            type="button"
+            onClick={() => setOpenPolicyAcc((v) => !v)}
+            aria-expanded={openPolicyAcc}
+            className="flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left"
+          >
+            <span className="font-display text-xl font-normal text-[#3E2B2A]">
+              Care, Shipping &amp; Return Policy
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 text-[#75605D] transition-transform ${openPolicyAcc ? 'rotate-180' : ''}`}
+            />
+          </button>
+          {openPolicyAcc && (
+            <div className="space-y-2 pb-5 text-xs leading-relaxed text-[#75605D]">
+              <p>
+                Free insured delivery across serviceable Indian pincodes in tamper-evident packaging. Store pieces separately inside a soft pouch and clean gently with lukewarm water.
+              </p>
+              <Link
+                href="/policies/returns"
+                className="inline-block font-medium text-[#5A413F] underline underline-offset-4 hover:text-[#3E2B2A]"
+              >
+                Read full Return &amp; Exchange Policy →
+              </Link>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 4. What's In The Package (3-Card Unboxing Strip) */}
+      <ScrollReveal variant="fade-up">
+      <section>
+        <h2 className="mb-6 font-display text-2xl font-normal text-[#3E2B2A] sm:text-3xl">
+          What&apos;s In The Package
+        </h2>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {[
+            {
+              icon: Package,
+              title: 'Signature Calliro Jewellery Box',
+              desc: 'Cushioned keepsake box built for safekeeping and effortless gifting.',
+            },
+            {
+              icon: Sparkles,
+              title: 'Soft Velvet Polishing Cloth',
+              desc: 'Lint-free cloth to preserve natural diamond sparkle and gold luster.',
+            },
+            {
+              icon: Award,
+              title: 'Authenticity Certificate & Care Card',
+              desc: 'Documented grading record along with everyday care instructions.',
+            },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="rounded-[6px] border border-[#E5DDD6] bg-[#FAF7F0] p-6"
+              >
+                <Icon className="h-6 w-6 stroke-[1.4] text-[#5A413F]" />
+                <h3 className="mt-4 font-display text-xl font-normal text-[#3E2B2A]">
+                  {item.title}
+                </h3>
+                <p className="mt-1.5 font-sans text-xs leading-relaxed text-[#75605D]">
+                  {item.desc}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+      </ScrollReveal>
+
+      {/* 5. Story Behind The Design */}
+      <ScrollReveal variant="fade-up">
+      <section className="rounded-[6px] bg-[#FAF7F0] px-6 py-10 sm:px-10 sm:py-12">
+        <p className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#5A413F]">
+          Craftsmanship Notes
+        </p>
+        <h2 className="mt-1.5 font-display text-3xl font-normal text-[#3E2B2A]">
+          Story Behind The Design
+        </h2>
+        <p className="mt-4 max-w-3xl font-sans text-sm leading-relaxed text-[#75605D]">
+          {storyText}
+        </p>
+      </section>
+      </ScrollReveal>
+
+      {/* 6. Our Craftsmanship Process (6-Step Horizontal Strip) */}
+      <ScrollReveal variant="fade-up">
+      <section>
+        <h2 className="mb-6 font-display text-2xl font-normal text-[#3E2B2A] sm:text-3xl">
+          Our Craftsmanship Process
+        </h2>
+        <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2 lg:grid lg:grid-cols-6 lg:overflow-visible">
+          {CRAFTSMANSHIP_STEPS.map((step) => (
+            <div
+              key={step.num}
+              className="min-w-[180px] shrink-0 rounded-[6px] border border-[#E5DDD6] bg-white p-4 lg:min-w-0"
+            >
+              <span className="tabular-nums font-display text-2xl text-[#5A413F]">{step.num}</span>
+              <h3 className="mt-2 font-sans text-xs font-semibold text-[#3E2B2A]">{step.title}</h3>
+              <p className="mt-1 font-sans text-[11px] leading-relaxed text-[#75605D]">
+                {step.desc}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+      </ScrollReveal>
+
+      {/* 7. Lab-Grown vs. Mined Diamonds Comparison Table */}
+      <ScrollReveal variant="fade-up">
+      <section>
+        <h2 className="mb-6 font-display text-2xl font-normal text-[#3E2B2A] sm:text-3xl">
+          Lab-Grown vs. Mined Diamonds
+        </h2>
+        <div className="overflow-x-auto rounded-[6px] border border-[#E5DDD6]">
+          <table className="w-full min-w-[540px] border-collapse text-left font-sans text-xs sm:text-sm">
+            <thead>
+              <tr className="bg-[#FAF7F0] text-[#3E2B2A]">
+                <th className="border-b border-[#E5DDD6] px-5 py-3.5 font-medium">Attribute</th>
+                <th className="border-b border-[#E5DDD6] bg-[#FAF7F0] px-5 py-3.5 font-semibold text-[#5A413F]">
+                  Calliro Lab-Grown Diamond
+                </th>
+                <th className="border-b border-[#E5DDD6] px-5 py-3.5 font-medium text-[#75605D]">
+                  Mined Diamond
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E5DDD6] bg-white">
+              {COMPARISON_ROWS.map((row) => (
+                <tr key={row.feature}>
+                  <td className="px-5 py-3.5 font-medium text-[#3E2B2A]">{row.feature}</td>
+                  <td className="bg-[#FAF7F0]/70 px-5 py-3.5 text-[#3E2B2A]">{row.lab}</td>
+                  <td className="px-5 py-3.5 text-[#75605D]">{row.mined}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      </ScrollReveal>
+
+      {/* 8. Customer Reviews Section */}
+      <section id="reviews" className="rounded-[6px] border border-[#E5DDD6] bg-white p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5DDD6] pb-5">
+          <div>
+            <h2 className="font-display text-2xl font-normal text-[#3E2B2A] sm:text-3xl">
+              Customer Reviews
+            </h2>
+            {reviewCount > 0 ? (
+              <p className="mt-1 flex items-center gap-1.5 font-sans text-xs text-[#75605D]">
+                <Star className="h-3.5 w-3.5 fill-[#5A413F] text-[#5A413F]" />
+                <span className="tabular-nums font-semibold text-[#3E2B2A]">
+                  {averageRating.toFixed(1)}
+                </span>
+                <span>based on {reviewCount} verified {reviewCount === 1 ? 'review' : 'reviews'}</span>
+              </p>
             ) : (
-              <p className="max-w-2xl text-xs leading-relaxed text-stone">
-                Component pricing (Metal, Lab-Grown Diamonds, Making Charges, and GST) will appear here once approved rates are configured inside the Calliro Admin Panel. No estimated or invented amounts are shown.
+              <p className="mt-1 font-sans text-xs text-[#75605D]">
+                Be the first to share your experience with this piece.
               </p>
             )}
+          </div>
+          <Button variant="outline" size="sm" onClick={() => setReviewModalOpen(true)}>
+            Write a Review
+          </Button>
+        </div>
+
+        {reviews.length > 0 && (
+          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+            {reviews.map((rev) => (
+              <article
+                key={rev.id}
+                className="rounded-[4px] border border-[#E5DDD6] bg-[#FAF7F0] p-5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-0.5">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star
+                        key={i}
+                        className={`h-3.5 w-3.5 ${
+                          i < rev.rating ? 'fill-[#5A413F] text-[#5A413F]' : 'text-[#5A413F]/25'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <span className="font-sans text-[11px] text-[#75605D]">{rev.customerName}</span>
+                </div>
+                {rev.title && (
+                  <h3 className="mt-2 font-sans text-xs font-semibold text-[#3E2B2A]">
+                    {rev.title}
+                  </h3>
+                )}
+                <p className="mt-1 font-sans text-xs leading-relaxed text-[#75605D]">{rev.body}</p>
+                {rev.adminReply && (
+                  <p className="mt-3 border-l-2 border-[#5A413F] pl-3 font-sans text-[11px] text-[#5A413F]">
+                    Calliro Team: {rev.adminReply}
+                  </p>
+                )}
+              </article>
+            ))}
           </div>
         )}
       </section>
 
-      {/* SECTION 4: Specifications & Certificate Verification */}
-      <section className="rounded-[6px] bg-[#FAF8F5] px-6 py-10 sm:px-10 sm:py-12">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <h2 className="font-display text-2xl font-normal text-ink sm:text-3xl">
-              Product Specifications
-            </h2>
-            <dl className="mt-5 divide-y divide-[#E7E2DA] border-y border-[#E7E2DA] text-xs sm:text-sm">
-              {specRows.map((row) => (
-                <div key={row.label} className="grid grid-cols-2 gap-4 py-3">
-                  <dt className="text-stone">{row.label}</dt>
-                  <dd className="font-medium text-ink">{row.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-
-          <div className="lg:col-span-5">
-            <div className="flex h-full flex-col justify-between rounded-[6px] border border-[#E7E2DA] bg-white p-6">
-              <div>
-                <div className="flex items-center gap-2 text-heritage">
-                  <ShieldCheck className="h-5 w-5 stroke-[1.5]" />
-                  <h3 className="font-display text-2xl font-normal text-ink">
-                    Certificate &amp; Authenticity
-                  </h3>
-                </div>
-                {hasAnyVerifiedCert ? (
-                  <ul className="mt-4 space-y-2 text-xs text-ink">
-                    {product.certifications.hasIgiCert && <li>• Verified IGI Lab-Grown Diamond Certificate</li>}
-                    {product.certifications.hasSglCert && <li>• Verified SGL Lab-Grown Diamond Certificate</li>}
-                    {product.certifications.bisHallmarkCode && (
-                      <li>• BIS Hallmark Code: <span className="font-medium">{product.certifications.bisHallmarkCode}</span></li>
-                    )}
-                  </ul>
-                ) : (
-                  <p className="mt-4 text-xs leading-relaxed text-stone">
-                    Certificate and hallmark numbers are displayed strictly once verified laboratory records are attached to this product in the Admin Panel.
-                  </p>
-                )}
-              </div>
-              <Link
-                href="/account/certificates"
-                className="mt-6 inline-block w-fit border-b border-heritage/60 pb-0.5 font-sans text-xs font-medium text-heritage hover:border-ink hover:text-ink"
-              >
-                Open Certificate Vault
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* SECTION 5: Collapsible Editorial Accordions */}
-      <section className="mx-auto max-w-4xl divide-y divide-[#E7E2DA] border-y border-[#E7E2DA]">
-        {[
-          {
-            id: 'story',
-            title: 'Craftsmanship & Product Story',
-            body:
-              product.shortDescription ||
-              'Thoughtfully proportioned for everyday comfort and lasting brilliance in contemporary Indian fine jewellery.',
-          },
-          {
-            id: 'shipping',
-            title: 'Shipping, Insured Delivery & Returns',
-            body:
-              'Enter your 6-digit Indian pincode above to check serviceability. Exact return windows, exchange formulas, and buyback policies are published in our Policies section once approved.',
-          },
-          {
-            id: 'care',
-            title: 'Jewellery Care & Warranty',
-            body:
-              'Store each piece individually inside a soft pouch, avoid direct contact with perfumes or harsh chemicals, and gently clean diamonds with lukewarm water and a soft brush.',
-          },
-        ].map((acc) => {
-          const open = openAccordion === acc.id;
-          return (
-            <div key={acc.id}>
-              <button
-                type="button"
-                aria-expanded={open}
-                onClick={() => setOpenAccordion(open ? null : acc.id)}
-                className="group flex w-full cursor-pointer items-center justify-between gap-4 py-5 text-left"
-              >
-                <span className="font-display text-xl font-normal text-ink transition-colors group-hover:text-heritage sm:text-2xl">
-                  {acc.title}
-                </span>
-                <ChevronDown
-                  className={`h-4 w-4 shrink-0 text-stone transition-transform duration-200 ${open ? 'rotate-180 text-heritage' : ''}`}
-                />
-              </button>
-              {open && (
-                <p className="anim-fade-down pb-5 font-sans text-sm leading-relaxed text-stone">
-                  {acc.body}
-                </p>
-              )}
-            </div>
-          );
-        })}
-      </section>
-
-      {/* SECTION 6: Related Products & Recently Viewed */}
+      {/* 9. From the Same Collection / Similar Pieces (Unified ProductCard) */}
       {product.relatedProducts.length > 0 && (
-        <section className="border-t border-[#E7E2DA] pt-12">
-          <h2 className="mb-7 font-display text-3xl font-normal text-ink">Pairs Beautifully With</h2>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-6">
+        <section className="border-t border-[#E5DDD6] pt-12">
+          <h2 className="mb-7 font-display text-3xl font-normal text-[#3E2B2A]">
+            From the Same Collection
+          </h2>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-12">
             {product.relatedProducts.map((rp) => {
               const cardItem: ProductListItem = {
                 id: rp.id,
@@ -902,7 +1524,7 @@ export function PdpView({ product }: { product: ProductDetail }) {
                 isReadyToShip: rp.isReadyToShip,
                 isFeatured: false,
                 isDemo: rp.isDemo,
-                status: 'draft',
+                status: 'active',
                 certifications: { hasIgiCert: false, hasSglCert: false, bisHallmarkCode: null },
                 primaryImage: rp.primaryImage,
                 defaultVariant: rp.defaultVariant
@@ -928,28 +1550,96 @@ export function PdpView({ product }: { product: ProductDetail }) {
         </section>
       )}
 
+      {/* 10. Product FAQs Accordion */}
+      <section>
+        <h2 className="mb-4 font-display text-2xl font-normal text-[#3E2B2A] sm:text-3xl">
+          Frequently Asked Questions
+        </h2>
+        <div className="divide-y divide-[#E5DDD6] border-y border-[#E5DDD6]">
+          {faqs.map((faq) => {
+            const isOpen = openFaqId === faq.id;
+            return (
+              <div key={faq.id}>
+                <button
+                  type="button"
+                  onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
+                  aria-expanded={isOpen}
+                  className="flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left"
+                >
+                  <span className="font-sans text-sm font-medium text-[#3E2B2A]">
+                    {faq.question}
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-[#75605D] transition-transform ${
+                      isOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+                {isOpen && (
+                  <p className="pb-4 font-sans text-xs leading-relaxed text-[#75605D]">
+                    {faq.answer}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       <RecentlyViewed currentSlug={product.slug} />
 
-      {/* Mobile Sticky Bottom Conversion Bar */}
-      {showMobileBar && (
+      {/* 11. Sticky Bottom Buy Bar (Desktop & Mobile) */}
+      {showStickyBar && isCalculated && (
         <div
-          className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between gap-4 border-t border-[#E7E2DA] bg-white/95 px-4 py-3 backdrop-blur-sm md:hidden"
-          style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+          className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#E5DDD6] bg-white/96 px-4 py-2.5 shadow-sm backdrop-blur-sm"
+          style={{ paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom))' }}
         >
-          <div className="min-w-0">
-            <p className="truncate font-sans text-xs text-stone">{product.name}</p>
-            <p className="tabular-nums font-sans text-sm font-semibold text-ink">
-              {isCalculated ? formatInrFromPaise(priceBreakup!.finalTotalPaise) : 'Price pending'}
-            </p>
+          <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              {product.images[0]?.url && (
+                <img
+                  src={product.images[0].url}
+                  alt={displayTitle}
+                  className="hidden h-11 w-11 shrink-0 rounded-[4px] bg-[#FAF7F0] object-cover sm:block"
+                />
+              )}
+              <div className="min-w-0">
+                <p className="truncate font-sans text-xs font-medium text-[#3E2B2A]">
+                  {displayTitle}
+                </p>
+                <p className="truncate font-sans text-[11px] text-[#75605D]">
+                  {selectedVariant
+                    ? `${selectedVariant.metalPurity} ${formatMetalType(selectedVariant.metalType)}${
+                        selectedVariant.ringSize ? ` · Size ${selectedVariant.ringSize}` : ''
+                      }`
+                    : ''}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+              <span className="tabular-nums font-sans text-sm font-semibold text-[#3E2B2A] sm:text-base">
+                {formatInrFromPaise(priceBreakup!.finalTotalPaise)}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                className="hidden sm:inline-flex"
+                disabled={!selectedVariant || adding || buyingNow || isOutOfStock}
+                onClick={handleAddToBag}
+              >
+                {addedFeedback ? 'Added' : 'Add to Bag'}
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={!selectedVariant || adding || buyingNow || isOutOfStock}
+                onClick={handleBuyNow}
+              >
+                {isOutOfStock ? 'Sold Out' : buyingNow ? 'Starting…' : 'Buy Now'}
+              </Button>
+            </div>
           </div>
-          <Button
-            variant="primary"
-            size="sm"
-            disabled={!selectedVariant || adding || isOutOfStock}
-            onClick={handleAddToBag}
-          >
-            {isOutOfStock ? 'Sold Out' : adding ? 'Adding…' : 'Add to Bag'}
-          </Button>
         </div>
       )}
 
@@ -959,14 +1649,14 @@ export function PdpView({ product }: { product: ProductDetail }) {
           role="dialog"
           aria-modal="true"
           aria-label="Product image viewer"
-          className="anim-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-ink/90 p-4"
+          className="anim-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-[#3E2B2A]/90 p-4"
           onClick={() => setLightboxOpen(false)}
         >
           <button
             type="button"
             onClick={() => setLightboxOpen(false)}
             aria-label="Close image viewer"
-            className="absolute right-5 top-5 cursor-pointer p-2 text-ivory hover:text-white"
+            className="absolute right-5 top-5 cursor-pointer p-2 text-[#FAF7F0] hover:text-white"
           >
             <X className="h-7 w-7 stroke-[1.5]" />
           </button>
@@ -980,7 +1670,7 @@ export function PdpView({ product }: { product: ProductDetail }) {
                   setActiveImageIdx((i) => (i - 1 + product.images.length) % product.images.length);
                 }}
                 aria-label="Previous image"
-                className="absolute left-4 top-1/2 -translate-y-1/2 cursor-pointer p-2 text-ivory/90 hover:text-white"
+                className="absolute left-4 top-1/2 -translate-y-1/2 cursor-pointer p-2 text-[#FAF7F0]/90 hover:text-white"
               >
                 <ChevronLeft className="h-7 w-7 stroke-[1.5]" />
               </button>
@@ -991,7 +1681,7 @@ export function PdpView({ product }: { product: ProductDetail }) {
                   setActiveImageIdx((i) => (i + 1) % product.images.length);
                 }}
                 aria-label="Next image"
-                className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer p-2 text-ivory/90 hover:text-white"
+                className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer p-2 text-[#FAF7F0]/90 hover:text-white"
               >
                 <ChevronRight className="h-7 w-7 stroke-[1.5]" />
               </button>
@@ -1000,55 +1690,59 @@ export function PdpView({ product }: { product: ProductDetail }) {
 
           <img
             src={activeImage.url}
-            alt={activeImage.altText || product.name}
+            alt={activeImage.altText || displayTitle}
             onClick={(e) => e.stopPropagation()}
             className="anim-scale-in max-h-[88vh] max-w-[92vw] object-contain"
           />
         </div>
       )}
 
-      {/* Ring Size Guide Modal */}
+      {/* Indian Ring Size Guide Modal */}
       {sizeGuideOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Indian Ring Size Guide"
-          className="anim-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-ink/55 p-4"
+          className="anim-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-[#3E2B2A]/55 p-4"
           onClick={() => setSizeGuideOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="anim-scale-in w-full max-w-md rounded-[6px] border border-[#E7E2DA] bg-white p-6"
+            className="anim-scale-in w-full max-w-md rounded-[6px] border border-[#E5DDD6] bg-white p-6"
           >
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="font-display text-2xl font-normal text-ink">Indian Ring Size Guide</h3>
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="font-display text-2xl font-normal text-[#3E2B2A]">
+                Indian Ring Size Guide
+              </h3>
               <button
                 type="button"
                 onClick={() => setSizeGuideOpen(false)}
                 aria-label="Close size guide"
-                className="cursor-pointer p-1 text-stone hover:text-ink"
+                className="cursor-pointer p-1 text-[#75605D] hover:text-[#3E2B2A]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <p className="mb-4 text-xs leading-relaxed text-stone">
-              Measure the inner diameter of a comfortable ring that fits the intended finger.
+            <p className="mb-4 text-xs leading-relaxed text-[#75605D]">
+              Measure the inner diameter of a comfortable ring that fits the intended finger, or wrap a thin strip of paper snugly around the base and match the circumference below.
             </p>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#E7E2DA] bg-[#FAF8F5] text-stone">
-                    <th className="px-3 py-2 font-medium">Indian Size</th>
+                  <tr className="border-b border-[#E5DDD6] bg-[#FAF7F0] text-[#75605D]">
+                    <th className="px-3 py-2 font-medium">IND Size</th>
                     <th className="px-3 py-2 font-medium">Diameter</th>
                     <th className="px-3 py-2 font-medium">Circumference</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E7E2DA]">
+                <tbody className="divide-y divide-[#E5DDD6]">
                   {INDIAN_RING_SIZES.map((row) => (
-                    <tr key={row.size} className="hover:bg-[#FAF8F5]/70">
-                      <td className="px-3 py-2 font-medium text-ink">{row.size}</td>
-                      <td className="px-3 py-2 text-stone">{row.dia}</td>
-                      <td className="px-3 py-2 text-stone">{row.circ}</td>
+                    <tr key={row.size} className="hover:bg-[#FAF7F0]/70">
+                      <td className="tabular-nums px-3 py-2 font-medium text-[#3E2B2A]">
+                        {row.size}
+                      </td>
+                      <td className="tabular-nums px-3 py-2 text-[#75605D]">{row.dia}</td>
+                      <td className="tabular-nums px-3 py-2 text-[#75605D]">{row.circ}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1057,6 +1751,15 @@ export function PdpView({ product }: { product: ProductDetail }) {
           </div>
         </div>
       )}
+
+      {/* Write a Review Modal (Portaled to document.body) */}
+      <ReviewModal
+        open={reviewModalOpen}
+        onClose={() => setReviewModalOpen(false)}
+        productId={product.id}
+        productName={displayTitle}
+        initialName={customer?.fullName || ''}
+      />
     </div>
   );
 }

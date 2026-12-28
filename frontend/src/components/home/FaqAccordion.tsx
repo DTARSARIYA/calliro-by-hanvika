@@ -4,7 +4,7 @@ import { Container } from '@/components/ui/Container';
 
 const ITEMS = [
   {
-    q: 'How is jewellery priced at Calliro by Harvika?',
+    q: 'How is jewellery priced at Calliro by Hanvika?',
     a: 'Every eligible product displays a transparent INR (₹) breakup covering metal value, diamond value, making charges, and applicable GST. Live prices appear only once approved rates are configured.',
   },
   {
@@ -25,7 +25,7 @@ export function FaqAccordion() {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
 
   return (
-    <section className="bg-gray-50 py-16">
+    <section className="bg-white py-16">
       <Container>
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
           <div className="lg:col-span-5">
@@ -37,7 +37,7 @@ export function FaqAccordion() {
             </p>
           </div>
 
-          <div className="divide-y divide-neutral-200 border-y border-neutral-200 lg:col-span-7">
+          <div className="divide-y divide-[var(--color-primary-subtle)] border-y border-[var(--color-primary-subtle)] lg:col-span-7">
             {ITEMS.map((item, idx) => {
               const isOpen = openIdx === idx;
               return (

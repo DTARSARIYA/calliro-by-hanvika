@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from '@/compat/link';
 import { Download, Printer, Search } from 'lucide-react';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { DashboardSkeleton } from '@/components/ui/Skeletons';
 import { PolarisButton, PolarisCard, StatusPill } from '@/components/admin/AdminPrimitives';
 import { apiFetch } from '@/lib/api';
 import { formatInrFromPaise } from '@/lib/format';
@@ -213,14 +214,14 @@ export default function AdminReportsPage() {
           <p className="text-[13px] text-[#8E1F2E]">{error}</p>
         </PolarisCard>
       ) : !data ? (
-        <p className="py-12 text-center text-[13px] text-[#616161]">Loading live report data…</p>
+        <DashboardSkeleton />
       ) : (
         <div className="space-y-5">
           {/* Print Header */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="hidden print:block">
               <h1 className="font-sans text-[20px] font-semibold text-[#1A1A1A]">
-                Calliro by Harvika — Sales &amp; GST Report
+                Calliro by Hanvika — Sales &amp; GST Report
               </h1>
             </div>
             <p className="font-sans text-[12px] text-[#616161]">

@@ -1,6 +1,9 @@
 import { Router } from 'express';
+import { z } from 'zod';
 import { getDb } from '../config/db.js';
+import { validate } from '../middleware/validate.js';
 import { AppError, sendSuccess } from '../middleware/errorHandler.js';
+import { resolveTemplateForStorefront } from '../services/themeTemplatesService.js';
 
 const router = Router();
 
@@ -27,6 +30,16 @@ router.get('/cms/home', (_req, res) => {
     }));
 
   return sendSuccess(res, rows, { total: rows.length });
+});
+
+/** GET /api/v1/cms/theme-template/:resourceType — Storefront template resolver (?slug=&preview=draft) */
+router.get('/cms/theme-template/:resourceType', (req, res) => {
+  const db = getDb();
+  const resourceType = String(req.params.resourceType);
+  const slug = req.query.slug ? String(req.query.slug) : null;
+  const previewDraft = req.query.preview === 'draft';
+  const resolved = resolveTemplateForStorefront(db, resourceType, slug, previewDraft);
+  return sendSuccess(res, resolved);
 });
 
 /** GET /api/v1/cms/theme/:pageKey — Published theme builder layout */
@@ -129,6 +142,62 @@ router.get('/cms/faqs', (_req, res) => {
     )
     .all();
   return sendSuccess(res, rows);
+});
+
+/** GET /api/v1/cms/reviews — Approved reviews (optionally filtered by productId) */
+router.get('/cms/reviews', (req, res) => {
+  const db = getDb();
+  const productId = req.query.productId ? Number(req.query.productId) : null;
+  const rows = productId
+    ? db
+        .prepare(
+          `SELECT id, product_id AS productId, customer_name AS customerName, rating, title, body,
+                  admin_reply AS adminReply, created_at AS createdAt
+           FROM cms_reviews
+           WHERE status = 'approved' AND product_id = ?
+           ORDER BY is_featured DESC, id DESC`
+        )
+        .all(productId)
+    : db
+        .prepare(
+          `SELECT id, product_id AS productId, customer_name AS customerName, rating, title, body,
+                  admin_reply AS adminReply, created_at AS createdAt
+           FROM cms_reviews
+           WHERE status = 'approved'
+           ORDER BY is_featured DESC, id DESC
+           LIMIT 30`
+        )
+        .all();
+
+  const count = rows.length;
+  const avg = count > 0 ? Number((rows.reduce((sum, r) => sum + Number(r.rating || 0), 0) / count).toFixed(1)) : 0;
+  return sendSuccess(res, { reviews: rows, reviewCount: count, averageRating: avg });
+});
+
+const publicReviewSchema = z.object({
+  productId: z.number().int().positive(),
+  customerName: z.string().trim().min(2, 'Please enter your name.').max(80),
+  rating: z.number().int().min(1).max(5),
+  title: z.string().trim().max(120).optional().default(''),
+  body: z.string().trim().min(10, 'Please share at least 10 characters.').max(1200),
+});
+
+/** POST /api/v1/cms/reviews — Submit a customer review (pending moderation) */
+router.post('/cms/reviews', validate({ body: publicReviewSchema }), (req, res) => {
+  const db = getDb();
+  const { productId, customerName, rating, title, body } = req.body;
+  const ins = db
+    .prepare(
+      `INSERT INTO cms_reviews (product_id, customer_name, rating, title, body, status)
+       VALUES (?, ?, ?, ?, ?, 'pending')`
+    )
+    .run(productId, customerName, rating, title || null, body);
+  return sendSuccess(
+    res,
+    { id: Number(ins.lastInsertRowid), status: 'pending', message: 'Thank you! Your review has been submitted for moderation.' },
+    undefined,
+    201
+  );
 });
 
 export default router;
