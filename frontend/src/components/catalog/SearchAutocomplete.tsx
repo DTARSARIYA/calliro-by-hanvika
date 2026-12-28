@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from '@/compat/link';
 import { useRouter } from '@/compat/navigation';
 import { Search, X } from 'lucide-react';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { apiFetch } from '@/lib/api';
 import type { AutocompleteResult } from '@/types';
 
@@ -97,7 +98,18 @@ export function SearchAutocomplete({ className = '' }: { className?: string }) {
       {open && (loading || results || error) && (
         <div className="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-96 overflow-y-auto rounded-sm border border-hairline bg-surface shadow-lg">
           {loading ? (
-            <p className="px-4 py-3 text-xs text-stone">Searching…</p>
+            <div role="status" aria-busy="true" className="space-y-2.5 p-3">
+              <span className="sr-only">Searching...</span>
+              {[1, 2, 3].map((n) => (
+                <div key={n} className="flex items-center gap-3">
+                  <Skeleton className="h-9 w-9 shrink-0" />
+                  <div className="flex-1 space-y-1.5">
+                    <Skeleton className="h-3 w-3/4" />
+                    <Skeleton className="h-2.5 w-1/3" />
+                  </div>
+                </div>
+              ))}
+            </div>
           ) : error ? (
             <p role="status" className="px-4 py-3 text-xs text-crimson">{error}</p>
           ) : results && results.categories.length === 0 && results.products.length === 0 ? (

@@ -19,7 +19,7 @@ interface PublicPost {
 }
 
 export default function StyleGuideIndexPage() {
-  useDocumentMeta('Style Guide | Calliro by Harvika');
+  useDocumentMeta('Style Guide | Calliro by Hanvika');
   const [posts, setPosts] = useState<PublicPost[]>([]);
   const [category, setCategory] = useState('All');
 
@@ -62,7 +62,7 @@ export default function StyleGuideIndexPage() {
                   className={`cursor-pointer rounded-full border px-4 py-1.5 text-xs font-medium transition-colors ${
                     category === cat
                       ? 'border-heritage bg-heritage text-ivory'
-                      : 'border-[#E7E2DA] bg-white text-ink hover:border-heritage'
+                      : 'border-[#E5DDD6] bg-white text-ink hover:border-heritage'
                   }`}
                 >
                   {cat}
@@ -79,7 +79,7 @@ export default function StyleGuideIndexPage() {
             <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
               {filtered.map((post) => (
                 <Link key={post.id} href={`/style-guide/${post.slug}`} className="group flex flex-col">
-                  <div className="aspect-[4/3] overflow-hidden rounded-[4px] bg-[#F7F5F2]">
+                  <div className="aspect-[4/3] overflow-hidden rounded-[4px] bg-[#FAF7F0]">
                     {post.coverImageUrl && (
                       <img
                         src={post.coverImageUrl}

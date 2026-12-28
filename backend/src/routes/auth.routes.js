@@ -8,6 +8,7 @@ import { validate } from '../middleware/validate.js';
 import { otpLimiter } from '../middleware/rateLimit.js';
 import { requireCustomerAuth } from '../middleware/auth.js';
 import { AppError, sendSuccess } from '../middleware/errorHandler.js';
+import { mergeGuestCartIntoCustomer } from './cart.routes.js';
 
 const router = Router();
 
@@ -91,6 +92,10 @@ router.post('/auth/register', otpLimiter, validate({ body: registerSchema }), as
       .run(req.body.fullName, email, phone, passwordHash);
 
     const customer = db.prepare('SELECT * FROM customers WHERE id = ?').get(ins.lastInsertRowid);
+    const guestCartToken = req.headers['x-cart-token'] || req.body?.guestCartToken;
+    if (guestCartToken) {
+      mergeGuestCartIntoCustomer(db, guestCartToken, customer.id);
+    }
     const token = issueCustomerToken(customer);
 
     return sendSuccess(res, { token, customer: serializeCustomer(customer) }, undefined, 201);
@@ -124,6 +129,11 @@ router.post('/auth/login', otpLimiter, validate({ body: loginSchema }), async (r
     const ok = await bcrypt.compare(req.body.password, customer.password_hash);
     if (!ok) {
       throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
+    }
+
+    const guestCartToken = req.headers['x-cart-token'] || req.body?.guestCartToken;
+    if (guestCartToken) {
+      mergeGuestCartIntoCustomer(db, guestCartToken, customer.id);
     }
 
     const token = issueCustomerToken(customer);

@@ -1,5 +1,5 @@
 -- ============================================================================
--- Calliro by Harvika (India) — Migration 001: Initial M1 Schema
+-- Calliro by Hanvika (India) — Migration 001: Initial M1 Schema
 -- Database: calliro_india.db (SQLite)
 -- Monetary columns: integer paise (1 INR = 100 paise) to avoid float drift.
 -- Business rules (GST slabs, HSN codes, metal rates, making charges, policies)

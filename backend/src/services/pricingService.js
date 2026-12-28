@@ -1,5 +1,5 @@
 /**
- * Calliro by Harvika (India) — Configurable Pricing & GST Engine
+ * Calliro by Hanvika (India) — Configurable Pricing & GST Engine
  *
  * Rules:
  * - All money arithmetic uses INTEGER PAISE (1 INR = 100 paise) to prevent float drift.

@@ -6,6 +6,7 @@ import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { AccountPageSkeleton } from '@/components/ui/Skeletons';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 
@@ -45,7 +46,7 @@ export default function CertificateVaultPage() {
           </div>
 
           {loading ? (
-            <p className="text-sm text-stone">Loading…</p>
+            <AccountPageSkeleton cards={2} />
           ) : !customer ? (
             <div className="rounded-sm border border-hairline bg-surface p-10 text-center">
               <p className="font-display text-2xl text-ink">Sign in to view your certificates.</p>
@@ -53,7 +54,7 @@ export default function CertificateVaultPage() {
             </div>
           ) : (
             <>
-              <div className="rounded-sm border border-[#E7E2DA] bg-[#FAF8F5] p-4 text-xs text-stone">
+              <div className="rounded-sm border border-[#E5DDD6] bg-[#FAF7F0] p-4 text-xs text-stone">
                 <strong className="text-ink">Buyback Estimator:</strong>{' '}
                 {buybackStatus || 'Contact our concierge for a personalized buyback valuation on your certified piece.'}
               </div>

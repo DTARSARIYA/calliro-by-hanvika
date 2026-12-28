@@ -40,7 +40,7 @@ router.get('/meta/status', (_req, res) => {
     .all();
 
   return sendSuccess(res, {
-    brand: 'Calliro by Harvika',
+    brand: 'Calliro by Hanvika',
     market: 'India',
     currency: 'INR',
     checkoutLiveEnabled: env.checkoutLiveEnabled,

@@ -12,22 +12,35 @@
 :root {
   --font-primary: "Orange Avenue", sans-serif;
   --font-secondary: "DM Sans", sans-serif;
+
+  /* Canonical 2-Color Calliro Brand System (extracted from EXPLORE BRIDAL COLLECTION) */
+  --color-primary: #5A413F;
+  --color-primary-ink: #3E2B2A;
+  --color-primary-muted: rgba(90, 65, 63, 0.72);
+  --color-primary-subtle: rgba(90, 65, 63, 0.14);
+  --color-secondary: #FAF7F0;
+  --color-secondary-soft: #FAF7F0;
+
+  /* Quiet-luxury Skeleton Tokens (strictly derived from Primary & Secondary) */
+  --skeleton-base: color-mix(in srgb, var(--color-primary) 7%, var(--color-secondary));
+  --skeleton-surface: color-mix(in srgb, var(--color-primary) 4%, var(--color-secondary));
+  --skeleton-highlight: color-mix(in srgb, var(--color-secondary) 72%, var(--color-primary) 3%);
 }
 
 @theme inline {
-  /* Calliro approved brand palette */
-  --color-ivory: #F6F1E5;          /* Primary Brand Color */
-  --color-surface: #FFFFFF;        /* Pure Gallery Surface */
-  --color-ink: #24211F;
-  --color-stone: #706A66;
-  --color-hairline: #E8E5E1;
-  --color-heritage: #5A413F;       /* Secondary Brand Color */
-  --color-rose: #A77A7B;           /* Antique Rose */
-  --color-champagne: #B69A70;      /* Muted Champagne */
-  --color-champagne-dark: #8F744E; /* Accessible Champagne Ink */
-  --color-sage: #2F5D46;
-  --color-amber: #9E6E24;
-  --color-crimson: #8C2F39;
+  /* Calliro locked 2-color palette + derived tints/shades */
+  --color-ivory: #FAF7F0;          /* Secondary Brand Color */
+  --color-surface: #FAF7F0;        /* Secondary Soft Tint */
+  --color-ink: #3E2B2A;            /* Primary Dark Ink */
+  --color-stone: #75605D;          /* Primary Muted */
+  --color-hairline: #E5DDD6;       /* Primary Subtle Hairline */
+  --color-heritage: #5A413F;       /* Primary Brand Color */
+  --color-rose: #5A413F;
+  --color-champagne: #5A413F;
+  --color-champagne-dark: #3E2B2A;
+  --color-sage: #5A413F;
+  --color-amber: #5A413F;
+  --color-crimson: #8C2F39;        /* Muted validation error exception */
 
   --font-display: var(--font-primary);
   --font-serif: var(--font-primary);
@@ -36,10 +49,25 @@
 
 @layer base {
   html {
-    background-color: var(--color-ivory);
-    color: var(--color-ink);
+    background-color: var(--color-secondary);
+    color: var(--color-primary-ink);
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    accent-color: var(--color-primary);
+  }
+
+  input, select, textarea {
+    color: var(--color-primary-ink);
+    caret-color: var(--color-primary);
+  }
+
+  input::placeholder, textarea::placeholder {
+    color: var(--color-primary-muted);
+  }
+
+  ::selection {
+    background-color: var(--color-primary);
+    color: var(--color-secondary);
   }
 
   body {
@@ -263,48 +291,48 @@ body.no-scrollbar {
 }
 
 .calliro-btn--secondary {
-  background-color: #ffffff;
-  color: var(--color-ink);
-  border: 1px solid rgba(90, 65, 63, 0.14);
+  background-color: var(--color-secondary);
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
 }
 
 .calliro-btn--secondary:hover:not(:disabled) {
-  background-color: var(--color-heritage);
-  border-color: var(--color-heritage);
-  color: #ffffff;
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-secondary);
   box-shadow: 0 7px 26px 0 rgba(90, 65, 63, 0.34);
 }
 
 .calliro-btn--outline {
-  background-color: #ffffff;
-  color: var(--color-heritage);
-  border: 1px solid rgba(90, 65, 63, 0.42);
+  background-color: var(--color-secondary-soft);
+  color: var(--color-primary);
+  border: 1px solid rgba(90, 65, 63, 0.45);
 }
 
 .calliro-btn--outline:hover:not(:disabled) {
-  background-color: var(--color-heritage);
-  border-color: var(--color-heritage);
-  color: var(--color-ivory);
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-secondary);
   box-shadow: 0 7px 26px 0 rgba(90, 65, 63, 0.34);
 }
 
 .calliro-btn--ivory {
-  background-color: var(--color-ivory);
-  color: var(--color-heritage);
-  border: 1px solid var(--color-ivory);
+  background-color: var(--color-secondary);
+  color: var(--color-primary);
+  border: 1px solid var(--color-secondary);
 }
 
 .calliro-btn--ivory:hover:not(:disabled) {
-  background-color: var(--color-heritage);
-  border-color: var(--color-heritage);
-  color: #ffffff;
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-secondary);
   box-shadow: 0 7px 26px 0 rgba(90, 65, 63, 0.42);
 }
 
 .calliro-btn--ivory-outline {
   background-color: transparent;
   color: var(--color-ivory);
-  border: 1px solid rgba(246, 241, 229, 0.72);
+  border: 1px solid rgba(250, 247, 240, 0.72);
   box-shadow: none;
 }
 
@@ -312,7 +340,7 @@ body.no-scrollbar {
   background-color: var(--color-ivory);
   border-color: var(--color-ivory);
   color: var(--color-heritage);
-  box-shadow: 0 7px 24px 0 rgba(246, 241, 229, 0.28);
+  box-shadow: 0 7px 24px 0 rgba(250, 247, 240, 0.28);
 }
 
 .calliro-btn--ghost {
@@ -420,8 +448,8 @@ body.no-scrollbar {
 }
 
 @keyframes calliro-preloader-sweep {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
+  0% { transform: translate3d(-100%, 0, 0); }
+  100% { transform: translate3d(100%, 0, 0); }
 }
 
 .anim-fade-in { animation: calliro-fade-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
@@ -436,9 +464,25 @@ body.no-scrollbar {
 .anim-backdrop { animation: calliro-fade-in 200ms ease-out both; }
 
 .anim-shimmer {
-  background-image: linear-gradient(90deg, rgba(241, 236, 226, 0.9) 25%, rgba(250, 247, 240, 0.95) 50%, rgba(241, 236, 226, 0.9) 75%);
+  background-color: var(--skeleton-base);
+  background-image: linear-gradient(
+    90deg,
+    var(--skeleton-base) 0%,
+    var(--skeleton-highlight) 50%,
+    var(--skeleton-base) 100%
+  );
   background-size: 200% 100%;
-  animation: calliro-shimmer 1.6s linear infinite;
+  animation: calliro-shimmer 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.anim-skeleton-surface {
+  background-color: var(--skeleton-surface);
+}
+
+[data-animations="off"] .anim-shimmer,
+[data-animations="off"] .calliro-preloader-bar {
+  animation: none !important;
+  background-image: none !important;
 }
 
 .calliro-preloader-bar {

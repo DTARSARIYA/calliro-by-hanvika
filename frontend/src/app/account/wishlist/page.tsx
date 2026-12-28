@@ -4,6 +4,7 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { Button } from '@/components/ui/Button';
+import { ProductGridSkeleton } from '@/components/ui/Skeletons';
 import { ProductCard } from '@/components/catalog/ProductCard';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
@@ -58,7 +59,7 @@ export default function WishlistPage() {
         <Container className="max-w-5xl">
           <h1 className="mb-8 font-display text-4xl font-normal text-ink">Saved Wishlist</h1>
           {loading ? (
-            <p className="text-sm text-stone">Loading…</p>
+            <ProductGridSkeleton count={4} />
           ) : !customer ? (
             <div className="rounded-sm border border-hairline bg-surface p-10 text-center">
               <p className="font-display text-2xl text-ink">Sign in to access your persistent wishlist.</p>

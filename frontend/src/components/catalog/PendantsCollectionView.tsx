@@ -1,20 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from '@/compat/link';
 import {
-  Car,
   ChevronDown,
-  Eye,
-  Heart,
-  Percent,
   ShieldCheck,
   SlidersHorizontal,
   Truck,
   Undo2,
-  Video,
   X,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
-import { formatInrFromPaise } from '@/lib/format';
+import { ProductCard } from '@/components/catalog/ProductCard';
 import type { ProductListItem } from '@/types';
 
 interface PendantsCollectionViewProps {
@@ -26,26 +21,6 @@ interface PendantsCollectionViewProps {
   initialMinPrice?: string;
   initialMaxPrice?: string;
   initialSort?: string;
-}
-
-interface CollectionItem {
-  id: string;
-  slug: string;
-  title: string;
-  badge: 'Trending' | 'Faster Delivery' | 'New Arrival';
-  priceInr: number;
-  mrpInr: number;
-  offerText: string;
-  image: string;
-  materialType: string;
-  shopFor: string;
-  shape: string;
-  purity: string;
-  designType: string;
-  finishing: string;
-  carat: number;
-  weightGrams: number;
-  storePickup: boolean;
 }
 
 interface FilterGroup {
@@ -209,7 +184,6 @@ export function PendantsCollectionView({
   });
   const [storePickupOnly, setStorePickupOnly] = useState(false);
   const [sortBy, setSortBy] = useState(initialSort || 'featured');
-  const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   useEffect(() => {
@@ -229,79 +203,73 @@ export function PendantsCollectionView({
       .catch(() => setLiveProducts([]));
   }, [category, initialQuery]);
 
-  const allItems: CollectionItem[] = useMemo(() => {
-    return liveProducts.map((p) => {
-      const priceInr = p.displayPricePaise ? Math.round(p.displayPricePaise / 100) : 0;
-      return {
-        id: `live-${p.id}`,
-        slug: p.slug,
-        title: p.name,
-        badge: p.isReadyToShip ? 'Faster Delivery' : 'New Arrival',
-        priceInr,
-        mrpInr: priceInr > 0 ? Math.round(priceInr * 1.28) : 0,
-        offerText: '100% OFF On Making Charges',
-        image: p.primaryImage?.url || '/images/calliro/solitaire-cat-pendants.jpg',
-        materialType: 'Gold & Diamond',
-        shopFor: p.gender === 'men' ? 'Men' : 'Women',
-        shape: p.defaultVariant?.diamondShape || 'Round',
-        purity: p.defaultVariant?.metalPurity || '18K',
-        designType: 'Solitaire',
-        finishing: 'High Polish',
-        carat: p.defaultVariant?.diamondCarat || 0.5,
-        weightGrams: 2.5,
-        storePickup: p.isReadyToShip,
-      };
-    });
-  }, [liveProducts]);
-
   const filteredItems = useMemo(() => {
-    let list = [...allItems];
+    let list = [...liveProducts];
     if (storePickupOnly) {
-      list = list.filter((i) => i.storePickup);
+      list = list.filter((p) => p.isReadyToShip);
     }
 
-    const mat = selectedFilters.materialType || [];
-    if (mat.length > 0) list = list.filter((i) => mat.includes(i.materialType));
-
     const sf = selectedFilters.shopFor || [];
-    if (sf.length > 0) list = list.filter((i) => sf.includes(i.shopFor));
+    if (sf.length > 0) {
+      list = list.filter((p) => sf.includes(p.gender === 'men' ? 'Men' : 'Women'));
+    }
 
     const shapes = selectedFilters.diamondShapes || [];
-    if (shapes.length > 0) list = list.filter((i) => shapes.includes(i.shape));
+    if (shapes.length > 0) {
+      list = list.filter((p) => {
+        const shape = p.defaultVariant?.diamondShape || '';
+        return shapes.some((s) => s.toLowerCase() === shape.toLowerCase());
+      });
+    }
 
     const purities = selectedFilters.metalPurity || [];
-    if (purities.length > 0) list = list.filter((i) => purities.includes(i.purity));
-
-    const designs = selectedFilters.designType || [];
-    if (designs.length > 0) list = list.filter((i) => designs.includes(i.designType));
-
-    const finishes = selectedFilters.finishing || [];
-    if (finishes.length > 0) list = list.filter((i) => finishes.includes(i.finishing));
+    if (purities.length > 0) {
+      list = list.filter((p) => {
+        const available = (p.availablePurities || []).map((v) => v.toUpperCase());
+        const defPurity = (p.defaultVariant?.metalPurity || '').toUpperCase();
+        return purities.some(
+          (val) => available.includes(val.toUpperCase()) || defPurity === val.toUpperCase()
+        );
+      });
+    }
 
     const prices = selectedFilters.price || [];
     if (prices.length > 0) {
-      list = list.filter((i) =>
-        prices.some((range) => {
-          if (range === 'Below ₹25,000') return i.priceInr < 25000;
-          if (range === '₹25,000 - ₹50,000') return i.priceInr >= 25000 && i.priceInr <= 50000;
-          if (range === '₹50,000 - ₹1,00,000') return i.priceInr > 50000 && i.priceInr <= 100000;
-          if (range === 'Above ₹1,00,000') return i.priceInr > 100000;
+      list = list.filter((p) => {
+        const priceInr = p.displayPricePaise ? p.displayPricePaise / 100 : 0;
+        return prices.some((range) => {
+          if (range === 'Below ₹25,000') return priceInr > 0 && priceInr < 25000;
+          if (range === '₹25,000 - ₹50,000') return priceInr >= 25000 && priceInr <= 50000;
+          if (range === '₹50,000 - ₹1,00,000') return priceInr > 50000 && priceInr <= 100000;
+          if (range === 'Above ₹1,00,000') return priceInr > 100000;
           return true;
-        })
-      );
+        });
+      });
     }
 
-    if (sortBy === 'price_asc') list.sort((a, b) => a.priceInr - b.priceInr);
-    if (sortBy === 'price_desc') list.sort((a, b) => b.priceInr - a.priceInr);
-    if (sortBy === 'alpha_asc') list.sort((a, b) => a.title.localeCompare(b.title));
-    if (sortBy === 'discount_desc') {
+    if (sortBy === 'price_asc') {
       list.sort(
         (a, b) =>
-          (b.mrpInr - b.priceInr) / b.mrpInr - (a.mrpInr - a.priceInr) / a.mrpInr
+          (a.displayPricePaise ?? Number.MAX_SAFE_INTEGER) -
+          (b.displayPricePaise ?? Number.MAX_SAFE_INTEGER)
       );
     }
+    if (sortBy === 'price_desc') {
+      list.sort((a, b) => (b.displayPricePaise ?? 0) - (a.displayPricePaise ?? 0));
+    }
+    if (sortBy === 'alpha_asc') {
+      list.sort((a, b) => a.name.localeCompare(b.name));
+    }
+    if (sortBy === 'discount_desc') {
+      const discountRatio = (p: ProductListItem) => {
+        const price = p.displayPricePaise ?? 0;
+        const cmp = p.compareAtPricePaise ?? 0;
+        return cmp > price && price > 0 ? (cmp - price) / cmp : 0;
+      };
+      list.sort((a, b) => discountRatio(b) - discountRatio(a));
+    }
     return list;
-  }, [allItems, selectedFilters, storePickupOnly, sortBy]);
+  }, [liveProducts, selectedFilters, storePickupOnly, sortBy]);
 
   function toggleFilter(groupId: string, option: string) {
     setSelectedFilters((prev) => {
@@ -318,21 +286,15 @@ export function PendantsCollectionView({
     setStorePickupOnly(false);
   }
 
-  function toggleWishlist(id: string) {
-    setWishlistIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  }
-
   const activeFilterCount = Object.values(selectedFilters).reduce(
     (sum, arr) => sum + arr.length,
     0
   );
 
   const filterSidebarContent = (
-    <div className="divide-y divide-[#E8E5E1]">
+    <div className="divide-y divide-[#E5DDD6]">
       <div className="flex items-center justify-between pb-3.5">
-        <span className="text-[15px] font-medium text-[#1F1F1F]">Filters</span>
+        <span className="text-[15px] font-medium text-[#3E2B2A]">Filters</span>
         <button
           type="button"
           onClick={clearAllFilters}
@@ -352,14 +314,14 @@ export function PendantsCollectionView({
               onClick={() =>
                 setOpenGroups((prev) => ({ ...prev, [group.id]: !prev[group.id] }))
               }
-              className="flex w-full items-center justify-between text-left text-[13.5px] font-medium text-[#1F1F1F]"
+              className="flex w-full items-center justify-between text-left text-[13.5px] font-medium text-[#3E2B2A]"
             >
               <span>
                 {group.label}
                 {selected.length > 0 ? ` (${selected.length})` : ''}
               </span>
               <ChevronDown
-                className={`h-4 w-4 text-[#706A66] transition-transform duration-200 ${
+                className={`h-4 w-4 text-[#75605D] transition-transform duration-200 ${
                   isOpen ? 'rotate-180' : ''
                 }`}
               />
@@ -371,13 +333,13 @@ export function PendantsCollectionView({
                   return (
                     <label
                       key={opt}
-                      className="flex cursor-pointer items-center gap-2.5 text-[13px] text-[#3A3532] hover:text-[#111111]"
+                      className="flex cursor-pointer items-center gap-2.5 text-[13px] text-[#5A413F] hover:text-[#3E2B2A]"
                     >
                       <input
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleFilter(group.id, opt)}
-                        className="h-3.5 w-3.5 rounded-[2px] border-[#C9C3BC] accent-[#5A413F]"
+                        className="h-3.5 w-3.5 rounded-[2px] border-[#E5DDD6] accent-[#5A413F]"
                       />
                       <span>{opt}</span>
                     </label>
@@ -394,114 +356,15 @@ export function PendantsCollectionView({
   const firstRowCards = filteredItems.slice(0, 3);
   const remainingCards = filteredItems.slice(3);
 
-  function renderProductCard(item: CollectionItem) {
-    const isWished = wishlistIds.includes(item.id);
-    const productHref = item.id.startsWith('live-') ? `/products/${item.slug}` : '/appointments';
-
-    return (
-      <article
-        key={item.id}
-        className="group flex flex-col bg-white font-sans"
-      >
-        {/* Product Image Container */}
-        <div className="relative aspect-[4/4.2] overflow-hidden rounded-[6px] bg-[#F7F7F7]">
-          <Link href={productHref} className="block h-full w-full p-5">
-            <img
-              src={item.image}
-              alt={item.title}
-              className="h-full w-full object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-105"
-            />
-          </Link>
-
-          {/* Top-left badge */}
-          <span className="absolute left-3 top-3 rounded-[4px] bg-[#EFE8DF] px-2.5 py-1 text-[11px] font-medium text-[#3A3532]">
-            {item.badge}
-          </span>
-
-          {/* Top-right wishlist */}
-          <button
-            type="button"
-            onClick={() => toggleWishlist(item.id)}
-            aria-label="Toggle wishlist"
-            className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#24211F] shadow-sm transition-colors hover:text-[#8C2F39]"
-          >
-            <Heart
-              className={`h-4 w-4 ${isWished ? 'fill-[#8C2F39] text-[#8C2F39]' : ''}`}
-            />
-          </button>
-
-          {/* Bottom-left rating pill */}
-          <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11.5px] font-semibold text-[#1F1F1F] shadow-sm">
-            <span className="text-[#E5A00D]">★</span>
-            <span>5.0</span>
-          </span>
-
-          {/* Bottom-right view/similar */}
-          <Link
-            href={productHref}
-            aria-label="Quick view"
-            className="absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-[#24211F] shadow-sm transition-colors hover:text-[#5A413F]"
-          >
-            <Eye className="h-4 w-4" />
-          </Link>
-        </div>
-
-        {/* Product Details */}
-        <div className="mt-3 flex flex-1 flex-col">
-          <div className="flex items-baseline gap-2">
-            <span className="tabular-nums text-[16px] font-semibold text-[#111111]">
-              {formatInrFromPaise(item.priceInr * 100)}
-            </span>
-            <span className="tabular-nums text-[13px] text-[#8E8883] line-through">
-              {formatInrFromPaise(item.mrpInr * 100)}
-            </span>
-          </div>
-
-          <Link
-            href={productHref}
-            className="mt-1 truncate text-[13.5px] font-normal text-[#24211F] hover:text-[#5A413F]"
-          >
-            {item.title}
-          </Link>
-
-          {/* Green Offer Pill */}
-          <div className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-[4px] bg-[#EDF7F1] px-2 py-1 text-[11px] font-medium text-[#1A7F4B]">
-            <Percent className="h-3 w-3 shrink-0" />
-            <span>{item.offerText}</span>
-          </div>
-
-          {/* Two Buttons: Left-to-right fill on hover, right-to-left unfill on mouse out */}
-          <div className="mt-3 flex items-center gap-2 pt-1">
-            <Link
-              href="/appointments"
-              className="relative flex h-[38px] flex-1 items-center justify-center gap-2 overflow-hidden rounded-[6px] border border-[#1F1F1F] bg-white px-3 text-[12.5px] font-medium text-[#1F1F1F] transition-colors duration-300 before:absolute before:inset-0 before:origin-left before:scale-x-0 before:bg-[#1F1F1F] before:transition-transform before:duration-300 before:ease-out hover:text-white hover:before:scale-x-100"
-            >
-              <Car className="relative z-10 h-4 w-4 shrink-0" />
-              <span className="relative z-10 whitespace-nowrap">Book Store Ride</span>
-            </Link>
-
-            <Link
-              href="/appointments"
-              aria-label="Video Call Consultation"
-              className="relative flex h-[38px] w-[42px] shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-[#1A7F4B] bg-white text-[#1A7F4B] transition-colors duration-300 before:absolute before:inset-0 before:origin-left before:scale-x-0 before:bg-[#1A7F4B] before:transition-transform before:duration-300 before:ease-out hover:text-white hover:before:scale-x-100"
-            >
-              <Video className="relative z-10 h-4 w-4 shrink-0" />
-            </Link>
-          </div>
-        </div>
-      </article>
-    );
-  }
-
   return (
-    <div className="bg-white font-sans text-[#24211F]">
+    <div className="bg-white font-sans text-[#3E2B2A]">
       {/* 1. Split Collection Hero Banner */}
-      <section className="mb-7 grid overflow-hidden rounded-[8px] border border-[#E8E5E1] bg-[#F4ECE7] md:grid-cols-[1.2fr_0.8fr]">
+      <section className="mb-7 grid overflow-hidden rounded-[8px] border border-[#E5DDD6] bg-[#FAF7F0] md:grid-cols-[1.2fr_0.8fr]">
         <div className="flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-10">
-          <h1 className="font-display text-[32px] font-normal leading-tight text-[#1F1F1F] sm:text-[40px]">
+          <h1 className="font-display text-[32px] font-normal leading-tight text-[#3E2B2A] sm:text-[40px]">
             {displayTitle}
           </h1>
-          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-[12.5px] text-[#3A3532]">
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-[12.5px] text-[#5A413F]">
             <span className="inline-flex items-center gap-2">
               <Truck className="h-4 w-4 text-[#5A413F]" />
               Free &amp; secure shipping
@@ -526,18 +389,18 @@ export function PendantsCollectionView({
       </section>
 
       {/* 2. Top Toolbar */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#E8E5E1] pb-4">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#E5DDD6] pb-4">
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={() => setMobileFiltersOpen(true)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#E8E5E1] bg-white px-3 text-[12px] font-medium text-[#1F1F1F] lg:hidden"
+            className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#E5DDD6] bg-white px-3 text-[12px] font-medium text-[#3E2B2A] lg:hidden"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
             Filters {activeFilterCount > 0 ? `(${activeFilterCount})` : ''}
           </button>
 
-          <span className="tabular-nums text-[13.5px] font-medium text-[#1F1F1F]">
+          <span className="tabular-nums text-[13.5px] font-medium text-[#3E2B2A]">
             {filteredItems.length} {filteredItems.length === 1 ? 'item' : 'items'}
           </span>
 
@@ -547,13 +410,13 @@ export function PendantsCollectionView({
             className={`rounded-full border px-3.5 py-1 text-[12px] font-medium transition-colors ${
               storePickupOnly
                 ? 'border-[#5A413F] bg-[#5A413F] text-white'
-                : 'border-[#D5CFC9] bg-white text-[#24211F] hover:border-[#5A413F]'
+                : 'border-[#E5DDD6] bg-white text-[#3E2B2A] hover:border-[#5A413F]'
             }`}
           >
             Store Pickup
           </button>
 
-          <label className="hidden cursor-pointer items-center gap-2 text-[12.5px] text-[#57524E] sm:inline-flex">
+          <label className="hidden cursor-pointer items-center gap-2 text-[12.5px] text-[#75605D] sm:inline-flex">
             <span>Pick Up Today at: Calliro Experience Center</span>
             <input
               type="checkbox"
@@ -565,12 +428,12 @@ export function PendantsCollectionView({
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-[12.5px] text-[#706A66]">Sort by:</span>
+          <span className="text-[12.5px] text-[#75605D]">Sort by:</span>
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
             aria-label="Sort pendants"
-            className="h-9 rounded-[6px] border border-[#E8E5E1] bg-white px-3 text-[12.5px] font-medium text-[#1F1F1F] focus:border-[#5A413F] focus:outline-none"
+            className="h-9 rounded-[6px] border border-[#E5DDD6] bg-white px-3 text-[12.5px] font-medium text-[#3E2B2A] focus:border-[#5A413F] focus:outline-none"
           >
             <option value="featured">Featured</option>
             <option value="best_selling">Best selling</option>
@@ -592,8 +455,8 @@ export function PendantsCollectionView({
         {/* Right Product Grid + In-between Discount Ad Banner */}
         <div>
           {filteredItems.length === 0 ? (
-            <div className="rounded-[6px] border border-dashed border-[#E8E5E1] px-6 py-16 text-center">
-              <p className="font-display text-2xl text-[#1F1F1F]">No pendants match those filters</p>
+            <div className="rounded-[6px] border border-dashed border-[#E5DDD6] px-6 py-16 text-center">
+              <p className="font-display text-2xl text-[#3E2B2A]">No pendants match those filters</p>
               <button
                 type="button"
                 onClick={clearAllFilters}
@@ -603,13 +466,15 @@ export function PendantsCollectionView({
               </button>
             </div>
           ) : (
-            <div className="space-y-8">
-              <div className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-                {firstRowCards.map(renderProductCard)}
+            <div className="space-y-10">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-3 lg:gap-x-6 lg:gap-y-12">
+                {firstRowCards.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
               </div>
 
-              {/* In-Between Discount Ad Banner (docs/New folder/image copy 3.png) */}
-              <div className="overflow-hidden rounded-[8px] border border-[#E8E5E1] bg-[#F6F1E5]">
+              {/* In-Between Editorial Banner */}
+              <div className="overflow-hidden rounded-[6px] border border-[#E5DDD6] bg-[#FAF7F0]">
                 <Link href="/appointments" className="block">
                   <img
                     src="/images/calliro/pendants-discount-banner.png"
@@ -620,8 +485,10 @@ export function PendantsCollectionView({
               </div>
 
               {remainingCards.length > 0 && (
-                <div className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-                  {remainingCards.map(renderProductCard)}
+                <div className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-3 lg:gap-x-6 lg:gap-y-12">
+                  {remainingCards.map((product) => (
+                    <ProductCard key={product.id} product={product} />
+                  ))}
                 </div>
               )}
             </div>
@@ -630,21 +497,21 @@ export function PendantsCollectionView({
       </div>
 
       {/* 4. Bottom SEO / Collection Internal-Link Directory */}
-      <section className="mt-16 border-t border-[#E8E5E1] pt-10">
+      <section className="mt-16 border-t border-[#E5DDD6] pt-10">
         <div className="space-y-4">
           {SEO_DIRECTORY.map((group) => (
             <div key={group.title} className="text-[12.5px] leading-relaxed">
-              <span className="font-semibold text-[#1F1F1F]">{group.title}: </span>
+              <span className="font-semibold text-[#3E2B2A]">{group.title}: </span>
               {group.links.map((link, idx) => (
                 <span key={link.label}>
                   <Link
                     href={link.href}
-                    className="text-[#57524E] transition-colors hover:text-[#5A413F]"
+                    className="text-[#75605D] transition-colors hover:text-[#5A413F]"
                   >
                     {link.label}
                   </Link>
                   {idx < group.links.length - 1 && (
-                    <span className="mx-2 text-[#C9C3BC]">|</span>
+                    <span className="mx-2 text-[#E5DDD6]">|</span>
                   )}
                 </span>
               ))}
@@ -661,8 +528,8 @@ export function PendantsCollectionView({
             onClick={() => setMobileFiltersOpen(false)}
           />
           <div className="flex h-full w-80 max-w-full flex-col bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#E8E5E1] px-5 py-4">
-              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#1F1F1F]">
+            <div className="flex items-center justify-between border-b border-[#E5DDD6] px-5 py-4">
+              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#3E2B2A]">
                 Filter Pendants
               </span>
               <button
@@ -670,7 +537,7 @@ export function PendantsCollectionView({
                 onClick={() => setMobileFiltersOpen(false)}
                 aria-label="Close filters"
               >
-                <X className="h-5 w-5 text-[#1F1F1F]" />
+                <X className="h-5 w-5 text-[#3E2B2A]" />
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-5">{filterSidebarContent}</div>

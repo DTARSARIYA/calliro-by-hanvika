@@ -1,5 +1,5 @@
 -- ============================================================================
--- Calliro by Harvika (India) — Migration 002: Phase 2 (IN-06..IN-09) & Phase 3 (IN-10)
+-- Calliro by Hanvika (India) — Migration 002: Phase 2 (IN-06..IN-09) & Phase 3 (IN-10)
 -- Additive migration only. Preserves all 29 existing M1 tables unchanged.
 -- ============================================================================
 

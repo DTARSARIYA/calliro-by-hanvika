@@ -1,8 +1,6 @@
 import crypto from 'node:crypto';
-import jwt from 'jsonwebtoken';
 import { Router } from 'express';
 import { z } from 'zod';
-import { env } from '../config/env.js';
 import { getDb, runInTransaction } from '../config/db.js';
 import { requireCustomerAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
@@ -14,6 +12,15 @@ import {
 } from '../services/paymentService.js';
 
 const router = Router();
+
+function requireCheckoutCustomerAuth(req, res, next) {
+  requireCustomerAuth(req, res, (err) => {
+    if (err && (err.status === 401 || err.statusCode === 401)) {
+      return next(new AppError(401, 'SIGN_IN_REQUIRED', 'Please sign in to place your order.'));
+    }
+    return next(err);
+  });
+}
 
 const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
 
@@ -47,7 +54,7 @@ function generateOrderNumber() {
   return `CBH-${datePart}-${rand}`;
 }
 
-router.post('/checkout/quote', requireCustomerAuth, validate({ body: quoteSchema }), (req, res, next) => {
+router.post('/checkout/quote', requireCheckoutCustomerAuth, validate({ body: quoteSchema }), (req, res, next) => {
   try {
     const db = getDb();
     const cart = db.prepare('SELECT * FROM carts WHERE customer_id = ?').get(req.customer.sub);
@@ -66,7 +73,7 @@ router.post('/checkout/quote', requireCustomerAuth, validate({ body: quoteSchema
 
 router.post(
   '/checkout/razorpay/order',
-  requireCustomerAuth,
+  requireCheckoutCustomerAuth,
   validate({ body: createOrderSchema }),
   async (req, res, next) => {
     try {
@@ -191,7 +198,7 @@ router.post(
 
 router.post(
   '/checkout/razorpay/verify',
-  requireCustomerAuth,
+  requireCheckoutCustomerAuth,
   validate({ body: verifyPaymentSchema }),
   (req, res, next) => {
     try {
@@ -305,229 +312,199 @@ const placeOrderSchema = z.object({
   notes: z.string().trim().max(500).optional(),
 });
 
-function resolveOptionalCustomerId(req) {
-  const auth = req.headers.authorization;
-  if (!auth || !auth.startsWith('Bearer ')) return null;
-  try {
-    const payload = jwt.verify(auth.slice(7), env.jwtSecret);
-    return payload?.sub ? Number(payload.sub) : null;
-  } catch {
-    return null;
-  }
-}
-
-router.post('/checkout/place-order', validate({ body: placeOrderSchema }), (req, res, next) => {
-  try {
-    const db = getDb();
-    const customerId = resolveOptionalCustomerId(req);
-    const guestToken = req.headers['x-cart-token'] ? String(req.headers['x-cart-token']) : null;
-
-    let cart = null;
-    if (customerId) {
-      cart = db.prepare('SELECT * FROM carts WHERE customer_id = ?').get(customerId);
-    }
-    if (!cart && guestToken) {
-      cart = db.prepare('SELECT * FROM carts WHERE guest_token = ?').get(guestToken);
-    }
-    if (!cart) {
-      throw new AppError(400, 'EMPTY_CART', 'Your bag is empty. Add a piece before checking out.');
-    }
-
-    let shippingSnapshot = null;
-    let resolvedCustomerId = customerId;
-
-    if (req.body.addressId && customerId) {
-      const address = db
-        .prepare('SELECT * FROM addresses WHERE id = ? AND customer_id = ?')
-        .get(req.body.addressId, customerId);
-      if (!address) {
-        throw new AppError(404, 'ADDRESS_NOT_FOUND', 'Selected delivery address was not found.');
+router.post(
+  '/checkout/place-order',
+  requireCheckoutCustomerAuth,
+  validate({ body: placeOrderSchema }),
+  (req, res, next) => {
+    try {
+      const db = getDb();
+      const customerId = req.customer.sub;
+      const customer = db
+        .prepare('SELECT id, full_name, email, phone, is_active FROM customers WHERE id = ?')
+        .get(customerId);
+      if (!customer || customer.is_active !== 1) {
+        throw new AppError(401, 'SIGN_IN_REQUIRED', 'Please sign in to place your order.');
       }
-      shippingSnapshot = {
-        label: address.label,
-        recipientName: address.recipient_name,
-        phone: address.phone,
-        line1: address.line1,
-        line2: address.line2 || '',
-        city: address.city,
-        state: address.state,
-        stateCode: address.state_code || null,
-        pincode: address.pincode,
-      };
-    } else if (req.body.shippingAddress) {
-      const a = req.body.shippingAddress;
-      shippingSnapshot = {
-        label: 'Delivery',
-        recipientName: a.recipientName,
-        phone: a.phone,
-        email: a.email || '',
-        line1: a.line1,
-        line2: a.line2 || '',
-        city: a.city,
-        state: a.state,
-        stateCode: a.stateCode || null,
-        pincode: a.pincode,
-      };
-    } else {
-      throw new AppError(400, 'ADDRESS_REQUIRED', 'Please enter or select a delivery address.');
-    }
 
-    // If guest order, reuse/create a customer record keyed by email or phone (orders.customer_id may be NOT NULL)
-    if (!resolvedCustomerId) {
-      const email = shippingSnapshot.email?.trim().toLowerCase() || null;
-      const phone = shippingSnapshot.phone?.trim() || null;
-      let existingCust = null;
-      if (email) {
-        existingCust = db.prepare('SELECT id FROM customers WHERE LOWER(email) = ?').get(email);
+      const cart = db.prepare('SELECT * FROM carts WHERE customer_id = ?').get(customerId);
+      if (!cart) {
+        throw new AppError(400, 'EMPTY_CART', 'Your bag is empty. Add a piece before checking out.');
       }
-      if (!existingCust && phone) {
-        existingCust = db.prepare('SELECT id FROM customers WHERE phone = ?').get(phone);
-      }
-      if (existingCust) {
-        resolvedCustomerId = existingCust.id;
-      } else {
-        const insCust = db
-          .prepare(
-            `INSERT INTO customers (full_name, email, phone, is_email_verified, is_phone_verified)
-             VALUES (?, ?, ?, 0, 0)`
-          )
-          .run(shippingSnapshot.recipientName, email, phone);
-        resolvedCustomerId = Number(insCust.lastInsertRowid);
-      }
-    }
 
-    const quote = buildCheckoutQuote(db, cart, {
-      pincode: shippingSnapshot.pincode,
-      buyerStateCode: shippingSnapshot.stateCode,
-    });
+      let shippingSnapshot = null;
 
-    if (!quote.canProceedToPayment) {
-      throw new AppError(
-        409,
-        'CHECKOUT_BLOCKED',
-        quote.blockingReasons[0] || 'Checkout cannot proceed right now.',
-        quote.blockingReasons
-      );
-    }
-
-    const isPaid = req.body.paymentMethod === 'test_online';
-    const orderStatus = isPaid ? 'confirmed' : 'confirmed';
-    const paymentStatus = isPaid ? 'captured' : 'pending';
-    const orderNumber = generateOrderNumber();
-    let createdOrderId = null;
-
-    runInTransaction(db, () => {
-      const ordIns = db
-        .prepare(
-          `INSERT INTO orders (
-             order_number, customer_id, status, shipping_address_json,
-             gstin, company_name,
-             metal_subtotal_paise, diamond_subtotal_paise, making_subtotal_paise,
-             discount_paise, shipping_paise, taxable_amount_paise,
-             cgst_paise, sgst_paise, igst_paise, total_paise,
-             currency, coupon_code, notes
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'INR', ?, ?)`
-        )
-        .run(
-          orderNumber,
-          resolvedCustomerId,
-          orderStatus,
-          JSON.stringify(shippingSnapshot),
-          req.body.gstin || null,
-          req.body.companyName || null,
-          quote.totals.metalSubtotalPaise ?? 0,
-          quote.totals.diamondSubtotalPaise ?? 0,
-          quote.totals.makingSubtotalPaise ?? 0,
-          quote.totals.discountPaise ?? 0,
-          quote.totals.shippingPaise ?? 0,
-          quote.totals.taxableAmountPaise ?? quote.totals.finalTotalPaise,
-          quote.totals.cgstPaise ?? 0,
-          quote.totals.sgstPaise ?? 0,
-          quote.totals.igstPaise ?? 0,
-          quote.totals.finalTotalPaise,
-          cart.coupon_code || null,
-          req.body.notes || null
-        );
-
-      createdOrderId = Number(ordIns.lastInsertRowid);
-
-      const insertItem = db.prepare(
-        `INSERT INTO order_items (order_id, product_id, variant_id, sku, title, metal_purity, ring_size, quantity, unit_breakup_json, line_total_paise)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      );
-      const decStock = db.prepare(
-        'UPDATE product_variants SET stock_qty = MAX(0, stock_qty - ?) WHERE id = ?'
-      );
-
-      for (const item of quote.items) {
-        insertItem.run(
-          createdOrderId,
-          item.productId,
-          item.variantId,
-          item.sku,
-          item.title,
-          item.metalPurity,
-          item.ringSize,
-          item.quantity,
-          JSON.stringify(item.unitBreakup),
-          item.lineTotalPaise
-        );
-        if (item.variantId) {
-          decStock.run(item.quantity, item.variantId);
+      if (req.body.addressId) {
+        const address = db
+          .prepare('SELECT * FROM addresses WHERE id = ? AND customer_id = ?')
+          .get(req.body.addressId, customerId);
+        if (!address) {
+          throw new AppError(404, 'ADDRESS_NOT_FOUND', 'Selected delivery address was not found.');
         }
+        shippingSnapshot = {
+          label: address.label,
+          recipientName: address.recipient_name || customer.full_name || 'Customer',
+          phone: address.phone || customer.phone || '',
+          email: customer.email || '',
+          line1: address.line1,
+          line2: address.line2 || '',
+          city: address.city,
+          state: address.state,
+          stateCode: address.state_code || null,
+          pincode: address.pincode,
+        };
+      } else if (req.body.shippingAddress) {
+        const a = req.body.shippingAddress;
+        shippingSnapshot = {
+          label: 'Delivery',
+          recipientName: a.recipientName || customer.full_name || 'Customer',
+          phone: a.phone || customer.phone || '',
+          email: a.email || customer.email || '',
+          line1: a.line1,
+          line2: a.line2 || '',
+          city: a.city,
+          state: a.state,
+          stateCode: a.stateCode || null,
+          pincode: a.pincode,
+        };
+      } else {
+        throw new AppError(400, 'ADDRESS_REQUIRED', 'Please enter or select a delivery address.');
       }
 
-      db.prepare(
-        `INSERT INTO order_status_history (order_id, status, note)
-         VALUES (?, ?, ?)`
-      ).run(
-        createdOrderId,
-        orderStatus,
-        isPaid
-          ? 'Order confirmed via Test Online Payment (local working mode).'
-          : 'Order placed with Cash on Delivery (COD).'
-      );
+      const quote = buildCheckoutQuote(db, cart, {
+        pincode: shippingSnapshot.pincode,
+        buyerStateCode: shippingSnapshot.stateCode,
+      });
 
-      db.prepare(
-        `INSERT INTO payments (order_id, provider, razorpay_order_id, amount_paise, currency, status)
-         VALUES (?, ?, ?, ?, 'INR', ?)`
-      ).run(
-        createdOrderId,
-        req.body.paymentMethod === 'test_online' ? 'test_online' : 'cod',
-        `${req.body.paymentMethod.toUpperCase()}-${orderNumber}`,
-        quote.totals.finalTotalPaise,
-        paymentStatus
-      );
-
-      if (cart.coupon_code) {
-        db.prepare('UPDATE coupons SET used_count = used_count + 1 WHERE UPPER(code) = UPPER(?)').run(
-          cart.coupon_code
+      if (!quote.canProceedToPayment) {
+        throw new AppError(
+          409,
+          'CHECKOUT_BLOCKED',
+          quote.blockingReasons[0] || 'Checkout cannot proceed right now.',
+          quote.blockingReasons
         );
       }
 
-      db.prepare('DELETE FROM cart_items WHERE cart_id = ?').run(cart.id);
-      db.prepare('UPDATE carts SET coupon_code = NULL WHERE id = ?').run(cart.id);
-    });
+      const isPaid = req.body.paymentMethod === 'test_online';
+      const orderStatus = 'confirmed';
+      const paymentStatus = isPaid ? 'captured' : 'pending';
+      const orderNumber = generateOrderNumber();
+      let createdOrderId = null;
 
-    return sendSuccess(
-      res,
-      {
-        orderId: createdOrderId,
-        orderNumber,
-        status: orderStatus,
-        paymentMethod: req.body.paymentMethod,
-        paymentStatus: isPaid ? 'paid' : 'pending',
-        totalPaise: quote.totals.finalTotalPaise,
-        totals: quote.totals,
-        items: quote.items,
-        shippingAddress: shippingSnapshot,
-      },
-      undefined,
-      201
-    );
-  } catch (err) {
-    next(err);
+      runInTransaction(db, () => {
+        const ordIns = db
+          .prepare(
+            `INSERT INTO orders (
+               order_number, customer_id, status, shipping_address_json,
+               gstin, company_name,
+               metal_subtotal_paise, diamond_subtotal_paise, making_subtotal_paise,
+               discount_paise, shipping_paise, taxable_amount_paise,
+               cgst_paise, sgst_paise, igst_paise, total_paise,
+               currency, coupon_code, notes
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'INR', ?, ?)`
+          )
+          .run(
+            orderNumber,
+            customerId,
+            orderStatus,
+            JSON.stringify(shippingSnapshot),
+            req.body.gstin || null,
+            req.body.companyName || null,
+            quote.totals.metalSubtotalPaise ?? 0,
+            quote.totals.diamondSubtotalPaise ?? 0,
+            quote.totals.makingSubtotalPaise ?? 0,
+            quote.totals.discountPaise ?? 0,
+            quote.totals.shippingPaise ?? 0,
+            quote.totals.taxableAmountPaise ?? quote.totals.finalTotalPaise,
+            quote.totals.cgstPaise ?? 0,
+            quote.totals.sgstPaise ?? 0,
+            quote.totals.igstPaise ?? 0,
+            quote.totals.finalTotalPaise,
+            cart.coupon_code || null,
+            req.body.notes || null
+          );
+
+        createdOrderId = Number(ordIns.lastInsertRowid);
+
+        const insertItem = db.prepare(
+          `INSERT INTO order_items (order_id, product_id, variant_id, sku, title, metal_purity, ring_size, quantity, unit_breakup_json, line_total_paise)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        );
+        const decStock = db.prepare(
+          'UPDATE product_variants SET stock_qty = MAX(0, stock_qty - ?) WHERE id = ?'
+        );
+
+        for (const item of quote.items) {
+          insertItem.run(
+            createdOrderId,
+            item.productId,
+            item.variantId,
+            item.sku,
+            item.title,
+            item.metalPurity,
+            item.ringSize,
+            item.quantity,
+            JSON.stringify(item.unitBreakup),
+            item.lineTotalPaise
+          );
+          if (item.variantId) {
+            decStock.run(item.quantity, item.variantId);
+          }
+        }
+
+        db.prepare(
+          `INSERT INTO order_status_history (order_id, status, note)
+           VALUES (?, ?, ?)`
+        ).run(
+          createdOrderId,
+          orderStatus,
+          isPaid
+            ? 'Order confirmed via Test Online Payment (local working mode).'
+            : 'Order placed with Cash on Delivery (COD).'
+        );
+
+        db.prepare(
+          `INSERT INTO payments (order_id, provider, razorpay_order_id, amount_paise, currency, status)
+           VALUES (?, ?, ?, ?, 'INR', ?)`
+        ).run(
+          createdOrderId,
+          req.body.paymentMethod === 'test_online' ? 'test_online' : 'cod',
+          `${req.body.paymentMethod.toUpperCase()}-${orderNumber}`,
+          quote.totals.finalTotalPaise,
+          paymentStatus
+        );
+
+        if (cart.coupon_code) {
+          db.prepare('UPDATE coupons SET used_count = used_count + 1 WHERE UPPER(code) = UPPER(?)').run(
+            cart.coupon_code
+          );
+        }
+
+        db.prepare('DELETE FROM cart_items WHERE cart_id = ?').run(cart.id);
+        db.prepare('UPDATE carts SET coupon_code = NULL WHERE id = ?').run(cart.id);
+      });
+
+      return sendSuccess(
+        res,
+        {
+          orderId: createdOrderId,
+          orderNumber,
+          customerId,
+          status: orderStatus,
+          paymentMethod: req.body.paymentMethod,
+          paymentStatus: isPaid ? 'paid' : 'pending',
+          totalPaise: quote.totals.finalTotalPaise,
+          totals: quote.totals,
+          items: quote.items,
+          shippingAddress: shippingSnapshot,
+        },
+        undefined,
+        201
+      );
+    } catch (err) {
+      next(err);
+    }
   }
-});
+);
 
 export default router;

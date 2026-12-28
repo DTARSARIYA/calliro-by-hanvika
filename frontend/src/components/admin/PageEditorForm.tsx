@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Link from '@/compat/link';
 import { Bold, ExternalLink, Heading2, Italic, List, Quote } from 'lucide-react';
+import { AdminEditorSkeleton } from '@/components/ui/Skeletons';
 import { AdminShell } from '@/components/admin/AdminShell';
 import {
   ConfirmDialog,
@@ -183,7 +184,7 @@ export function PageEditorForm({ mode, pageId }: { mode: 'create' | 'edit'; page
       {err && <div className="mb-4 rounded-lg bg-[#FEE8EB] px-4 py-2 text-[12.5px] text-[#8E1F2E]">{err}</div>}
 
       {loading ? (
-        <div className="py-16 text-center text-[13px] text-[#616161]">Loading page…</div>
+        <AdminEditorSkeleton />
       ) : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="space-y-5">
@@ -216,7 +217,7 @@ export function PageEditorForm({ mode, pageId }: { mode: 'create' | 'edit'; page
             <PolarisCard title="Search Engine Listing (SEO)">
               <div className="space-y-3 text-[12.5px]">
                 <div className="rounded-lg border border-[#E3E3E3] bg-[#FAFAFA] p-3.5">
-                  <p className="text-[15px] text-[#1A0DAB]">{form.seoTitle || form.title || 'Page Title'} — Calliro by Harvika</p>
+                  <p className="text-[15px] text-[#1A0DAB]">{form.seoTitle || form.title || 'Page Title'} — Calliro by Hanvika</p>
                   <p className="text-[12px] text-[#006621]">https://calliro.in{livePath}</p>
                   <p className="mt-0.5 text-[12px] text-[#545454]">{form.seoDescription || form.excerpt || 'Add a meta description.'}</p>
                 </div>

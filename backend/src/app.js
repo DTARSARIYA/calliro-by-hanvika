@@ -51,7 +51,7 @@ export function createApp() {
   // Capture raw body for exact Razorpay webhook HMAC-SHA256 signature verification
   app.use(
     express.json({
-      limit: '16mb',
+      limit: '72mb',
       verify: (req, _res, buf) => {
         req.rawBody = buf;
       },

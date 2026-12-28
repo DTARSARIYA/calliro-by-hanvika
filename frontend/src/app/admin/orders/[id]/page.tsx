@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import Link from '@/compat/link';
+import { AdminOrderDetailSkeleton } from '@/components/ui/Skeletons';
 import {
   CheckCircle2,
   Copy,
@@ -330,7 +331,7 @@ export default function AdminOrderDetailPage() {
       )}
 
       {loading || !order ? (
-        <div className="py-16 text-center text-[13px] text-[#616161]">Loading order details…</div>
+        <AdminOrderDetailSkeleton />
       ) : (
         <div className="space-y-5">
           {/* Sub-header */}
@@ -352,7 +353,7 @@ export default function AdminOrderDetailPage() {
           {/* Print Heading */}
           <div className="hidden border-b border-[#1A1A1A] pb-3 print:block">
             <h1 className="text-[20px] font-semibold text-[#1A1A1A]">
-              Calliro by Harvika — {printMode === 'invoice' ? 'Tax Invoice' : 'Packing Slip'}
+              Calliro by Hanvika — {printMode === 'invoice' ? 'Tax Invoice' : 'Packing Slip'}
             </h1>
             <p className="text-[12px] text-[#4A4A4A]">
               Order #{order.orderNumber} • {new Date(order.createdAt).toLocaleDateString('en-IN')}

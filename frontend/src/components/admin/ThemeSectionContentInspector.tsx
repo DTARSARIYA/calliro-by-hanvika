@@ -19,14 +19,16 @@ const DEFAULT_PROMISES = [
 ];
 
 const DEFAULT_SHAPES = [
-  { id: 's-1', name: 'Round', href: '/jewelry?shape=Round', visible: true },
-  { id: 's-2', name: 'Oval', href: '/jewelry?shape=Oval', visible: true },
-  { id: 's-3', name: 'Emerald', href: '/jewelry?shape=Emerald', visible: true },
-  { id: 's-4', name: 'Cushion', href: '/jewelry?shape=Cushion', visible: true },
-  { id: 's-5', name: 'Princess', href: '/jewelry?shape=Princess', visible: true },
-  { id: 's-6', name: 'Pear', href: '/jewelry?shape=Pear', visible: true },
-  { id: 's-7', name: 'Marquise', href: '/jewelry?shape=Marquise', visible: true },
-  { id: 's-8', name: 'Heart', href: '/jewelry?shape=Heart', visible: true },
+  { id: 'emerald', name: 'Emerald', href: '/jewelry?shape=Emerald', visible: true, videoScale: 1 },
+  { id: 'oval', name: 'Oval', href: '/jewelry?shape=Oval', visible: true, videoScale: 1 },
+  { id: 'cushion', name: 'Cushion', href: '/jewelry?shape=Cushion', visible: true, videoScale: 1.06 },
+  { id: 'round', name: 'Round', href: '/jewelry?shape=Round', visible: true, videoScale: 1.06 },
+  { id: 'princess', name: 'Princess', href: '/jewelry?shape=Princess', visible: true, videoScale: 1.14 },
+  { id: 'pear', name: 'Pear', href: '/jewelry?shape=Pear', visible: true, videoScale: 1 },
+  { id: 'marquise', name: 'Marquise', href: '/jewelry?shape=Marquise', visible: true, videoScale: 1 },
+  { id: 'heart', name: 'Heart', href: '/jewelry?shape=Heart', visible: true, videoScale: 1.04 },
+  { id: 'asscher', name: 'Asscher', href: '/jewelry?shape=Asscher', visible: true, videoScale: 1.08 },
+  { id: 'radiant', name: 'Radiant', href: '/jewelry?shape=Radiant', visible: true, videoScale: 1 },
 ];
 
 const ICON_OPTIONS = [
@@ -173,7 +175,7 @@ export function ThemeSectionContentInspector({
                 <img src={cfg.logoUrl} alt="Header Logo" className="h-16 w-full object-contain p-2" />
               ) : (
                 <div className="flex h-14 items-center justify-center text-[11px] text-[#616161]">
-                  Using Calliro by Harvika wordmark
+                  Using Calliro by Hanvika wordmark
                 </div>
               )}
               <div className="flex gap-1 border-t border-[#E3E3E3] bg-white p-1">
@@ -367,7 +369,7 @@ export function ThemeSectionContentInspector({
 
     /* 6. DIAMOND SHAPES & CUTS */
     case 'diamond_shapes': {
-      const shapes: Array<{ id: string; name: string; href: string; visible: boolean }> = Array.isArray(cfg.shapes) ? cfg.shapes : DEFAULT_SHAPES;
+      const shapes: Array<{ id: string; name: string; href: string; visible: boolean; videoScale?: number }> = Array.isArray(cfg.shapes) ? cfg.shapes : DEFAULT_SHAPES;
       return (
         <div className="space-y-3">
           <label className="block"><span className={labelCls}>Heading</span><input value={section.heading || ''} onChange={(e) => updateSection(section.id, { heading: e.target.value })} className={inputCls} /></label>
@@ -375,16 +377,28 @@ export function ThemeSectionContentInspector({
           <label className="flex cursor-pointer items-center justify-between"><span>Show Shape Labels</span><input type="checkbox" checked={cfg.showLabels ?? true} onChange={(e) => setCfg({ showLabels: e.target.checked })} /></label>
           <div className="space-y-1.5 border-t border-[#EFEFEF] pt-3">
             <div className="flex items-center justify-between">
-              <span className="font-semibold">Shapes ({shapes.length})</span>
-              <PolarisButton size="sm" variant="secondary" onClick={() => setCfg({ shapes: [...shapes, { id: `sh-${Date.now()}`, name: 'Radiant', href: '/jewelry?shape=Radiant', visible: true }] })}>
+              <span className="font-semibold">Shapes &amp; Scale ({shapes.length})</span>
+              <PolarisButton size="sm" variant="secondary" onClick={() => setCfg({ shapes: [...shapes, { id: `sh-${Date.now()}`, name: 'Radiant', href: '/jewelry?shape=Radiant', visible: true, videoScale: 1 }] })}>
                 <Plus className="h-3 w-3" /> Add
               </PolarisButton>
             </div>
             {shapes.map((sh, i) => (
-              <div key={sh.id} className="flex items-center gap-1.5 rounded border border-[#E3E3E3] bg-[#FAFAFA] px-2 py-1">
-                <input type="checkbox" checked={sh.visible} onChange={(e) => setCfg({ shapes: shapes.map((x, idx) => (idx === i ? { ...x, visible: e.target.checked } : x)) })} />
-                <input value={sh.name} onChange={(e) => setCfg({ shapes: shapes.map((x, idx) => (idx === i ? { ...x, name: e.target.value } : x)) })} className="min-w-0 flex-1 bg-transparent text-[11.5px] focus:outline-none" />
-                <button type="button" onClick={() => setCfg({ shapes: shapes.filter((_, idx) => idx !== i) })} className="cursor-pointer text-[#616161] hover:text-[#C5283D]"><Trash2 className="h-3 w-3" /></button>
+              <div key={sh.id} className="space-y-1 rounded border border-[#E3E3E3] bg-[#FAFAFA] px-2 py-1.5">
+                <div className="flex items-center gap-1.5">
+                  <input type="checkbox" checked={sh.visible} onChange={(e) => setCfg({ shapes: shapes.map((x, idx) => (idx === i ? { ...x, visible: e.target.checked } : x)) })} />
+                  <input value={sh.name} onChange={(e) => setCfg({ shapes: shapes.map((x, idx) => (idx === i ? { ...x, name: e.target.value } : x)) })} className="min-w-0 flex-1 bg-transparent text-[11.5px] focus:outline-none" />
+                  <span className="tabular-nums text-[10.5px] text-[#5A413F]">{(Number(sh.videoScale) || 1).toFixed(2)}×</span>
+                  <button type="button" onClick={() => setCfg({ shapes: shapes.filter((_, idx) => idx !== i) })} className="cursor-pointer text-[#616161] hover:text-[#C5283D]"><Trash2 className="h-3 w-3" /></button>
+                </div>
+                <input
+                  type="range"
+                  min={0.8}
+                  max={1.35}
+                  step={0.02}
+                  value={Number(sh.videoScale) || 1}
+                  onChange={(e) => setCfg({ shapes: shapes.map((x, idx) => (idx === i ? { ...x, videoScale: Number(e.target.value) } : x)) })}
+                  className="h-1.5 w-full accent-[#5A413F]"
+                />
               </div>
             ))}
           </div>
@@ -488,7 +502,7 @@ export function ThemeSectionContentInspector({
               {cfg.logoUrl ? (
                 <img src={cfg.logoUrl} alt="Footer Logo" className="h-14 w-full object-contain p-2" />
               ) : (
-                <div className="flex h-12 items-center justify-center text-[11px] text-[#616161]">Using Calliro by Harvika wordmark</div>
+                <div className="flex h-12 items-center justify-center text-[11px] text-[#616161]">Using Calliro by Hanvika wordmark</div>
               )}
               <div className="flex gap-1 border-t border-[#E3E3E3] bg-white p-1">
                 <PolarisButton size="sm" variant="secondary" className="flex-1" onClick={() => onPickMedia({ kind: 'logo' })}>
@@ -521,7 +535,7 @@ export function ThemeSectionContentInspector({
             <input value={cfg.whatsapp || ''} onChange={(e) => setCfg({ whatsapp: e.target.value })} placeholder="WhatsApp URL" className={inputCls} />
           </div>
           <div className="space-y-2 border-t border-[#EFEFEF] pt-3">
-            <label className="block"><span className={labelCls}>Copyright Text</span><input value={cfg.copyright || '© 2026 Calliro by Harvika. All rights reserved.'} onChange={(e) => setCfg({ copyright: e.target.value })} className={inputCls} /></label>
+            <label className="block"><span className={labelCls}>Copyright Text</span><input value={cfg.copyright || '© 2026 Calliro by Hanvika. All rights reserved.'} onChange={(e) => setCfg({ copyright: e.target.value })} className={inputCls} /></label>
             <label className="flex cursor-pointer items-center justify-between"><span>Show Trust / Payment Pills</span><input type="checkbox" checked={cfg.showTrustPills ?? true} onChange={(e) => setCfg({ showTrustPills: e.target.checked })} /></label>
           </div>
           <Link to="/admin/navigation" className="block">

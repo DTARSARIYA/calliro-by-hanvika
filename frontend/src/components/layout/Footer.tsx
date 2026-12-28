@@ -71,7 +71,7 @@ export function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/15 pt-6 text-[11px] text-white/65 sm:flex-row">
-          <p>Copyright © {new Date().getFullYear()} Calliro by Harvika (India)</p>
+          <p>Copyright © {new Date().getFullYear()} Calliro by Hanvika (India)</p>
           <div className="flex gap-4">
             <Link href="/policies/privacy" className="hover:text-white">Privacy Policy</Link>
             <Link href="/policies/terms" className="hover:text-white">Terms of Service</Link>

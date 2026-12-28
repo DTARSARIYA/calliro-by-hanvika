@@ -5,6 +5,7 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { Badge } from '@/components/ui/Badge';
+import { AdminOrderDetailSkeleton } from '@/components/ui/Skeletons';
 import { OrderTimeline } from '@/components/orders/OrderTimeline';
 import { apiFetch } from '@/lib/api';
 import { formatInrFromPaise } from '@/lib/format';
@@ -54,13 +55,13 @@ export default function OrderDetailPage() {
             ← Back to Orders
           </Link>
           {loading ? (
-            <p className="text-sm text-stone">Loading…</p>
+            <AdminOrderDetailSkeleton />
           ) : !customer ? (
             <p className="text-sm text-stone">Please sign in to view order details.</p>
           ) : error ? (
             <p className="text-sm text-crimson">{error}</p>
           ) : !order ? (
-            <p className="text-sm text-stone">Loading order details…</p>
+            <AdminOrderDetailSkeleton />
           ) : (
             <div className="space-y-6 rounded-sm border border-hairline bg-surface p-6 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-2">

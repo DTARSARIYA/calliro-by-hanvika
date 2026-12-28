@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Calliro by Hanvika — 1-Page Brand &amp; Design Guidelines</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    @font-face {
+      font-family: "Orange Avenue";
+      src: url("../frontend/public/fonts/orange-avenue.woff") format("woff");
+      font-style: normal;
+      font-weight: 400;
+      font-display: block;
+    }
+
+    :root {
+      --color-primary: #5A413F;
+      --color-primary-ink: #3E2B2A;
+      --color-primary-muted: rgba(90, 65, 63, 0.72);
+      --color-primary-subtle: rgba(90, 65, 63, 0.14);
+      --color-secondary: #FAF7F0;
+      --color-hairline: #E5DDD6;
+      --color-stone: #75605D;
+      --skeleton-base: color-mix(in srgb, var(--color-primary) 7%, var(--color-secondary));
+      --skeleton-surface: color-mix(in srgb, var(--color-primary) 4%, var(--color-secondary));
+      --skeleton-highlight: color-mix(in srgb, var(--color-secondary) 72%, var(--color-primary) 3%);
+      --font-display: "Orange Avenue", Georgia, serif;
+      --font-sans: "DM Sans", sans-serif;
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 9mm;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    html, body {
+      width: 192mm;
+      height: 278mm;
+      max-height: 278mm;
+      overflow: hidden;
+      background-color: var(--color-secondary);
+      color: var(--color-primary-ink);
+      font-family: var(--font-sans);
+      font-size: 9px;
+      line-height: 1.42;
+    }
+
+    .sheet {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      gap: 9px;
+      padding: 2mm 2mm 0;
+    }
+
+    /* Header Strip */
+    .header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--color-primary);
+      padding-bottom: 8px;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .brand-main {
+      font-family: var(--font-display);
+      font-size: 28px;
+      line-height: 1;
+      letter-spacing: -0.015em;
+      color: var(--color-primary);
+      font-weight: 400;
+    }
+    .brand-sub {
+      font-family: var(--font-sans);
+      font-size: 8.5px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--color-primary-muted);
+      font-weight: 500;
+    }
+    .header-meta {
+      text-align: right;
+    }
+    .header-meta .doc-title {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--color-primary);
+    }
+    .header-meta .doc-date {
+      font-size: 8px;
+      color: var(--color-stone);
+      margin-top: 2px;
+      letter-spacing: 0.04em;
+    }
+
+    /* Section Block */
+    .block {
+      border: 1px solid var(--color-hairline);
+      border-radius: 4px;
+      padding: 9px 11px;
+      background: color-mix(in srgb, var(--color-secondary) 80%, #FFFFFF 20%);
+    }
+    .block-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 8px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--color-primary);
+      border-bottom: 1px solid var(--color-primary-subtle);
+      padding-bottom: 4px;
+      margin-bottom: 8px;
+    }
+    .block-title span.tag {
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: none;
+      color: var(--color-stone);
+      font-size: 7.5px;
+    }
+
+    /* Two-column grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    /* Color Swatches */
+    .color-hero {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-bottom: 8px;
+    }
+    .swatch-lg {
+      display: flex;
+      border: 1px solid var(--color-primary-subtle);
+      border-radius: 4px;
+      overflow: hidden;
+      height: 56px;
+    }
+    .swatch-lg .chip {
+      width: 68px;
+      flex-shrink: 0;
+    }
+    .swatch-lg .info {
+      flex: 1;
+      padding: 6px 9px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: var(--color-secondary);
+    }
+    .swatch-lg .name {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--color-primary-ink);
+    }
+    .swatch-lg .code {
+      font-size: 8px;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-primary);
+      font-weight: 600;
+      margin-top: 1px;
+    }
+    .swatch-lg .use {
+      font-size: 7.2px;
+      color: var(--color-stone);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    .derived-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+    .swatch-sm {
+      border: 1px solid var(--color-primary-subtle);
+      border-radius: 3px;
+      overflow: hidden;
+      background: var(--color-secondary);
+    }
+    .swatch-sm .chip {
+      height: 18px;
+      width: 100%;
+    }
+    .swatch-sm .meta {
+      padding: 3px 4px;
+      font-size: 6.7px;
+      line-height: 1.25;
+    }
+    .swatch-sm .meta strong {
+      display: block;
+      color: var(--color-primary-ink);
+      font-weight: 600;
+    }
+    .swatch-sm .meta span {
+      color: var(--color-stone);
+      font-variant-numeric: tabular-nums;
+    }
+    .note-line {
+      margin-top: 6px;
+      font-size: 7.2px;
+      color: var(--color-stone);
+    }
+    .note-line strong { color: var(--color-primary); }
+
+    /* Typography Specimen */
+    .type-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 1px dashed var(--color-primary-subtle);
+      padding: 4.5px 0;
+      gap: 8px;
+    }
+    .type-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .type-meta {
+      font-size: 7px;
+      color: var(--color-stone);
+      text-align: right;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .t-h1 {
+      font-family: var(--font-display);
+      font-size: 20px;
+      line-height: 1.1;
+      letter-spacing: -0.015em;
+      color: var(--color-primary-ink);
+    }
+    .t-h2 {
+      font-family: var(--font-display);
+      font-size: 14px;
+      line-height: 1.15;
+      color: var(--color-primary-ink);
+    }
+    .t-eyebrow {
+      font-size: 7.5px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--color-primary);
+    }
+    .t-body {
+      font-size: 9px;
+      line-height: 1.45;
+      color: var(--color-primary-ink);
+    }
+    .t-btn {
+      font-size: 8px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--color-primary);
+    }
+    .t-price {
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-primary-ink);
+    }
+    .font-card-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .font-pill {
+      border: 1px solid var(--color-primary-subtle);
+      background: var(--color-secondary);
+      border-radius: 3px;
+      padding: 4px 6px;
+    }
+    .font-pill strong {
+      display: block;
+      font-size: 8.2px;
+      color: var(--color-primary);
+    }
+    .font-pill span {
+      display: block;
+      font-size: 6.9px;
+      color: var(--color-stone);
+    }
+
+    /* Buttons & Controls */
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px 8px;
+      margin-bottom: 8px;
+    }
+    .btn-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .btn-cell .lbl {
+      font-size: 6.7px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--color-stone);
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 28px;
+      padding: 0 12px;
+      border-radius: 9999px;
+      font-size: 7.5px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border: 1px solid var(--color-primary);
+      white-space: nowrap;
+    }
+    .pill-primary {
+      background: var(--color-primary);
+      color: var(--color-secondary);
+    }
+    .pill-primary-hover {
+      background: var(--color-secondary);
+      color: var(--color-primary);
+      box-shadow: 0 4px 14px rgba(90, 65, 63, 0.24);
+    }
+    .pill-secondary {
+      background: var(--color-secondary);
+      color: var(--color-primary);
+    }
+    .pill-secondary-hover {
+      background: var(--color-primary);
+      color: var(--color-secondary);
+      box-shadow: 0 4px 14px rgba(90, 65, 63, 0.28);
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid var(--color-primary-subtle);
+      border-bottom: 1px solid var(--color-primary-subtle);
+      padding: 7px 0;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+    .arrow-pair { display: flex; gap: 5px; align-items: center; }
+    .arrow-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(90, 65, 63, 0.2);
+      background: var(--color-secondary);
+      color: var(--color-primary);
+      font-size: 12px;
+      box-shadow: 0 3px 9px rgba(90, 65, 63, 0.12);
+    }
+    .arrow-btn.inverted {
+      background: var(--color-primary);
+      color: var(--color-secondary);
+      border-color: var(--color-primary);
+    }
+    .dots { display: flex; gap: 4px; align-items: center; }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(90, 65, 63, 0.2);
+    }
+    .dot.active {
+      width: 20px;
+      background: var(--color-primary);
+    }
+    .skel-bar {
+      width: 72px;
+      height: 10px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, var(--skeleton-base) 0%, var(--skeleton-highlight) 50%, var(--skeleton-base) 100%);
+      border: 1px solid var(--color-primary-subtle);
+    }
+
+    /* Key-Value Spec Lists */
+    .spec-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .spec-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      border-bottom: 1px dashed var(--color-primary-subtle);
+      padding-bottom: 3.5px;
+      font-size: 7.7px;
+    }
+    .spec-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .spec-item .k { color: var(--color-stone); font-weight: 500; }
+    .spec-item .v {
+      color: var(--color-primary-ink);
+      font-weight: 600;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Do / Don't Strip */
+    .dodont {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+    .dd-col {
+      border-radius: 3px;
+      padding: 7px 9px;
+      border: 1px solid var(--color-primary-subtle);
+      background: var(--color-secondary);
+    }
+    .dd-col.do { border-left: 3px solid var(--color-primary); }
+    .dd-col.dont { border-left: 3px solid rgba(90, 65, 63, 0.35); }
+    .dd-col h4 {
+      font-size: 7.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--color-primary);
+      margin-bottom: 3px;
+    }
+    .dd-col ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 7.4px;
+      color: var(--color-primary-ink);
+    }
+    .dd-col ul li::before {
+      content: "• ";
+      color: var(--color-primary);
+      font-weight: 700;
+    }
+
+    /* Footer */
+    .footer {
+      margin-top: auto;
+      border-top: 1px solid var(--color-primary-subtle);
+      padding-top: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 7px;
+      color: var(--color-stone);
+      letter-spacing: 0.05em;
+    }
+    .footer strong { color: var(--color-primary); }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <!-- 1. Header Strip -->
+    <header class="header">
+      <div class="brand">
+        <span class="brand-main">Calliro</span>
+        <span class="brand-sub">by Hanvika</span>
+      </div>
+      <div class="header-meta">
+        <div class="doc-title">1-Page Brand &amp; UI Style Guide</div>
+        <div class="doc-date">Source: Live Codebase Tokens &bull; Dec 2026 &bull; v1.0</div>
+      </div>
+    </header>
+
+    <!-- 2. Color System (Full-Width) -->
+    <section class="block">
+      <div class="block-title">
+        <span>01 &mdash; Strict 2-Color Brand System</span>
+        <span class="tag">frontend/src/app/globals.css &amp; index.html</span>
+      </div>
+      <div class="color-hero">
+        <div class="swatch-lg">
+          <div class="chip" style="background:#5A413F;"></div>
+          <div class="info">
+            <div class="name">Primary &mdash; Deep Espresso</div>
+            <div class="code">#5A413F &bull; rgb(90, 65, 63) &bull; --color-primary</div>
+            <div class="use">Solid pills, brand logo, icons, active dots, borders, underlines &amp; selection</div>
+          </div>
+        </div>
+        <div class="swatch-lg">
+          <div class="chip" style="background:#FAF7F0; border-right:1px solid rgba(90,65,63,0.14);"></div>
+          <div class="info">
+            <div class="name">Secondary &mdash; Warm Off-White</div>
+            <div class="code">#FAF7F0 &bull; rgb(250, 247, 240) &bull; --color-secondary</div>
+            <div class="use">Global page canvas, boot pre-loader, inverted pills, frosted cards &amp; video blend base</div>
+          </div>
+        </div>
+      </div>
+      <div class="derived-row">
+        <div class="swatch-sm">
+          <div class="chip" style="background:#3E2B2A;"></div>
+          <div class="meta"><strong>Primary Ink</strong><span>#3E2B2A<br/>--color-primary-ink</span></div>
+        </div>
+        <div class="swatch-sm">
+          <div class="chip" style="background:#75605D;"></div>
+          <div class="meta"><strong>Stone / Muted</strong><span>#75605D<br/>--color-stone</span></div>
+        </div>
+        <div class="swatch-sm">
+          <div class="chip" style="background:rgba(90,65,63,0.72);"></div>
+          <div class="meta"><strong>Primary 72%</strong><span>--color-primary-muted</span></div>
+        </div>
+        <div class="swatch-sm">
+          <div class="chip" style="background:#E5DDD6;"></div>
+          <div class="meta"><strong>Hairline</strong><span>#E5DDD6<br/>rgba(90,65,63,0.14)</span></div>
+        </div>
+        <div class="swatch-sm">
+          <div class="chip" style="background:color-mix(in srgb,#5A413F 7%,#FAF7F0);"></div>
+          <div class="meta"><strong>Skeleton Base</strong><span>7% Primary mix</span></div>
+        </div>
+        <div class="swatch-sm">
+          <div class="chip" style="background:color-mix(in srgb,#5A413F 4%,#FAF7F0);"></div>
+          <div class="meta"><strong>Skeleton Surface</strong><span>4% Primary mix</span></div>
+        </div>
+      </div>
+      <div class="note-line">
+        <strong>Allowed Exceptions Only:</strong> Real product photography/videos, metal finish swatch dots (Yellow / Rose / White Gold), and validation error exception <code>#8C2F39</code> (<code>--color-crimson</code>). Zero cool grays, navy, or third-color accents in UI chrome.
+      </div>
+    </section>
+
+    <!-- 3 & 4. Typography + Buttons -->
+    <div class="grid-2">
+      <!-- Typography -->
+      <section class="block">
+        <div class="block-title">
+          <span>02 &mdash; Typography</span>
+          <span class="tag">2 Font Families Only</span>
+        </div>
+        <div class="font-card-row">
+          <div class="font-pill">
+            <strong>Orange Avenue</strong>
+            <span>Local WOFF &bull; Weight 400 &bull; Headings &amp; Logo</span>
+          </div>
+          <div class="font-pill">
+            <strong>DM Sans</strong>
+            <span>Google Fonts &bull; 400/500/600/700 &bull; UI &amp; Body</span>
+          </div>
+        </div>
+        <div class="type-row">
+          <span class="t-h1">Timeless Diamonds</span>
+          <span class="type-meta">H1 / Section<br/>30–38px &bull; -0.015em</span>
+        </div>
+        <div class="type-row">
+          <span class="t-h2">Aurelia Solitaire Ring</span>
+          <span class="type-meta">H2 / Card Title<br/>18–24px &bull; 400</span>
+        </div>
+        <div class="type-row">
+          <span class="t-eyebrow">Lab-Grown Fine Jewellery</span>
+          <span class="type-meta">Eyebrow / Label<br/>10–11px &bull; 0.14–0.2em</span>
+        </div>
+        <div class="type-row">
+          <span class="t-body">Transparent INR pricing with verified certificates.</span>
+          <span class="type-meta">Body Copy<br/>13–14px &bull; 1.45 lh</span>
+        </div>
+        <div class="type-row">
+          <span class="t-btn">Explore Collection</span>
+          <span class="type-meta">Button Label<br/>11–12.5px &bull; 0.08em</span>
+        </div>
+        <div class="type-row">
+          <span class="t-price">₹32,000</span>
+          <span class="type-meta">Price (en-IN)<br/>tabular-nums &bull; 600</span>
+        </div>
+      </section>
+
+      <!-- Buttons & Interactive Controls -->
+      <section class="block">
+        <div class="block-title">
+          <span>03 &mdash; Buttons &amp; Controls</span>
+          <span class="tag">.calliro-btn &amp; Carousel</span>
+        </div>
+        <div class="btn-grid">
+          <div class="btn-cell">
+            <span class="lbl">Primary Pill (Default)</span>
+            <span class="pill pill-primary">Add to Bag</span>
+          </div>
+          <div class="btn-cell">
+            <span class="lbl">Primary Pill (Hover Invert)</span>
+            <span class="pill pill-primary-hover">Add to Bag</span>
+          </div>
+          <div class="btn-cell">
+            <span class="lbl">Secondary Pill (Default)</span>
+            <span class="pill pill-secondary">Book Viewing</span>
+          </div>
+          <div class="btn-cell">
+            <span class="lbl">Secondary Pill (Hover Invert)</span>
+            <span class="pill pill-secondary-hover">Book Viewing</span>
+          </div>
+        </div>
+        <div class="controls-row">
+          <div>
+            <div class="arrow-pair">
+              <span class="arrow-btn">&lsaquo;</span>
+              <span class="arrow-btn inverted">&rsaquo;</span>
+            </div>
+            <div style="font-size:6.5px;color:var(--color-stone);margin-top:2px;">Arrows 40–44px (Gutter)</div>
+          </div>
+          <div>
+            <div class="dots">
+              <span class="dot active"></span>
+              <span class="dot"></span>
+              <span class="dot"></span>
+              <span class="dot"></span>
+            </div>
+            <div style="font-size:6.5px;color:var(--color-stone);margin-top:4px;text-align:center;">Active Pill 28&times;8px</div>
+          </div>
+          <div>
+            <div class="skel-bar"></div>
+            <div style="font-size:6.5px;color:var(--color-stone);margin-top:3px;text-align:center;">Skeleton Shimmer</div>
+          </div>
+        </div>
+        <div class="spec-list">
+          <div class="spec-item"><span class="k">Pill Radius</span><span class="v">9999px (full pill)</span></div>
+          <div class="spec-item"><span class="k">Sizes (SM / MD / LG)</span><span class="v">11 / 12 / 12.5px &bull; 0.58–0.95rem pad</span></div>
+          <div class="spec-item"><span class="k">Border &amp; Active Press</span><span class="v">1px solid &bull; translateY(3px) / 100ms</span></div>
+          <div class="spec-item"><span class="k">Hover Transition</span><span class="v">0.4s ease &bull; espresso shadow</span></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 5 & 6. Layout/Media + Motion/Skeleton -->
+    <div class="grid-2">
+      <!-- Layout, Spacing & Media -->
+      <section class="block">
+        <div class="block-title">
+          <span>04 &mdash; Layout, Spacing &amp; Media</span>
+          <span class="tag">Responsive Rules</span>
+        </div>
+        <div class="spec-list">
+          <div class="spec-item"><span class="k">Max Container Width</span><span class="v">1440px (wide) / 1280px / 1200px</span></div>
+          <div class="spec-item"><span class="k">Section Vertical Padding</span><span class="v">56px &ndash; 64px (py-14 sm:py-16)</span></div>
+          <div class="spec-item"><span class="k">Card / Media Radius</span><span class="v">4px (ProductCard) / 8px (Editorial)</span></div>
+          <div class="spec-item"><span class="k">Product Image Ratio</span><span class="v">aspect-[4/5] (object-cover)</span></div>
+          <div class="spec-item"><span class="k">Hairline Divider</span><span class="v">1px solid #E5DDD6</span></div>
+          <div class="spec-item"><span class="k">Sticky Ancestor Rule</span><span class="v">overflow-x: clip (never hidden)</span></div>
+          <div class="spec-item"><span class="k">Breakpoints</span><span class="v">390 / 768 / 1024 / 1280 / 1440px</span></div>
+          <div class="spec-item"><span class="k">Shapes Carousel (Int.)</span><span class="v">xl:6 &bull; lg:5 &bull; md:4 &bull; sm:3</span></div>
+          <div class="spec-item"><span class="k">Diamond Video Specs</span><span class="v">MP4 H.264, muted, loop, playsInline</span></div>
+          <div class="spec-item"><span class="k">Video Seamless Blend</span><span class="v">mix-blend-multiply on outer wrapper</span></div>
+        </div>
+      </section>
+
+      <!-- Motion & Skeleton Rules -->
+      <section class="block">
+        <div class="block-title">
+          <span>05 &mdash; Motion &amp; Skeleton Tokens</span>
+          <span class="tag">ScrollReveal.tsx &amp; Skeleton.tsx</span>
+        </div>
+        <div class="spec-list">
+          <div class="spec-item"><span class="k">Primary Easing Curve</span><span class="v">cubic-bezier(0.22, 1, 0.36, 1)</span></div>
+          <div class="spec-item"><span class="k">Section Reveal Duration</span><span class="v">750ms (once: true, IO 0.05)</span></div>
+          <div class="spec-item"><span class="k">Card Reveal Duration</span><span class="v">580ms (stagger 75ms, cap 450ms)</span></div>
+          <div class="spec-item"><span class="k">Image Unveil Duration</span><span class="v">950ms (transform released on settle)</span></div>
+          <div class="spec-item"><span class="k">Skeleton Shimmer Speed</span><span class="v">1.8s smooth sweep (GPU-friendly)</span></div>
+          <div class="spec-item"><span class="k">Content Crossfade</span><span class="v">280ms opacity (zero sticky wrap)</span></div>
+          <div class="spec-item"><span class="k">Boot Pre-loader</span><span class="v">Inline #FAF7F0 &bull; 350ms fade / 4s cap</span></div>
+          <div class="spec-item"><span class="k">Reduced Motion</span><span class="v">Static blocks when toggle/OS off</span></div>
+          <div class="spec-item"><span class="k">Loading Rule</span><span class="v">Layout skeletons only (no raw text)</span></div>
+          <div class="spec-item"><span class="k">Accessibility</span><span class="v">aria-busy + role="status" sr-only</span></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 7. Do's & Don'ts -->
+    <section class="block">
+      <div class="block-title">
+        <span>06 &mdash; Core Brand Do&rsquo;s &amp; Don&rsquo;ts</span>
+        <span class="tag">Storefront &amp; Admin Consistency</span>
+      </div>
+      <div class="dodont">
+        <div class="dd-col do">
+          <h4>Do</h4>
+          <ul>
+            <li>Always display the full brand name <strong>Calliro by Hanvika</strong>.</li>
+            <li>Format all prices in Indian Rupees (<strong>₹</strong>) using <code>en-IN</code> &amp; <code>tabular-nums</code>.</li>
+            <li>Stick strictly to <strong>#5A413F</strong> &amp; <strong>#FAF7F0</strong> (+ derived tints &amp; white FAQ).</li>
+            <li>Use real looping MP4 videos, integer carousel snapping &amp; gutter arrows.</li>
+            <li>Show layout-matched skeletons with smooth crossfade during API loads.</li>
+          </ul>
+        </div>
+        <div class="dd-col dont">
+          <h4>Don&rsquo;t</h4>
+          <ul>
+            <li>Never use old spelling <em>Harvika</em> in customer-facing copy or titles.</li>
+            <li>Never introduce cool grays, navy, bright emerald, or yellow star accents.</li>
+            <li>Never show <code>$</code>/<code>&euro;</code> prices, fake strikethrough MRPs, or <code>(Sample)</code> suffixes.</li>
+            <li>Never overlay carousel arrows on top of diamond videos or slice labels.</li>
+            <li>Never render raw <code>"Loading..."</code> text or block routes with long timers.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Minimal Footer -->
+    <footer class="footer">
+      <span><strong>Calliro by Hanvika</strong> &bull; Single Source of Truth UI Reference</span>
+      <span>Tokens verified directly from d:/Calliro_DRD codebase &bull; Page 1 of 1</span>
+    </footer>
+  </div>
+</body>
+</html>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Link from '@/compat/link';
 import { ArrowDown, ArrowUp, Gem, Image as ImageIcon, Plus, Trash2, Upload } from 'lucide-react';
+import { AdminEditorSkeleton } from '@/components/ui/Skeletons';
 import { AdminShell } from '@/components/admin/AdminShell';
 import {
   MediaPickerModal,
@@ -495,7 +496,7 @@ export function ProductEditorForm({
       )}
 
       {loading ? (
-        <div className="py-16 text-center text-[13px] text-[#616161]">Loading product…</div>
+        <AdminEditorSkeleton />
       ) : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
           {/* LEFT COLUMN */}
@@ -733,7 +734,7 @@ export function ProductEditorForm({
             <PolarisCard title="Search Engine Listing (SEO)">
               <div className="space-y-3 text-[12.5px]">
                 <div className="rounded-lg border border-[#E3E3E3] bg-[#FAFAFA] p-3.5">
-                  <p className="text-[15px] text-[#1A0DAB]">{form.seoTitle || form.name || 'Product Title'} — Calliro by Harvika</p>
+                  <p className="text-[15px] text-[#1A0DAB]">{form.seoTitle || form.name || 'Product Title'} — Calliro by Hanvika</p>
                   <p className="text-[12px] text-[#006621]">https://calliro.in/products/{form.slug || 'product-slug'}</p>
                   <p className="mt-0.5 text-[12px] text-[#545454]">{form.seoDescription || form.shortDescription || 'Add a meta description for search results.'}</p>
                 </div>

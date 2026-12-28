@@ -3,6 +3,7 @@ import Link from '@/compat/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { buttonClasses } from '@/components/ui/Button';
+import { isVideoMedia, MediaRenderer } from '@/components/ui/MediaRenderer';
 import type { HeroSlide, SectionAdvancedSettings, SectionStyleSettings } from '@/types/theme';
 
 export interface CmsHeroInput {
@@ -125,6 +126,28 @@ export function HeroCarousel({
   }, [activeSlideIndex, slides.length]);
 
   useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
+      if (e.data?.type === 'EDITOR_SET_SLIDE' && typeof e.data.index === 'number') {
+        const idx = e.data.index;
+        if (idx >= 0 && idx < slides.length) {
+          setActive(idx);
+          setPaused(true);
+        }
+      }
+    };
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+  }, [slides.length]);
+
+  function selectSlide(idx: number) {
+    setActive(idx);
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'EDITOR_SET_SLIDE', index: idx }, window.location.origin);
+    }
+  }
+
+  useEffect(() => {
     if (!autoplay || paused || slides.length <= 1) return;
     const ms = Math.max(2000, (intervalSeconds || 6) * 1000);
     const timer = setInterval(() => {
@@ -143,7 +166,7 @@ export function HeroCarousel({
         : 'items-start text-left';
 
   const rawSlide = themeSlides?.[active % slides.length];
-  const overlayColorHex = rawSlide?.overlayColor || (isLightText ? '#181210' : '#F6F1E5');
+  const overlayColorHex = rawSlide?.overlayColor || (isLightText ? '#181210' : '#FAF7F0');
   const focalPoint = rawSlide?.focalPoint || sectionStyle?.focalPoint || 'top';
   const visibilityClass = `${sectionAdvanced?.hideOnDesktop ? 'lg:hidden' : ''} ${sectionAdvanced?.hideOnMobile ? 'hidden sm:block' : ''}`;
 
@@ -158,18 +181,34 @@ export function HeroCarousel({
     >
       {slide.desktopImage && (
         <>
-          <picture>
-            {slide.mobileImage && (
-              <source media="(max-width: 639px)" srcSet={slide.mobileImage} />
-            )}
-            <img
+          {isVideoMedia(slide.desktopImage) ? (
+            <MediaRenderer
               key={slide.desktopImage}
               src={slide.desktopImage}
               alt={slide.title}
+              poster={slide.mobileImage && !isVideoMedia(slide.mobileImage) ? slide.mobileImage : null}
+              autoPlay
+              loop
+              muted
+              controls={false}
+              isDecorative
+              className="pointer-events-none absolute inset-0 h-full w-full"
               style={{ objectPosition: focalPoint, objectFit: sectionStyle?.imageFit || 'cover' }}
-              className="animate-ken-burns absolute inset-0 h-full w-full"
             />
-          </picture>
+          ) : (
+            <picture>
+              {slide.mobileImage && !isVideoMedia(slide.mobileImage) && (
+                <source media="(max-width: 639px)" srcSet={slide.mobileImage} />
+              )}
+              <img
+                key={slide.desktopImage}
+                src={slide.desktopImage}
+                alt={slide.title}
+                style={{ objectPosition: focalPoint, objectFit: sectionStyle?.imageFit || 'cover' }}
+                className="animate-ken-burns pointer-events-none absolute inset-0 h-full w-full"
+              />
+            </picture>
+          )}
           <div
             className="pointer-events-none absolute inset-0"
             style={{
@@ -258,7 +297,7 @@ export function HeroCarousel({
         <>
           <button
             type="button"
-            onClick={() => setActive((i) => (i - 1 + slides.length) % slides.length)}
+            onClick={() => selectSlide((active - 1 + slides.length) % slides.length)}
             aria-label="Previous slide"
             className="absolute left-3 top-1/2 z-20 -translate-x-1 -translate-y-1/2 cursor-pointer p-2 text-ivory/90 opacity-100 transition-all duration-300 hover:text-white focus-visible:opacity-100 focus-visible:outline-none sm:left-5 sm:opacity-0 sm:group-hover:translate-x-0 sm:group-hover:opacity-100"
           >
@@ -266,7 +305,7 @@ export function HeroCarousel({
           </button>
           <button
             type="button"
-            onClick={() => setActive((i) => (i + 1) % slides.length)}
+            onClick={() => selectSlide((active + 1) % slides.length)}
             aria-label="Next slide"
             className="absolute right-3 top-1/2 z-20 -translate-y-1/2 translate-x-1 cursor-pointer p-2 text-ivory/90 opacity-100 transition-all duration-300 hover:text-white focus-visible:opacity-100 focus-visible:outline-none sm:right-5 sm:opacity-0 sm:group-hover:translate-x-0 sm:group-hover:opacity-100"
           >
@@ -277,7 +316,7 @@ export function HeroCarousel({
               <button
                 key={s.id}
                 type="button"
-                onClick={() => setActive(idx)}
+                onClick={() => selectSlide(idx)}
                 aria-label={`Slide ${idx + 1}`}
                 className={`h-1.5 cursor-pointer transition-all ${idx === active ? 'w-7 bg-ivory' : 'w-2 bg-ivory/40'}`}
               />

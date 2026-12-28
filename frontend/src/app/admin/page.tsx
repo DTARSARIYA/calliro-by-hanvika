@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Calendar, Package, PenTool, ShoppingBag, Sparkles } from 'lucide-react';
 import Link from '@/compat/link';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { DashboardSkeleton } from '@/components/ui/Skeletons';
 import {
   PolarisButton,
   PolarisCard,
@@ -81,7 +82,7 @@ export default function AdminDashboardPage() {
       )}
 
       {!data ? (
-        <div className="py-16 text-center text-[13px] text-[#616161]">Loading live store metrics…</div>
+        <DashboardSkeleton />
       ) : (
         <div className="space-y-5">
           {/* Actionable Pending Strip */}

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
 
 export default function TypographyPreviewPage() {
-  useDocumentMeta('Typography Verification | Calliro by Harvika');
+  useDocumentMeta('Typography Verification | Calliro by Hanvika');
   const [loadedFonts, setLoadedFonts] = useState<string[]>([]);
   const [headingFont, setHeadingFont] = useState('');
   const [bodyFont, setBodyFont] = useState('');

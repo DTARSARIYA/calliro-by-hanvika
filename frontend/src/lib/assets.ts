@@ -1,5 +1,5 @@
 /**
- * Centralized Visual Asset Registry for Calliro by Harvika (India).
+ * Centralized Visual Asset Registry for Calliro by Hanvika (India).
  *
  * Product photography should be uploaded via the Admin Panel (/admin/products/[id]).
  * Homepage editorial/category assets live under `frontend/public/images/calliro/`.

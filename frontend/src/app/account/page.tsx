@@ -4,6 +4,7 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { Button } from '@/components/ui/Button';
+import { AccountPageSkeleton } from '@/components/ui/Skeletons';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 
@@ -35,7 +36,7 @@ export default function AccountPage() {
       <main className="flex-1 py-12">
         <Container className="max-w-4xl">
           {loading ? (
-            <p className="text-sm text-stone">Loading account…</p>
+            <AccountPageSkeleton cards={4} />
           ) : !customer ? (
             <div className="rounded-sm border border-hairline bg-surface p-10 text-center">
               <h1 className="font-display text-3xl text-ink">Sign in to view your account</h1>

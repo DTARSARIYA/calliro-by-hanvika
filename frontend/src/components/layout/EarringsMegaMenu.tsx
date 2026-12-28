@@ -93,7 +93,7 @@ export function EarringsMegaMenu({ onClose }: EarringsMegaMenuProps) {
         <div className="grid grid-cols-[2.55fr_1fr_1fr_1fr] gap-6 xl:gap-10">
           {/* Section 1: SHOP BY STYLE (3 sub-columns) */}
           <div>
-            <p className="mb-4 text-[13.5px] font-medium uppercase tracking-[0.04em] text-[#111111]">
+            <p className="mb-4 text-[13.5px] font-medium uppercase tracking-[0.04em] text-[#3E2B2A]">
               SHOP BY STYLE
             </p>
             <ul className="grid grid-cols-3 gap-x-5 gap-y-3">
@@ -102,7 +102,7 @@ export function EarringsMegaMenu({ onClose }: EarringsMegaMenuProps) {
                   <Link
                     href={item.href}
                     onClick={onClose}
-                    className="group flex items-center gap-3 text-[15px] font-normal text-[#1F1F1F] transition-colors duration-150 hover:text-heritage"
+                    className="group flex items-center gap-3 text-[15px] font-normal text-[#3E2B2A] transition-colors duration-150 hover:text-heritage"
                   >
                     <span className="flex h-10 w-11 shrink-0 items-center justify-center overflow-hidden bg-white">
                       <img
@@ -120,7 +120,7 @@ export function EarringsMegaMenu({ onClose }: EarringsMegaMenuProps) {
 
           {/* Section 2: SHOP BY SHAPE */}
           <div>
-            <p className="mb-4 text-[13.5px] font-medium uppercase tracking-[0.04em] text-[#111111]">
+            <p className="mb-4 text-[13.5px] font-medium uppercase tracking-[0.04em] text-[#3E2B2A]">
               SHOP BY SHAPE
             </p>
             <ul className="space-y-2.5">
@@ -129,7 +129,7 @@ export function EarringsMegaMenu({ onClose }: EarringsMegaMenuProps) {
                   <Link
                     href={item.href}
                     onClick={onClose}
-                    className="group flex items-center gap-3.5 text-[15px] font-normal text-[#1F1F1F] transition-colors duration-150 hover:text-heritage"
+                    className="group flex items-center gap-3.5 text-[15px] font-normal text-[#3E2B2A] transition-colors duration-150 hover:text-heritage"
                   >
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-white">
                       <img
@@ -147,7 +147,7 @@ export function EarringsMegaMenu({ onClose }: EarringsMegaMenuProps) {
 
           {/* Section 3: SHOP BY MATERIAL */}
           <div>
-            <p className="mb-4 text-[13.5px] font-medium uppercase tracking-[0.04em] text-[#111111]">
+            <p className="mb-4 text-[13.5px] font-medium uppercase tracking-[0.04em] text-[#3E2B2A]">
               SHOP BY MATERIAL
             </p>
             <ul className="space-y-3.5">
@@ -156,7 +156,7 @@ export function EarringsMegaMenu({ onClose }: EarringsMegaMenuProps) {
                   <Link
                     href={item.href}
                     onClick={onClose}
-                    className="group flex items-center gap-3.5 text-[15px] font-normal text-[#1F1F1F] transition-colors duration-150 hover:text-heritage"
+                    className="group flex items-center gap-3.5 text-[15px] font-normal text-[#3E2B2A] transition-colors duration-150 hover:text-heritage"
                   >
                     <span
                       aria-hidden="true"
@@ -172,7 +172,7 @@ export function EarringsMegaMenu({ onClose }: EarringsMegaMenuProps) {
 
           {/* Section 4: SHOP BY PRICE */}
           <div>
-            <p className="mb-4 text-[13.5px] font-medium uppercase tracking-[0.04em] text-[#111111]">
+            <p className="mb-4 text-[13.5px] font-medium uppercase tracking-[0.04em] text-[#3E2B2A]">
               SHOP BY PRICE
             </p>
             <ul className="space-y-3">
@@ -181,7 +181,7 @@ export function EarringsMegaMenu({ onClose }: EarringsMegaMenuProps) {
                   <Link
                     href={item.href}
                     onClick={onClose}
-                    className="block text-[15px] font-normal text-[#1F1F1F] transition-colors duration-150 hover:text-heritage"
+                    className="block text-[15px] font-normal text-[#3E2B2A] transition-colors duration-150 hover:text-heritage"
                   >
                     {item.label}
                   </Link>
@@ -193,7 +193,7 @@ export function EarringsMegaMenu({ onClose }: EarringsMegaMenuProps) {
 
         {/* Bottom Featured Row */}
         <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-2 pt-2">
-          <span className="text-[12.5px] font-medium uppercase tracking-[0.04em] text-[#706A66]">
+          <span className="text-[12.5px] font-medium uppercase tracking-[0.04em] text-[#75605D]">
             FEATURED IN
           </span>
           {FEATURED_ITEMS.map((item) => (
@@ -201,7 +201,7 @@ export function EarringsMegaMenu({ onClose }: EarringsMegaMenuProps) {
               key={item.label}
               href={item.href}
               onClick={onClose}
-              className="text-[12.5px] font-medium uppercase tracking-[0.04em] text-[#1F1F1F] transition-colors duration-150 hover:text-heritage"
+              className="text-[12.5px] font-medium uppercase tracking-[0.04em] text-[#3E2B2A] transition-colors duration-150 hover:text-heritage"
             >
               {item.label}
             </Link>

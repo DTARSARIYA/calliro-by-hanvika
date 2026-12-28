@@ -6,6 +6,7 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { buttonClasses } from '@/components/ui/Button';
+import { ArticleDetailSkeleton } from '@/components/ui/Skeletons';
 import { apiFetch } from '@/lib/api';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
 
@@ -28,7 +29,7 @@ export default function StyleGuideArticlePage() {
   const [notFound, setNotFound] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  useDocumentMeta(post?.seoTitle || post?.title || 'Style Guide | Calliro by Harvika');
+  useDocumentMeta(post?.seoTitle || post?.title || 'Style Guide | Calliro by Hanvika');
 
   useEffect(() => {
     setNotFound(false);
@@ -53,14 +54,14 @@ export default function StyleGuideArticlePage() {
           </Link>
 
           {notFound ? (
-            <div className="mt-8 border border-[#E7E2DA] bg-[#FAF8F5] p-10 text-center">
+            <div className="mt-8 border border-[#E5DDD6] bg-[#FAF7F0] p-10 text-center">
               <h1 className="font-display text-3xl text-ink">Article not found</h1>
               <Link href="/style-guide" className="mt-4 inline-block text-xs text-heritage hover:underline">
                 Browse all guides
               </Link>
             </div>
           ) : !post ? (
-            <p className="mt-8 text-sm text-stone">Loading article…</p>
+            <ArticleDetailSkeleton />
           ) : (
             <article className="mt-6 space-y-6">
               <div>
@@ -75,7 +76,7 @@ export default function StyleGuideArticlePage() {
                   <button
                     type="button"
                     onClick={copyLink}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E7E2DA] px-3 py-1 text-xs text-ink hover:border-heritage"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E5DDD6] px-3 py-1 text-xs text-ink hover:border-heritage"
                   >
                     {copied ? <Check className="h-3.5 w-3.5 text-sage" /> : <Share2 className="h-3.5 w-3.5" />}
                     {copied ? 'Link Copied' : 'Share Article'}
@@ -84,7 +85,7 @@ export default function StyleGuideArticlePage() {
               </div>
 
               {post.coverImageUrl && (
-                <div className="aspect-[16/9] overflow-hidden rounded-[6px] bg-[#F7F5F2]">
+                <div className="aspect-[16/9] overflow-hidden rounded-[6px] bg-[#FAF7F0]">
                   <img src={post.coverImageUrl} alt={post.title} className="h-full w-full object-cover" />
                 </div>
               )}
@@ -94,7 +95,7 @@ export default function StyleGuideArticlePage() {
                 dangerouslySetInnerHTML={{ __html: post.bodyHtml }}
               />
 
-              <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[#E7E2DA] pt-6">
+              <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[#E5DDD6] pt-6">
                 <div>
                   <p className="font-display text-2xl text-ink">Need personal styling guidance?</p>
                   <p className="text-xs text-stone">Explore our collections or speak with a specialist.</p>

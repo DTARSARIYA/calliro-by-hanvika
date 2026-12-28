@@ -44,6 +44,48 @@ export interface SectionAdvancedSettings {
   customCss?: string;
 }
 
+export interface ThemeBlock {
+  id: string;
+  type: string;
+  label: string;
+  visible: boolean;
+  settings: Record<string, any>;
+}
+
+export type ThemeResourceType =
+  | 'home'
+  | 'product'
+  | 'collection'
+  | 'page'
+  | 'blog'
+  | 'article'
+  | 'cart';
+
+export interface ThemeTemplateSummary {
+  id: number;
+  resourceType: ThemeResourceType;
+  handle: string;
+  name: string;
+  isDefault: boolean;
+  assignedCount: number;
+  totalOfType: number;
+  hasDraftChanges: boolean;
+  updatedAt: string;
+}
+
+export interface TemplateResourceOption {
+  id: number;
+  title: string;
+  slug: string;
+  thumbnail: string | null;
+}
+
+export interface TemplatesPayload {
+  grouped: Record<ThemeResourceType, ThemeTemplateSummary[]>;
+  totals: Record<string, number>;
+  resources: Record<'product' | 'collection' | 'page' | 'article', TemplateResourceOption[]>;
+}
+
 export interface ThemeSection {
   id: string;
   type:
@@ -55,11 +97,25 @@ export interface ThemeSection {
     | 'diamond_shapes'
     | 'curated_looks'
     | 'featured_products'
+    | 'product_information'
+    | 'product_grid'
     | 'brand_promises'
     | 'editorial_banner'
     | 'spotlight_banner'
+    | 'image_banner'
+    | 'image_with_text'
+    | 'rich_text'
+    | 'promo_strip'
+    | 'video_banner'
+    | 'multi_column'
+    | 'craftsmanship_process'
+    | 'diamond_comparison'
+    | 'customer_reviews'
+    | 'faq_accordion'
     | 'newsletter'
     | 'style_guide'
+    | 'custom_html'
+    | 'divider_spacer'
     | 'footer';
   label: string;
   group?: 'header' | 'body' | 'footer';
@@ -77,6 +133,7 @@ export interface ThemeSection {
   announcements?: string[];
   style?: SectionStyleSettings;
   advanced?: SectionAdvancedSettings;
+  blocks?: ThemeBlock[];
   config?: Record<string, any>;
 }
 
@@ -110,13 +167,13 @@ export const BODY_FONT_OPTIONS = [
 
 export const DEFAULT_THEME_SETTINGS: ThemeSettings = {
   primaryColor: '#5A413F',
-  ivoryColor: '#F6F1E5',
-  accentColor: '#B69A70',
-  pageBg: '#FFFFFF',
-  cardBg: '#F7F5F2',
-  textColor: '#24211F',
-  mutedTextColor: '#706A66',
-  hairlineColor: '#E8E5E1',
+  ivoryColor: '#FAF7F0',
+  accentColor: '#5A413F',
+  pageBg: '#FAF7F0',
+  cardBg: '#FAF7F0',
+  textColor: '#3E2B2A',
+  mutedTextColor: '#75605D',
+  hairlineColor: '#E5DDD6',
   displayFont: '"Orange Avenue", sans-serif',
   bodyFont: '"DM Sans", sans-serif',
   baseFontSizePx: 14,
@@ -217,7 +274,7 @@ export const DEFAULT_HOMEPAGE_SECTIONS: ThemeSection[] = [
       'Book a Private Video Viewing with Our Specialists',
       'Verified Certificates Only • BIS Hallmark Information',
     ],
-    style: { backgroundColor: '#1A1A1A', headingColor: '#F6F1E5' },
+    style: { backgroundColor: '#1A1A1A', headingColor: '#FAF7F0' },
   },
   {
     id: 'sec-header',
@@ -225,7 +282,7 @@ export const DEFAULT_HOMEPAGE_SECTIONS: ThemeSection[] = [
     label: 'Header',
     group: 'header',
     visible: true,
-    style: { backgroundColor: '#FFFFFF', headingColor: '#24211F' },
+    style: { backgroundColor: '#FFFFFF', headingColor: '#3E2B2A' },
   },
   {
     id: 'sec-hero',
@@ -267,7 +324,20 @@ export const DEFAULT_HOMEPAGE_SECTIONS: ThemeSection[] = [
     group: 'body',
     visible: true,
     heading: 'Shop by Diamond Shape',
+    body: 'Emerald, oval, cushion, round, princess, pear, marquise, heart, asscher & radiant cuts',
     background: 'ivory',
+    config: {
+      gridLayout: 'carousel',
+      playbackMode: 'visible',
+      blendMode: 'multiply',
+      tileFit: 'contain',
+      sizeScale: 'balanced',
+      showArrows: true,
+      showDots: true,
+      loopOnArrows: false,
+      visibleShapesDesktop: 6,
+      arrowStep: 2,
+    },
   },
   {
     id: 'sec-looks',
@@ -305,8 +375,8 @@ export const DEFAULT_HOMEPAGE_SECTIONS: ThemeSection[] = [
     label: 'Footer',
     group: 'footer',
     visible: true,
-    body: 'Calliro by Harvika — Lab-grown diamond fine jewellery crafted for modern India.',
-    style: { backgroundColor: '#5A413F', headingColor: '#F6F1E5' },
+    body: 'Calliro by Hanvika — Lab-grown diamond fine jewellery crafted for modern India.',
+    style: { backgroundColor: '#5A413F', headingColor: '#FAF7F0' },
   },
 ];
 
@@ -344,4 +414,450 @@ export function cloneDefaultSectionByIdOrType(
     DEFAULT_CALLIRO_THEME.sections.find((s) => s.id === id) ||
     DEFAULT_CALLIRO_THEME.sections.find((s) => s.type === type);
   return match ? deepClone(match) : null;
+}
+
+export interface SectionLibraryEntry {
+  type: ThemeSection['type'];
+  label: string;
+  category: 'Hero & Banners' | 'Merchandising' | 'Story & Editorial' | 'Trust & Conversion' | 'Custom';
+  description: string;
+  defaultSection: () => Omit<ThemeSection, 'id'>;
+}
+
+export const SECTION_LIBRARY: SectionLibraryEntry[] = [
+  {
+    type: 'hero',
+    label: 'Hero Slideshow',
+    category: 'Hero & Banners',
+    description: 'Full-width rotating campaign slides with CTA buttons.',
+    defaultSection: () => ({
+      type: 'hero',
+      label: 'Hero Slideshow',
+      group: 'body',
+      visible: true,
+      autoplay: true,
+      intervalSeconds: 6,
+      slides: deepClone(DEFAULT_HERO_SLIDES),
+      blocks: [],
+    }),
+  },
+  {
+    type: 'image_banner',
+    label: 'Image Banner',
+    category: 'Hero & Banners',
+    description: 'Editorial photo banner with overlaid heading and CTA.',
+    defaultSection: () => ({
+      type: 'image_banner',
+      label: 'Image Banner',
+      group: 'body',
+      visible: true,
+      eyebrow: 'New Campaign',
+      heading: 'Quiet Everyday Brilliance',
+      body: 'Discover certified lab-grown diamond jewellery crafted for modern Indian wardrobes.',
+      ctaLabel: 'Explore Collection',
+      ctaHref: '/jewelry',
+      mediaUrl: '/images/calliro/hero-plain-gold.jpg',
+      blocks: [],
+    }),
+  },
+  {
+    type: 'promo_strip',
+    label: 'Promo Strip',
+    category: 'Hero & Banners',
+    description: 'Slim horizontal announcement or seasonal offer bar.',
+    defaultSection: () => ({
+      type: 'promo_strip',
+      label: 'Promo Strip',
+      group: 'body',
+      visible: true,
+      heading: 'Complimentary insured delivery across serviceable Indian pincodes.',
+      ctaLabel: 'Learn More',
+      ctaHref: '/policies/shipping',
+      background: 'heritage',
+      blocks: [],
+    }),
+  },
+  {
+    type: 'video_banner',
+    label: 'Video Banner',
+    category: 'Hero & Banners',
+    description: 'Ambient campaign video or poster showcase.',
+    defaultSection: () => ({
+      type: 'video_banner',
+      label: 'Video Banner',
+      group: 'body',
+      visible: true,
+      heading: 'Crafted Under Magnification',
+      body: 'Watch our master setters bring each solitaire to life.',
+      ctaLabel: 'Book Video Viewing',
+      ctaHref: '/appointments',
+      blocks: [],
+    }),
+  },
+  {
+    type: 'featured_products',
+    label: 'Featured Products',
+    category: 'Merchandising',
+    description: 'Unified 4-column Calliro product showcase grid.',
+    defaultSection: () => ({
+      type: 'featured_products',
+      label: 'Featured Products',
+      group: 'body',
+      visible: true,
+      heading: 'Featured Pieces',
+      ctaLabel: 'View All Jewellery',
+      ctaHref: '/jewelry',
+      background: 'white',
+      blocks: [],
+    }),
+  },
+  {
+    type: 'categories',
+    label: 'Category Showcase',
+    category: 'Merchandising',
+    description: 'All jewellery categories with editorial photography.',
+    defaultSection: () => ({
+      type: 'categories',
+      label: 'Category Showcase',
+      group: 'body',
+      visible: true,
+      heading: 'Shop Diamond Jewellery Online',
+      body: 'Explore every Calliro silhouette crafted for everyday wear and lasting milestones.',
+      background: 'white',
+      blocks: [],
+    }),
+  },
+  {
+    type: 'collections',
+    label: 'Signature Collections',
+    category: 'Merchandising',
+    description: 'Interactive carousel of signature Calliro collections.',
+    defaultSection: () => ({
+      type: 'collections',
+      label: 'Signature Collections',
+      group: 'body',
+      visible: true,
+      heading: 'Signature Collections',
+      body: 'Discover signature silhouettes crafted for everyday wear and lasting milestones.',
+      background: 'white',
+      blocks: [],
+    }),
+  },
+  {
+    type: 'diamond_shapes',
+    label: 'Diamond Shapes & Cuts',
+    category: 'Merchandising',
+    description: 'Interactive cut selector for Round, Oval, Emerald, and more.',
+    defaultSection: () => ({
+      type: 'diamond_shapes',
+      label: 'Diamond Shapes & Cuts',
+      group: 'body',
+      visible: true,
+      heading: 'Shop by Diamond Shape',
+      body: 'Emerald, oval, cushion, round, princess, pear, marquise, heart, asscher & radiant cuts',
+      background: 'ivory',
+      config: {
+        gridLayout: 'carousel',
+        playbackMode: 'visible',
+        blendMode: 'multiply',
+        tileFit: 'contain',
+        sizeScale: 'balanced',
+        showArrows: true,
+        showDots: true,
+        loopOnArrows: false,
+        visibleShapesDesktop: 6,
+        arrowStep: 2,
+      },
+      blocks: [],
+    }),
+  },
+  {
+    type: 'curated_looks',
+    label: 'Curated Diamond Looks',
+    category: 'Merchandising',
+    description: 'Shop-the-look portrait with clickable jewellery hotspots.',
+    defaultSection: () => ({
+      type: 'curated_looks',
+      label: 'Curated Diamond Looks',
+      group: 'body',
+      visible: true,
+      heading: 'Curated Diamond Looks For You',
+      body: 'Explore jewellery pieces that define the look',
+      background: 'white',
+      blocks: [],
+    }),
+  },
+  {
+    type: 'product_grid',
+    label: 'Product Grid (Collection)',
+    category: 'Merchandising',
+    description: 'Dynamic collection grid powered by live catalog items.',
+    defaultSection: () => ({
+      type: 'product_grid',
+      label: 'Product Grid',
+      group: 'body',
+      visible: true,
+      heading: 'Collection Pieces',
+      background: 'white',
+      blocks: [],
+    }),
+  },
+  {
+    type: 'image_with_text',
+    label: 'Image with Text',
+    category: 'Story & Editorial',
+    description: 'Balanced split editorial layout with photo and story blocks.',
+    defaultSection: () => ({
+      type: 'image_with_text',
+      label: 'Image with Text',
+      group: 'body',
+      visible: true,
+      eyebrow: 'The Maison',
+      heading: 'Crafted for Modern Heirlooms',
+      body: 'Every Calliro piece combines ethical lab-grown diamonds with timeless Indian goldsmithing.',
+      ctaLabel: 'Our Story',
+      ctaHref: '/about',
+      mediaUrl: '/images/calliro/hero-plain-gold.jpg',
+      blocks: [
+        { id: `b-${Date.now()}-1`, type: 'heading', label: 'Heading', visible: true, settings: { text: 'Crafted for Modern Heirlooms' } },
+        { id: `b-${Date.now()}-2`, type: 'text', label: 'Body Text', visible: true, settings: { text: 'Every Calliro piece combines ethical lab-grown diamonds with timeless Indian goldsmithing.' } },
+      ],
+    }),
+  },
+  {
+    type: 'rich_text',
+    label: 'Rich Text',
+    category: 'Story & Editorial',
+    description: 'Clean editorial heading, paragraph, and optional button.',
+    defaultSection: () => ({
+      type: 'rich_text',
+      label: 'Rich Text',
+      group: 'body',
+      visible: true,
+      eyebrow: 'Editorial Note',
+      heading: 'Transparency in Every Carat',
+      body: 'Every diamond comes with verified grading documentation and a clear INR price breakup.',
+      ctaLabel: 'Explore Certificates',
+      ctaHref: '/certificates',
+      background: 'ivory',
+      blocks: [],
+    }),
+  },
+  {
+    type: 'multi_column',
+    label: 'Multi-Column Cards',
+    category: 'Story & Editorial',
+    description: '3- or 4-column editorial feature cards.',
+    defaultSection: () => ({
+      type: 'multi_column',
+      label: 'Multi-Column Cards',
+      group: 'body',
+      visible: true,
+      heading: 'Why Choose Calliro',
+      background: 'white',
+      blocks: [
+        { id: `b-${Date.now()}-1`, type: 'column', label: 'Certified Quality', visible: true, settings: { title: 'Certified Quality', text: 'Independently graded lab-grown diamonds.', link: '/certificates' } },
+        { id: `b-${Date.now()}-2`, type: 'column', label: 'Fair INR Pricing', visible: true, settings: { title: 'Fair INR Pricing', text: 'Itemized metal, diamond, making & GST breakup.', link: '/jewelry' } },
+        { id: `b-${Date.now()}-3`, type: 'column', label: 'Personal Concierge', visible: true, settings: { title: 'Personal Concierge', text: 'Book a private video viewing with our team.', link: '/appointments' } },
+      ],
+    }),
+  },
+  {
+    type: 'craftsmanship_process',
+    label: 'Craftsmanship Process',
+    category: 'Story & Editorial',
+    description: '6-step jewellery creation journey.',
+    defaultSection: () => ({
+      type: 'craftsmanship_process',
+      label: 'Craftsmanship Process',
+      group: 'body',
+      visible: true,
+      heading: 'Our Craftsmanship Process',
+      background: 'white',
+      blocks: [],
+    }),
+  },
+  {
+    type: 'diamond_comparison',
+    label: 'Lab-Grown vs Mined Table',
+    category: 'Story & Editorial',
+    description: 'Clear 2-column comparison table for buyer confidence.',
+    defaultSection: () => ({
+      type: 'diamond_comparison',
+      label: 'Lab-Grown vs Mined Table',
+      group: 'body',
+      visible: true,
+      heading: 'Lab-Grown vs. Mined Diamonds',
+      background: 'ivory',
+      blocks: [],
+    }),
+  },
+  {
+    type: 'style_guide',
+    label: 'Blog / Style Guide Posts',
+    category: 'Story & Editorial',
+    description: 'Feature live Style Guide articles or custom guide cards.',
+    defaultSection: () => ({
+      type: 'style_guide',
+      label: 'Blog / Style Guide Posts',
+      group: 'body',
+      visible: true,
+      heading: 'Style Guide & Journal',
+      body: 'Buying guides, diamond education, and styling inspiration.',
+      ctaLabel: 'Read All Guides',
+      ctaHref: '/style-guide',
+      background: 'white',
+      blocks: [],
+    }),
+  },
+  {
+    type: 'brand_promises',
+    label: 'Trust Promises Strip',
+    category: 'Trust & Conversion',
+    description: 'Brand promise icons highlighting shipping, hallmark & care.',
+    defaultSection: () => ({
+      type: 'brand_promises',
+      label: 'Trust Promises Strip',
+      group: 'body',
+      visible: true,
+      heading: 'Our Promises',
+      background: 'ivory',
+      blocks: [
+        { id: `b-${Date.now()}-1`, type: 'promise_item', label: 'Insured Delivery', visible: true, settings: { icon: 'truck', title: 'Insured Delivery', subtitle: 'Across India' } },
+        { id: `b-${Date.now()}-2`, type: 'promise_item', label: 'Certified Diamonds', visible: true, settings: { icon: 'gem', title: 'Certified Diamonds', subtitle: 'IGI / SGL graded' } },
+        { id: `b-${Date.now()}-3`, type: 'promise_item', label: 'Clear INR Pricing', visible: true, settings: { icon: 'shield', title: 'Clear INR Pricing', subtitle: 'Full breakup' } },
+        { id: `b-${Date.now()}-4`, type: 'promise_item', label: 'Easy Returns', visible: true, settings: { icon: 'refresh', title: 'Easy Returns', subtitle: 'Hassle-free policy' } },
+      ],
+    }),
+  },
+  {
+    type: 'customer_reviews',
+    label: 'Customer Reviews',
+    category: 'Trust & Conversion',
+    description: 'Approved verified customer review highlights.',
+    defaultSection: () => ({
+      type: 'customer_reviews',
+      label: 'Customer Reviews',
+      group: 'body',
+      visible: true,
+      heading: 'Voices From Our Clients',
+      background: 'white',
+      blocks: [],
+    }),
+  },
+  {
+    type: 'faq_accordion',
+    label: 'FAQ Accordion',
+    category: 'Trust & Conversion',
+    description: 'Expandable Q&A blocks to answer buyer questions.',
+    defaultSection: () => ({
+      type: 'faq_accordion',
+      label: 'FAQ Accordion',
+      group: 'body',
+      visible: true,
+      heading: 'Frequently Asked Questions',
+      background: 'ivory',
+      blocks: [
+        { id: `b-${Date.now()}-1`, type: 'question', label: 'Are lab-grown diamonds real?', visible: true, settings: { question: 'Are lab-grown diamonds real?', answer: 'Yes. They are chemically, physically, and optically identical to mined diamonds.' } },
+        { id: `b-${Date.now()}-2`, type: 'question', label: 'Is delivery insured?', visible: true, settings: { question: 'Is delivery insured?', answer: 'Every order ships in tamper-evident packaging with full transit insurance.' } },
+      ],
+    }),
+  },
+  {
+    type: 'newsletter',
+    label: 'Newsletter Signup',
+    category: 'Trust & Conversion',
+    description: 'Quiet luxury email subscription banner.',
+    defaultSection: () => ({
+      type: 'newsletter',
+      label: 'Newsletter Signup',
+      group: 'body',
+      visible: true,
+      heading: 'Stay Connected With Calliro',
+      body: 'Receive private previews of new lab-grown diamond releases and styling notes.',
+      ctaLabel: 'Subscribe',
+      background: 'ivory',
+      blocks: [],
+    }),
+  },
+  {
+    type: 'custom_html',
+    label: 'Custom HTML / CSS Block',
+    category: 'Custom',
+    description: 'Embed custom markup or bespoke styling snippets.',
+    defaultSection: () => ({
+      type: 'custom_html',
+      label: 'Custom HTML Block',
+      group: 'body',
+      visible: true,
+      config: { html: '<div style="text-align:center;padding:32px;">Custom Calliro section</div>' },
+      blocks: [],
+    }),
+  },
+  {
+    type: 'divider_spacer',
+    label: 'Divider / Spacer',
+    category: 'Custom',
+    description: 'Add controlled whitespace or a hairline rule between sections.',
+    defaultSection: () => ({
+      type: 'divider_spacer',
+      label: 'Divider / Spacer',
+      group: 'body',
+      visible: true,
+      style: { paddingTopPx: 24, paddingBottomPx: 24, bottomBorder: true },
+      blocks: [],
+    }),
+  },
+];
+
+export interface BlockTypeDefinition {
+  type: string;
+  label: string;
+  defaultSettings: Record<string, any>;
+}
+
+export function getAllowedBlocksForSection(sectionType: ThemeSection['type']): BlockTypeDefinition[] {
+  switch (sectionType) {
+    case 'announcement_bar':
+      return [{ type: 'message', label: 'Message', defaultSettings: { text: 'New lab-grown diamond collection live now', link: '/jewelry' } }];
+    case 'trust_strip' as string:
+    case 'brand_promises':
+      return [{ type: 'promise_item', label: 'Promise Item', defaultSettings: { icon: 'gem', title: 'Certified Quality', subtitle: 'IGI / SGL graded' } }];
+    case 'multi_column':
+      return [{ type: 'column', label: 'Column', defaultSettings: { title: 'Feature Title', text: 'Short supporting description.', link: '/jewelry', imageUrl: '' } }];
+    case 'faq_accordion':
+      return [{ type: 'question', label: 'Question', defaultSettings: { question: 'New question?', answer: 'Provide a clear, helpful answer here.' } }];
+    case 'style_guide':
+      return [{ type: 'guide_card', label: 'Custom Guide Card', defaultSettings: { category: 'Style Guide', title: 'Guide Title', excerpt: 'Short editorial summary.', imageUrl: '', link: '/style-guide' } }];
+    case 'footer':
+      return [
+        { type: 'brand_bio', label: 'Brand Bio', defaultSettings: { text: 'Lab-grown diamond fine jewellery crafted for modern India.' } },
+        { type: 'link_list', label: 'Link List', defaultSettings: { heading: 'Explore', links: 'All Jewellery|/jewelry\nStyle Guide|/style-guide' } },
+        { type: 'newsletter', label: 'Newsletter', defaultSettings: { heading: 'Stay in Touch', placeholder: 'Your email address' } },
+        { type: 'contact_info', label: 'Contact Info', defaultSettings: { heading: 'Concierge', text: 'Mon–Sat, 10 AM – 7 PM IST' } },
+        { type: 'social_links', label: 'Social Links', defaultSettings: { instagram: '', pinterest: '' } },
+        { type: 'custom_text', label: 'Custom Text', defaultSettings: { text: 'BIS Hallmarked Gold · Insured Delivery' } },
+      ];
+    case 'product_information':
+      return [
+        { type: 'collapsible_tab', label: 'Collapsible Tab', defaultSettings: { heading: 'Care & Warranty', body: 'Store safely inside your signature Calliro pouch.' } },
+        { type: 'badge', label: 'Badge', defaultSettings: { text: 'Verified Certificate' } },
+        { type: 'text', label: 'Text Note', defaultSettings: { text: 'Complimentary insured shipping across India.' } },
+      ];
+    case 'image_banner':
+    case 'image_with_text':
+    case 'rich_text':
+    case 'editorial_banner':
+    case 'spotlight_banner':
+      return [
+        { type: 'eyebrow', label: 'Eyebrow', defaultSettings: { text: 'Featured' } },
+        { type: 'heading', label: 'Heading', defaultSettings: { text: 'Editorial Heading' } },
+        { type: 'text', label: 'Body Text', defaultSettings: { text: 'Write your supporting brand narrative here.' } },
+        { type: 'button', label: 'Button', defaultSettings: { label: 'Explore Jewellery', href: '/jewelry' } },
+        { type: 'badge', label: 'Badge', defaultSettings: { text: 'Lab-Grown Diamond' } },
+        { type: 'spacer', label: 'Spacer / Divider', defaultSettings: { heightPx: 20, showLine: true } },
+      ];
+    default:
+      return [];
+  }
 }

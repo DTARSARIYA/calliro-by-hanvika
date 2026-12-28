@@ -2,16 +2,23 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  ChevronDown,
+  ChevronRight,
+  Copy,
   Eye,
   EyeOff,
   Monitor,
   MoreHorizontal,
+  MousePointerClick,
   PanelLeft,
   PanelRight,
   Plus,
   RotateCcw,
+  Redo2,
   Smartphone,
   Tablet,
+  Trash2,
+  Undo2,
 } from 'lucide-react';
 import { AdminShell } from '@/components/admin/AdminShell';
 import {
@@ -21,6 +28,11 @@ import {
   StatusPill,
 } from '@/components/admin/AdminPrimitives';
 import { ThemeSectionContentInspector } from '@/components/admin/ThemeSectionContentInspector';
+import { ThemeTemplateDropdown } from '@/components/admin/ThemeTemplateDropdown';
+import {
+  ThemeAssignResourcesModal,
+  ThemeSectionLibraryModal,
+} from '@/components/admin/ThemeSectionLibraryModal';
 import { useAdminAuth } from '@/context/AdminAuthContext';
 import { apiFetch } from '@/lib/api';
 import {
@@ -31,44 +43,55 @@ import {
   DEFAULT_HOMEPAGE_SECTIONS,
   DEFAULT_THEME_SETTINGS,
   DISPLAY_FONT_OPTIONS,
+  getAllowedBlocksForSection,
   type HeroSlide,
   type SectionAdvancedSettings,
+  type SectionLibraryEntry,
   type SectionStyleSettings,
+  type TemplatesPayload,
+  type ThemeBlock,
   type ThemeSection,
   type ThemeSettings,
+  type ThemeTemplateSummary,
 } from '@/types/theme';
 
 const VIEWPORT_WIDTHS = {
-  desktop: 1440,
+  desktop: 1280,
+  wide: 1440,
   tablet: 768,
   mobile: 390,
 };
 
-type ZoomMode = 'fit' | '0.5' | '0.75' | '1';
-
-const ADDABLE_TYPES: Array<{ type: ThemeSection['type']; label: string }> = [
-  { type: 'editorial_banner', label: 'Editorial Image + Text' },
-  { type: 'spotlight_banner', label: 'Bridal / Spotlight Banner' },
-  { type: 'featured_products', label: 'Featured Product Carousel' },
-  { type: 'newsletter', label: 'Newsletter Signup' },
-  { type: 'style_guide', label: 'Style Guide Highlights' },
-];
+type ZoomMode = 'fit' | '0.65' | '0.75' | '0.85' | '1';
 
 export default function ThemeCustomizerPage() {
   const { token } = useAdminAuth();
+  const [templatesData, setTemplatesData] = useState<TemplatesPayload | null>(null);
+  const [activeTemplate, setActiveTemplate] = useState<ThemeTemplateSummary | null>(null);
+  const [assignedIds, setAssignedIds] = useState<number[]>([]);
+  const [previewResourceSlug, setPreviewResourceSlug] = useState<string>('');
+  const [assignModalOpen, setAssignModalOpen] = useState(false);
+
   const [sections, setSections] = useState<ThemeSection[]>(DEFAULT_HOMEPAGE_SECTIONS);
   const [themeSettings, setThemeSettings] = useState<ThemeSettings>(DEFAULT_THEME_SETTINGS);
   const [selectedId, setSelectedId] = useState<string>('sec-hero');
+  const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
+  const [expandedSectionIds, setExpandedSectionIds] = useState<Record<string, boolean>>({ 'sec-hero': true });
   const [activeSlideIdx, setActiveSlideIdx] = useState(0);
+  const [inspectMode, setInspectMode] = useState(true);
 
-  // Panel & viewport controls
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  // Panel & viewport controls (starts as sleek 60px icon rail on /admin/theme)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
   const [leftTab, setLeftTab] = useState<'sections' | 'settings'>('sections');
   const [inspectorTab, setInspectorTab] = useState<'content' | 'style' | 'advanced'>('content');
-  const [viewport, setViewport] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+  const [viewport, setViewport] = useState<'desktop' | 'wide' | 'tablet' | 'mobile'>('desktop');
   const [zoomMode, setZoomMode] = useState<ZoomMode>('fit');
+
+  // Undo / Redo history stack
+  const [historyPast, setHistoryPast] = useState<Array<{ sections: ThemeSection[]; settings: ThemeSettings }>>([]);
+  const [historyFuture, setHistoryFuture] = useState<Array<{ sections: ThemeSection[]; settings: ThemeSettings }>>([]);
 
   const [dirty, setDirty] = useState(false);
   const [hasDraftChanges, setHasDraftChanges] = useState(false);
@@ -96,59 +119,63 @@ export default function ThemeCustomizerPage() {
     return () => ro.disconnect();
   }, []);
 
-  const loadTheme = useCallback(async () => {
-    if (!token) return;
+  const loadTemplateById = useCallback(
+    async (tmpl: ThemeTemplateSummary) => {
+      if (!token) return;
+      try {
+        const res = await apiFetch<{
+          id: number;
+          draft: ThemeSection[];
+          settings?: ThemeSettings | null;
+          assignedIds: number[];
+          hasDraftChanges: boolean;
+        }>(`/admin/cms/theme/templates/${tmpl.id}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setActiveTemplate(tmpl);
+        setAssignedIds(res.data.assignedIds || []);
+        setSelectedBlockId(null);
+        if (res.data.settings) {
+          setThemeSettings({ ...DEFAULT_THEME_SETTINGS, ...res.data.settings });
+        }
+        const loadedSections =
+          res.data.draft && res.data.draft.length > 0
+            ? res.data.draft
+            : tmpl.resourceType === 'home'
+              ? DEFAULT_HOMEPAGE_SECTIONS
+              : [];
+        setSections(loadedSections);
+        if (loadedSections[0]) setSelectedId(loadedSections[0].id);
+        setHasDraftChanges(res.data.hasDraftChanges);
+        setDirty(false);
+      } catch {
+        // ignore
+      }
+    },
+    [token]
+  );
+
+  const loadTemplatesList = useCallback(async () => {
+    if (!token) return null;
     try {
-      const res = await apiFetch<{
-        draft: ThemeSection[];
-        settings?: ThemeSettings | null;
-        hasDraftChanges: boolean;
-      }>('/admin/cms/theme/home', {
+      const res = await apiFetch<TemplatesPayload>('/admin/cms/theme/templates', {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (res.data.settings) {
-        setThemeSettings({ ...DEFAULT_THEME_SETTINGS, ...res.data.settings });
-      }
-      if (res.data.draft && res.data.draft.length > 0) {
-        setSections(res.data.draft);
-        const hero = res.data.draft.find((s) => s.type === 'hero');
-        if (hero) setSelectedId(hero.id);
-        setHasDraftChanges(res.data.hasDraftChanges);
-        return;
-      }
-      // Hydrate Hero slides from live cms_sections if no draft yet
-      const cmsRes = await apiFetch<
-        Array<{ id: number; sectionType: string; title: string | null; subtitle: string | null; mediaUrl: string | null; ctaLabel: string | null; ctaHref: string | null }>
-      >('/cms/home');
-      const liveHeroes = cmsRes.data.filter((h) => h.sectionType === 'hero' && h.title);
-      if (liveHeroes.length > 0) {
-        const mappedSlides: HeroSlide[] = liveHeroes.map((h, i) => ({
-          id: `slide-${h.id}`,
-          eyebrow: i === 0 ? 'Featured Collection' : 'Bridal Heritage',
-          heading: h.title || '',
-          body: h.subtitle || '',
-          ctaLabel: h.ctaLabel || 'Explore Jewellery',
-          ctaHref: h.ctaHref || '/jewelry',
-          secondaryLabel: 'Book a Visit',
-          secondaryHref: '/appointments',
-          desktopImage: h.mediaUrl || '',
-          mobileImage: h.mediaUrl || '',
-          textAlign: 'left',
-          overlayOpacity: 55,
-          overlayColor: '#181210',
-          textColor: 'light',
-          focalPoint: 'top',
-        }));
-        setSections(
-          DEFAULT_HOMEPAGE_SECTIONS.map((s) =>
-            s.type === 'hero' ? { ...s, slides: mappedSlides } : s
-          )
-        );
-      }
+      setTemplatesData(res.data);
+      return res.data;
     } catch {
-      // Keep defaults
+      return null;
     }
   }, [token]);
+
+  const loadTheme = useCallback(async () => {
+    if (!token) return;
+    const payload = await loadTemplatesList();
+    const homeTmpl = payload?.grouped?.home?.[0];
+    if (homeTmpl) {
+      await loadTemplateById(homeTmpl);
+    }
+  }, [token, loadTemplatesList, loadTemplateById]);
 
   useEffect(() => {
     loadTheme();
@@ -168,19 +195,43 @@ export default function ThemeCustomizerPage() {
         },
         window.location.origin
       );
+      win.postMessage(
+        { type: 'EDITOR_SET_INSPECT', enabled: inspectMode },
+        window.location.origin
+      );
     },
-    []
+    [inspectMode]
   );
 
   useEffect(() => {
     pushPreview(sections, themeSettings, activeSlideIdx);
-  }, [sections, themeSettings, activeSlideIdx, pushPreview]);
+    const win = iframeRef.current?.contentWindow;
+    if (win) {
+      win.postMessage(
+        { type: 'EDITOR_SET_SLIDE', index: activeSlideIdx },
+        window.location.origin
+      );
+    }
+  }, [sections, themeSettings, activeSlideIdx, inspectMode, pushPreview]);
 
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (e.origin !== window.location.origin) return;
       if (e.data?.type === 'CALLIRO_PREVIEW_READY') {
         pushPreview(sections, themeSettings, activeSlideIdx);
+      }
+      if (e.data?.type === 'EDITOR_SELECT_NODE' && e.data.sectionId) {
+        const match = sections.find((s) => s.id === e.data.sectionId);
+        if (match) {
+          setSelectedId(match.id);
+          setSelectedBlockId(e.data.blockId || null);
+          setExpandedSectionIds((prev) => ({ ...prev, [match.id]: true }));
+          setRightOpen(true);
+          setInspectorTab('content');
+        }
+      }
+      if (e.data?.type === 'EDITOR_SET_SLIDE' && typeof e.data.index === 'number') {
+        setActiveSlideIdx(e.data.index);
       }
     };
     window.addEventListener('message', onMsg);
@@ -196,7 +247,71 @@ export default function ThemeCustomizerPage() {
     window.setTimeout(() => setToast(null), 2600);
   }
 
+  function pushHistory(currSections: ThemeSection[], currSettings: ThemeSettings) {
+    setHistoryPast((prev) => [
+      ...prev.slice(-24),
+      {
+        sections: JSON.parse(JSON.stringify(currSections)) as ThemeSection[],
+        settings: JSON.parse(JSON.stringify(currSettings)) as ThemeSettings,
+      },
+    ]);
+    setHistoryFuture([]);
+  }
+
+  function handleUndo() {
+    if (historyPast.length === 0) return;
+    const prev = historyPast[historyPast.length - 1];
+    setHistoryFuture((f) => [
+      {
+        sections: JSON.parse(JSON.stringify(sections)) as ThemeSection[],
+        settings: JSON.parse(JSON.stringify(themeSettings)) as ThemeSettings,
+      },
+      ...f.slice(0, 24),
+    ]);
+    setHistoryPast((p) => p.slice(0, -1));
+    setSections(prev.sections);
+    setThemeSettings(prev.settings);
+    setDirty(true);
+  }
+
+  function handleRedo() {
+    if (historyFuture.length === 0) return;
+    const next = historyFuture[0];
+    setHistoryPast((p) => [
+      ...p.slice(-24),
+      {
+        sections: JSON.parse(JSON.stringify(sections)) as ThemeSection[],
+        settings: JSON.parse(JSON.stringify(themeSettings)) as ThemeSettings,
+      },
+    ]);
+    setHistoryFuture((f) => f.slice(1));
+    setSections(next.sections);
+    setThemeSettings(next.settings);
+    setDirty(true);
+  }
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (isTyping) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) handleRedo();
+        else handleUndo();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
   function updateSection(id: string, patch: Partial<ThemeSection>) {
+    pushHistory(sections, themeSettings);
     setSections((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
     setDirty(true);
   }
@@ -279,13 +394,22 @@ export default function ThemeCustomizerPage() {
     if (!token) return;
     setSaving(true);
     try {
-      await apiFetch('/admin/cms/theme/home', {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ sections, settings: themeSettings }),
-      });
+      if (activeTemplate) {
+        await apiFetch(`/admin/cms/theme/templates/${activeTemplate.id}/draft`, {
+          method: 'PUT',
+          headers: { Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ sections, settings: themeSettings }),
+        });
+      } else {
+        await apiFetch('/admin/cms/theme/home', {
+          method: 'PUT',
+          headers: { Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ sections, settings: themeSettings }),
+        });
+      }
       setDirty(false);
       setHasDraftChanges(true);
+      await loadTemplatesList();
       notify('Draft saved. Live storefront is unchanged until published.');
     } finally {
       setSaving(false);
@@ -296,21 +420,158 @@ export default function ThemeCustomizerPage() {
     if (!token) return;
     setPublishing(true);
     try {
-      await apiFetch('/admin/cms/theme/home', {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ sections, settings: themeSettings }),
-      });
-      await apiFetch('/admin/cms/theme/home/publish', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      if (activeTemplate) {
+        await apiFetch(`/admin/cms/theme/templates/${activeTemplate.id}/draft`, {
+          method: 'PUT',
+          headers: { Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ sections, settings: themeSettings }),
+        });
+        await apiFetch(`/admin/cms/theme/templates/${activeTemplate.id}/publish`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } else {
+        await apiFetch('/admin/cms/theme/home', {
+          method: 'PUT',
+          headers: { Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ sections, settings: themeSettings }),
+        });
+        await apiFetch('/admin/cms/theme/home/publish', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      }
       setDirty(false);
       setHasDraftChanges(false);
+      await loadTemplatesList();
       notify('Published live to storefront.');
     } finally {
       setPublishing(false);
     }
+  }
+
+  async function handleSelectTemplate(tmpl: ThemeTemplateSummary) {
+    if (dirty && !window.confirm('You have unsaved draft changes. Switch templates anyway?')) {
+      return;
+    }
+    setPreviewResourceSlug('');
+    await loadTemplateById(tmpl);
+  }
+
+  async function handleCreateTemplate(
+    resourceType: 'product' | 'collection' | 'page' | 'article',
+    name: string
+  ) {
+    if (!token) return;
+    const res = await apiFetch<ThemeTemplateSummary>('/admin/cms/theme/templates', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ resourceType, name }),
+    });
+    await loadTemplatesList();
+    await loadTemplateById(res.data);
+    notify(`Created template "${name}".`);
+  }
+
+  async function handleDeleteTemplate(tmpl: ThemeTemplateSummary) {
+    if (!token || tmpl.isDefault) return;
+    if (!window.confirm(`Delete custom template "${tmpl.name}"? Assigned items will revert to Default.`)) return;
+    await apiFetch(`/admin/cms/theme/templates/${tmpl.id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const payload = await loadTemplatesList();
+    if (activeTemplate?.id === tmpl.id && payload?.grouped?.home?.[0]) {
+      await loadTemplateById(payload.grouped.home[0]);
+    }
+    notify(`Deleted template "${tmpl.name}".`);
+  }
+
+  async function handleSaveAssignments(nextIds: number[]) {
+    if (!token || !activeTemplate) return;
+    await apiFetch(`/admin/cms/theme/templates/${activeTemplate.id}/assignments`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ resourceIds: nextIds }),
+    });
+    setAssignedIds(nextIds);
+    await loadTemplatesList();
+    notify('Template assignments updated.');
+  }
+
+  function addSectionFromLibrary(entry: SectionLibraryEntry) {
+    const id = `sec-${entry.type}-${Date.now()}`;
+    const newSec: ThemeSection = { ...entry.defaultSection(), id };
+    setSections((prev) => [...prev, newSec]);
+    setSelectedId(id);
+    setSelectedBlockId(null);
+    setExpandedSectionIds((prev) => ({ ...prev, [id]: true }));
+    setDirty(true);
+    setTimeout(() => {
+      iframeRef.current?.contentWindow?.postMessage(
+        { type: 'EDITOR_SCROLL_TO_SECTION', sectionId: id },
+        window.location.origin
+      );
+    }, 150);
+  }
+
+  function addBlockToSection(sec: ThemeSection, blockDef: { type: string; label: string; defaultSettings: Record<string, any> }) {
+    const newBlock: ThemeBlock = {
+      id: `blk-${blockDef.type}-${Date.now()}`,
+      type: blockDef.type,
+      label: blockDef.label,
+      visible: true,
+      settings: { ...blockDef.defaultSettings },
+    };
+    const nextBlocks = [...(sec.blocks || []), newBlock];
+    updateSection(sec.id, { blocks: nextBlocks });
+    setSelectedId(sec.id);
+    setSelectedBlockId(newBlock.id);
+    setExpandedSectionIds((prev) => ({ ...prev, [sec.id]: true }));
+  }
+
+  function updateBlock(secId: string, blockId: string, patch: Partial<ThemeBlock>) {
+    setSections((prev) =>
+      prev.map((s) => {
+        if (s.id !== secId) return s;
+        return {
+          ...s,
+          blocks: (s.blocks || []).map((b) => (b.id === blockId ? { ...b, ...patch } : b)),
+        };
+      })
+    );
+    setDirty(true);
+  }
+
+  function duplicateSection(sec: ThemeSection) {
+    const copy: ThemeSection = {
+      ...JSON.parse(JSON.stringify(sec)),
+      id: `sec-${sec.type}-${Date.now()}`,
+      label: `${sec.label} (Copy)`,
+    };
+    const idx = sections.findIndex((s) => s.id === sec.id);
+    setSections((prev) => [...prev.slice(0, idx + 1), copy, ...prev.slice(idx + 1)]);
+    setSelectedId(copy.id);
+    setDirty(true);
+  }
+
+  function deleteSection(id: string) {
+    setSections((prev) => prev.filter((s) => s.id !== id));
+    if (selectedId === id) {
+      setSelectedId(sections[0]?.id || '');
+      setSelectedBlockId(null);
+    }
+    setDirty(true);
+  }
+
+  function deleteBlock(secId: string, blockId: string) {
+    setSections((prev) =>
+      prev.map((s) =>
+        s.id === secId ? { ...s, blocks: (s.blocks || []).filter((b) => b.id !== blockId) } : s
+      )
+    );
+    if (selectedBlockId === blockId) setSelectedBlockId(null);
+    setDirty(true);
   }
 
   function performReset(kind: 'section' | 'settings' | 'all') {
@@ -386,40 +647,167 @@ export default function ThemeCustomizerPage() {
   const scale = zoomMode === 'fit' ? fitScale : Number(zoomMode);
   const frameHeight = Math.max(520, Math.round((canvasSize.height - 28) / scale));
 
+  const previewOptions =
+    activeTemplate &&
+    (activeTemplate.resourceType === 'product' ||
+      activeTemplate.resourceType === 'collection' ||
+      activeTemplate.resourceType === 'page' ||
+      activeTemplate.resourceType === 'article')
+      ? templatesData?.resources?.[activeTemplate.resourceType] || []
+      : [];
+
+  const computedPreviewSrc = (() => {
+    const slug = previewResourceSlug || previewOptions[0]?.slug || '';
+    if (!activeTemplate || activeTemplate.resourceType === 'home') return '/?preview=draft';
+    if (activeTemplate.resourceType === 'product')
+      return slug ? `/products/${slug}?preview=draft` : '/jewelry?preview=draft';
+    if (activeTemplate.resourceType === 'collection')
+      return slug ? `/jewelry/${slug}?preview=draft` : '/jewelry?preview=draft';
+    if (activeTemplate.resourceType === 'page')
+      return slug ? `/pages/${slug}?preview=draft` : '/about?preview=draft';
+    if (activeTemplate.resourceType === 'blog') return '/style-guide?preview=draft';
+    if (activeTemplate.resourceType === 'article')
+      return slug ? `/style-guide/${slug}?preview=draft` : '/style-guide?preview=draft';
+    if (activeTemplate.resourceType === 'cart') return '/cart?preview=draft';
+    return '/?preview=draft';
+  })();
+
+  const selectedBlock =
+    selected && selectedBlockId
+      ? (selected.blocks || []).find((b) => b.id === selectedBlockId) || null
+      : null;
+
   const renderSectionRow = (sec: ThemeSection) => {
-    const isSel = sec.id === selected?.id;
+    const isSel = sec.id === selected?.id && !selectedBlockId;
+    const isExpanded = Boolean(expandedSectionIds[sec.id]);
+    const allowedBlocks = getAllowedBlocksForSection(sec.type);
+    const hasBlocksArea = allowedBlocks.length > 0 || (sec.blocks && sec.blocks.length > 0);
+
     return (
-      <div
-        key={sec.id}
-        onClick={() => setSelectedId(sec.id)}
-        className={`flex cursor-pointer items-center justify-between gap-1 px-3 py-2 transition-colors ${
-          isSel ? 'bg-[#F1F1F1]' : 'hover:bg-[#FAFAFA]'
-        }`}
-      >
-        <div className="min-w-0">
-          <p className={`truncate text-[12px] font-medium ${sec.visible ? 'text-[#1A1A1A]' : 'text-[#8A8A8A] line-through'}`}>
-            {sec.label}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center" onClick={(e) => e.stopPropagation()}>
-          {(!sec.group || sec.group === 'body') && (
-            <>
-              <button type="button" onClick={() => moveSection(sec.id, -1)} className="cursor-pointer rounded p-0.5 text-[#616161] hover:bg-[#E3E3E3]">
-                <ArrowUp className="h-3 w-3" />
+      <div key={sec.id}>
+        <div
+          onClick={() => {
+            setSelectedId(sec.id);
+            setSelectedBlockId(null);
+            iframeRef.current?.contentWindow?.postMessage(
+              { type: 'EDITOR_SCROLL_TO_SECTION', sectionId: sec.id },
+              window.location.origin
+            );
+          }}
+          className={`flex min-h-[40px] cursor-pointer items-center justify-between gap-1.5 px-3 py-2 transition-colors ${
+            isSel ? 'bg-[#FAF7F0] text-[#4A3732]' : 'hover:bg-[#FAFAFA]'
+          }`}
+        >
+          <div className="flex min-w-0 items-center gap-1.5">
+            {hasBlocksArea ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setExpandedSectionIds((prev) => ({ ...prev, [sec.id]: !prev[sec.id] }));
+                }}
+                className="cursor-pointer rounded p-0.5 text-[#616161] hover:bg-[#E3E3E3]"
+              >
+                {isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
               </button>
-              <button type="button" onClick={() => moveSection(sec.id, 1)} className="cursor-pointer rounded p-0.5 text-[#616161] hover:bg-[#E3E3E3]">
-                <ArrowDown className="h-3 w-3" />
+            ) : (
+              <span className="w-4 shrink-0" />
+            )}
+            <p className={`truncate text-[13.5px] font-medium ${sec.visible ? 'text-[#2C221F]' : 'text-[#8A8A8A] line-through'}`}>
+              {sec.label}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+            {(!sec.group || sec.group === 'body') && (
+              <>
+                <button type="button" title="Move up" onClick={() => moveSection(sec.id, -1)} className="cursor-pointer rounded p-1 text-[#616161] hover:bg-[#E3E3E3]">
+                  <ArrowUp className="h-3.5 w-3.5" />
+                </button>
+                <button type="button" title="Move down" onClick={() => moveSection(sec.id, 1)} className="cursor-pointer rounded p-1 text-[#616161] hover:bg-[#E3E3E3]">
+                  <ArrowDown className="h-3.5 w-3.5" />
+                </button>
+                <button type="button" title="Duplicate section" onClick={() => duplicateSection(sec)} className="cursor-pointer rounded p-1 text-[#616161] hover:bg-[#E3E3E3]">
+                  <Copy className="h-3.5 w-3.5" />
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              title={sec.visible ? 'Hide section' : 'Show section'}
+              onClick={() => updateSection(sec.id, { visible: !sec.visible })}
+              className="cursor-pointer rounded p-1 text-[#616161] hover:bg-[#E3E3E3]"
+            >
+              {sec.visible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+            </button>
+            {(!sec.group || sec.group === 'body') && (
+              <button
+                type="button"
+                title="Delete section"
+                onClick={() => deleteSection(sec.id)}
+                className="cursor-pointer rounded p-1 text-[#8A8A8A] hover:bg-red-50 hover:text-red-700"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
               </button>
-            </>
-          )}
-          <button
-            type="button"
-            onClick={() => updateSection(sec.id, { visible: !sec.visible })}
-            className="cursor-pointer rounded p-0.5 text-[#616161] hover:bg-[#E3E3E3]"
-          >
-            {sec.visible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-          </button>
+            )}
+          </div>
         </div>
+
+        {/* Nested Dynamic Blocks Tree */}
+        {isExpanded && hasBlocksArea && (
+          <div className="border-t border-[#F3F3F3] bg-[#FCFCFC] pb-1.5 pl-6 pr-2 pt-1">
+            {(sec.blocks || []).map((blk) => {
+              const blkSel = selected?.id === sec.id && selectedBlockId === blk.id;
+              return (
+                <div
+                  key={blk.id}
+                  onClick={() => {
+                    setSelectedId(sec.id);
+                    setSelectedBlockId(blk.id);
+                    setRightOpen(true);
+                    setInspectorTab('content');
+                  }}
+                  className={`flex cursor-pointer items-center justify-between gap-1 rounded px-2 py-1 text-[11px] ${
+                    blkSel ? 'bg-[#FAF7F0] font-medium text-[#5A413F]' : 'text-[#4A4A4A] hover:bg-[#F1F1F1]'
+                  }`}
+                >
+                  <span className={`truncate ${blk.visible ? '' : 'line-through opacity-60'}`}>
+                    {blk.settings?.title || blk.settings?.heading || blk.settings?.question || blk.settings?.text || blk.label}
+                  </span>
+                  <div className="flex shrink-0 items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      onClick={() => updateBlock(sec.id, blk.id, { visible: !blk.visible })}
+                      className="cursor-pointer rounded p-0.5 hover:bg-white"
+                    >
+                      {blk.visible ? <Eye className="h-2.5 w-2.5" /> : <EyeOff className="h-2.5 w-2.5" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteBlock(sec.id, blk.id)}
+                      className="cursor-pointer rounded p-0.5 hover:bg-red-50 hover:text-red-700"
+                    >
+                      <Trash2 className="h-2.5 w-2.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+            {allowedBlocks.length > 0 && (
+              <div className="mt-1 flex flex-wrap gap-1 px-1">
+                {allowedBlocks.slice(0, 3).map((def) => (
+                  <button
+                    key={def.type}
+                    type="button"
+                    onClick={() => addBlockToSection(sec, def)}
+                    className="inline-flex cursor-pointer items-center gap-0.5 rounded border border-dashed border-[#C9C9C9] bg-white px-2 py-0.5 text-[10px] font-medium text-[#5A413F] hover:border-[#5A413F]"
+                  >
+                    <Plus className="h-2.5 w-2.5" /> {def.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     );
   };
@@ -433,12 +821,32 @@ export default function ThemeCustomizerPage() {
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            title={sidebarCollapsed ? 'Show Admin Sidebar' : 'Hide Admin Sidebar'}
-            onClick={() => setSidebarCollapsed((p) => !p)}
-            className="hidden cursor-pointer items-center gap-1 rounded-lg border border-white/20 px-2 py-1 text-[11px] text-white/85 hover:bg-white/10 md:inline-flex"
+            disabled={historyPast.length === 0}
+            onClick={handleUndo}
+            title="Undo (Ctrl+Z)"
+            aria-label="Undo"
+            className="hidden cursor-pointer rounded-lg border border-white/20 p-1.5 text-white/85 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 sm:inline-flex"
           >
-            <PanelLeft className="h-3.5 w-3.5" />
-            <span>{sidebarCollapsed ? 'Sidebar' : 'Focus'}</span>
+            <Undo2 className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            disabled={historyFuture.length === 0}
+            onClick={handleRedo}
+            title="Redo (Ctrl+Shift+Z)"
+            aria-label="Redo"
+            className="hidden cursor-pointer rounded-lg border border-white/20 p-1.5 text-white/85 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 sm:inline-flex"
+          >
+            <Redo2 className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            title={sidebarCollapsed ? 'Expand Admin Sidebar' : 'Collapse Admin Sidebar to Icon Rail'}
+            onClick={() => setSidebarCollapsed((p) => !p)}
+            className="hidden cursor-pointer items-center gap-1 rounded-lg border border-white/20 px-2.5 py-1 text-[12.5px] text-white/85 hover:bg-white/10 md:inline-flex"
+          >
+            <PanelLeft className="h-4 w-4" />
+            <span>{sidebarCollapsed ? 'Expand Menu' : 'Compact'}</span>
           </button>
           <StatusPill
             status={dirty ? 'pending' : hasDraftChanges ? 'new' : 'published'}
@@ -505,7 +913,7 @@ export default function ThemeCustomizerPage() {
         </div>
       }
     >
-      {/* Secondary Preview Toolbar */}
+      {/* Secondary Preview Toolbar with Template Dropdown & Inspect Toggle */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCDCDC] bg-white px-3 py-1.5 text-[12px]">
         <div className="flex items-center gap-1.5">
           <button
@@ -515,21 +923,46 @@ export default function ThemeCustomizerPage() {
           >
             <PanelLeft className="h-3.5 w-3.5" /> Sections
           </button>
+          <button
+            type="button"
+            title="Toggle click-to-edit inside live preview"
+            onClick={() => setInspectMode((v) => !v)}
+            className={`inline-flex cursor-pointer items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium ${
+              inspectMode
+                ? 'border-[#5A413F] bg-[#FAF7F0] text-[#4A3732]'
+                : 'border-[#D4D4D4] bg-white text-[#616161]'
+            }`}
+          >
+            <MousePointerClick className="h-3.5 w-3.5" /> Inspect
+          </button>
+        </div>
+
+        {/* Center: Shopify-style Template Switcher Dropdown with Real DB Counts */}
+        <ThemeTemplateDropdown
+          templates={templatesData}
+          activeTemplate={activeTemplate}
+          onSelect={handleSelectTemplate}
+          onCreate={handleCreateTemplate}
+          onDelete={handleDeleteTemplate}
+        />
+
+        <div className="flex items-center gap-1.5">
           <div className="flex items-center rounded border border-[#D4D4D4] bg-[#F6F6F7] p-0.5">
             {([
-              { id: 'desktop', icon: Monitor },
-              { id: 'tablet', icon: Tablet },
-              { id: 'mobile', icon: Smartphone },
+              { id: 'desktop', icon: Monitor, label: 'Desktop 1280px' },
+              { id: 'tablet', icon: Tablet, label: 'Tablet 768px' },
+              { id: 'mobile', icon: Smartphone, label: 'Mobile 390px' },
             ] as const).map((v) => {
               const Icon = v.icon;
               return (
                 <button
                   key={v.id}
                   type="button"
+                  title={v.label}
                   onClick={() => setViewport(v.id)}
-                  className={`cursor-pointer rounded p-1 ${viewport === v.id ? 'bg-white shadow-sm' : 'text-[#616161]'}`}
+                  className={`cursor-pointer rounded p-1.5 ${viewport === v.id ? 'bg-white shadow-sm' : 'text-[#616161]'}`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon className="h-4 w-4" />
                 </button>
               );
             })}
@@ -537,22 +970,56 @@ export default function ThemeCustomizerPage() {
           <select
             value={zoomMode}
             onChange={(e) => setZoomMode(e.target.value as ZoomMode)}
-            className="rounded border border-[#D4D4D4] bg-white px-2 py-1 text-[11px]"
+            className="rounded border border-[#D4D4D4] bg-white px-2.5 py-1 text-[12.5px]"
           >
             <option value="fit">Fit</option>
-            <option value="0.5">50%</option>
+            <option value="0.65">65%</option>
             <option value="0.75">75%</option>
+            <option value="0.85">85%</option>
             <option value="1">100%</option>
           </select>
+          <button
+            type="button"
+            onClick={() => setRightOpen((p) => !p)}
+            className={`inline-flex cursor-pointer items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium ${rightOpen ? 'border-[#1A1A1A] bg-[#F1F1F1]' : 'border-[#D4D4D4]'}`}
+          >
+            <PanelRight className="h-3.5 w-3.5" /> Inspector
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => setRightOpen((p) => !p)}
-          className={`inline-flex cursor-pointer items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium ${rightOpen ? 'border-[#1A1A1A] bg-[#F1F1F1]' : 'border-[#D4D4D4]'}`}
-        >
-          <PanelRight className="h-3.5 w-3.5" /> Inspector
-        </button>
       </div>
+
+      {/* Resource Preview & Assignment Strip for Non-Home Templates */}
+      {activeTemplate && activeTemplate.resourceType !== 'home' && activeTemplate.resourceType !== 'cart' && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E3E3E3] bg-[#FAF8F5] px-3 py-1.5 text-[11.5px]">
+          <div className="flex items-center gap-2">
+            <span className="font-medium text-[#6D7175]">Previewing:</span>
+            <select
+              value={previewResourceSlug || previewOptions[0]?.slug || ''}
+              onChange={(e) => setPreviewResourceSlug(e.target.value)}
+              className="max-w-[260px] rounded border border-[#D4D4D4] bg-white px-2 py-1 text-[11.5px] text-[#202223]"
+            >
+              {previewOptions.length === 0 ? (
+                <option value="">Default view</option>
+              ) : (
+                previewOptions.map((opt) => (
+                  <option key={opt.id} value={opt.slug}>
+                    {opt.title}
+                  </option>
+                ))
+              )}
+            </select>
+          </div>
+          {['product', 'collection', 'page', 'article'].includes(activeTemplate.resourceType) && (
+            <button
+              type="button"
+              onClick={() => setAssignModalOpen(true)}
+              className="cursor-pointer rounded border border-[#5A413F]/30 bg-white px-2.5 py-1 font-medium text-[#4A3732] hover:bg-[#FAF7F0]"
+            >
+              Assigned to {activeTemplate.assignedCount} items · Manage
+            </button>
+          )}
+        </div>
+      )}
 
       {toast && (
         <div className="flex items-center justify-center gap-3 bg-[#CDFEE1] px-4 py-1.5 text-[12px] font-medium text-[#0C5132]">
@@ -573,8 +1040,8 @@ export default function ThemeCustomizerPage() {
       <div className="flex h-[calc(100vh-96px)] min-h-0 overflow-hidden">
         {/* LEFT PANEL: Sections | Theme Settings */}
         {leftOpen && (
-          <aside className="flex w-[240px] shrink-0 flex-col border-r border-[#DCDCDC] bg-white">
-            <div className="grid grid-cols-2 border-b border-[#EFEFEF] text-[12px] font-medium">
+          <aside className="flex w-[276px] shrink-0 flex-col border-r border-[#DCDCDC] bg-white">
+            <div className="grid grid-cols-2 border-b border-[#EFEFEF] text-[13px] font-semibold">
               <button
                 type="button"
                 onClick={() => setLeftTab('sections')}
@@ -600,36 +1067,16 @@ export default function ThemeCustomizerPage() {
 
                 <div className="flex items-center justify-between bg-[#FAFAFA] px-3 py-1.5">
                   <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#616161]">
-                    Homepage
+                    {activeTemplate ? activeTemplate.name : 'Homepage'}
                   </span>
                   <button
                     type="button"
-                    onClick={() => setAddOpen((p) => !p)}
-                    className="inline-flex cursor-pointer items-center gap-0.5 text-[10.5px] font-medium text-[#1A1A1A] hover:underline"
+                    onClick={() => setAddOpen(true)}
+                    className="inline-flex cursor-pointer items-center gap-0.5 text-[10.5px] font-medium text-[#5A413F] hover:underline"
                   >
-                    <Plus className="h-3 w-3" /> Add
+                    <Plus className="h-3 w-3" /> Add section
                   </button>
                 </div>
-                {addOpen && (
-                  <div className="border-b border-[#EFEFEF] bg-[#F6F6F7] p-2">
-                    {ADDABLE_TYPES.map((t) => (
-                      <button
-                        key={t.type}
-                        type="button"
-                        onClick={() => {
-                          const id = `sec-${Date.now()}`;
-                          setSections((prev) => [...prev, { id, type: t.type, label: t.label, group: 'body', visible: true, heading: t.label, background: 'white' }]);
-                          setSelectedId(id);
-                          setAddOpen(false);
-                          setDirty(true);
-                        }}
-                        className="block w-full cursor-pointer rounded px-2 py-1 text-left text-[11.5px] hover:bg-white"
-                      >
-                        + {t.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
                 <div className="divide-y divide-[#F1F1F1]">{bodySections.map(renderSectionRow)}</div>
 
                 <p className="bg-[#FAFAFA] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-[#616161]">
@@ -757,7 +1204,7 @@ export default function ThemeCustomizerPage() {
             <iframe
               ref={iframeRef}
               title="Calliro Live Storefront Preview"
-              src="/?preview=draft"
+              src={computedPreviewSrc}
               style={{
                 width: `${targetWidth}px`,
                 height: `${frameHeight}px`,
@@ -771,27 +1218,83 @@ export default function ThemeCustomizerPage() {
 
         {/* RIGHT PANEL: Content | Style | Advanced */}
         {rightOpen && (
-          <aside className="flex w-[300px] shrink-0 flex-col border-l border-[#DCDCDC] bg-white">
-            <div className="border-b border-[#EFEFEF] px-3.5 py-2.5">
-              <p className="truncate text-[12.5px] font-semibold text-[#1A1A1A]">
+          <aside className="flex w-[344px] shrink-0 flex-col border-l border-[#DCDCDC] bg-white">
+            <div className="border-b border-[#EFEFEF] px-4 py-3">
+              <p className="truncate text-[14px] font-semibold text-[#2C221F]">
                 {selected ? selected.label : 'Select a section'}
               </p>
             </div>
-            <div className="grid grid-cols-3 border-b border-[#EFEFEF] text-[11.5px] font-medium">
+            <div className="grid h-10 grid-cols-3 border-b border-[#EFEFEF] text-[13px] font-semibold">
               {(['content', 'style', 'advanced'] as const).map((tab) => (
                 <button
                   key={tab}
                   type="button"
                   onClick={() => setInspectorTab(tab)}
-                  className={`cursor-pointer border-b-2 py-2 capitalize ${inspectorTab === tab ? 'border-[#1A1A1A] text-[#1A1A1A]' : 'border-transparent text-[#616161]'}`}
+                  className={`cursor-pointer border-b-2 capitalize ${inspectorTab === tab ? 'border-[#5A413F] text-[#4A3732]' : 'border-transparent text-[#616161]'}`}
                 >
                   {tab}
                 </button>
               ))}
             </div>
 
-            <div className="no-scrollbar flex-1 space-y-3.5 overflow-y-auto p-3.5 text-[12px]">
-              {inspectorTab === 'content' && selected && (
+            <div className="no-scrollbar flex-1 space-y-4 overflow-y-auto p-4 text-[13.5px]">
+              {selectedBlock && selected ? (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between border-b border-[#EFEFEF] pb-2">
+                    <span className="font-semibold text-[#5A413F]">{selectedBlock.label} Block</span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedBlockId(null)}
+                      className="cursor-pointer text-[11px] text-[#5A413F] hover:underline"
+                    >
+                      Back to section
+                    </button>
+                  </div>
+                  {Object.entries(selectedBlock.settings || {}).map(([k, v]) => (
+                    <label key={k} className="block">
+                      <span className="mb-1 block text-[11px] font-medium capitalize text-[#4A4A4A]">
+                        {k.replace(/([A-Z])/g, ' $1')}
+                      </span>
+                      {typeof v === 'boolean' ? (
+                        <input
+                          type="checkbox"
+                          checked={v}
+                          onChange={(e) =>
+                            updateBlock(selected.id, selectedBlock.id, {
+                              settings: { ...selectedBlock.settings, [k]: e.target.checked },
+                            })
+                          }
+                        />
+                      ) : typeof v === 'string' && v.length > 60 ? (
+                        <textarea
+                          rows={3}
+                          value={v}
+                          onChange={(e) =>
+                            updateBlock(selected.id, selectedBlock.id, {
+                              settings: { ...selectedBlock.settings, [k]: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] px-2.5 py-1.5 text-[11.5px]"
+                        />
+                      ) : (
+                        <input
+                          type={typeof v === 'number' ? 'number' : 'text'}
+                          value={String(v ?? '')}
+                          onChange={(e) =>
+                            updateBlock(selected.id, selectedBlock.id, {
+                              settings: {
+                                ...selectedBlock.settings,
+                                [k]: typeof v === 'number' ? Number(e.target.value) : e.target.value,
+                              },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] px-2.5 py-1.5 text-[11.5px]"
+                        />
+                      )}
+                    </label>
+                  ))}
+                </div>
+              ) : inspectorTab === 'content' && selected ? (
                 <ThemeSectionContentInspector
                   section={selected}
                   activeSlideIdx={activeSlideIdx}
@@ -803,7 +1306,7 @@ export default function ThemeCustomizerPage() {
                   deleteSlide={deleteSlide}
                   onPickMedia={setMediaTarget}
                 />
-              )}
+              ) : null}
 
               {inspectorTab === 'style' && selected && (
                 <div className="space-y-3">
@@ -861,6 +1364,467 @@ export default function ThemeCustomizerPage() {
                       </label>
                     </>
                   )}
+                  {selected.type === 'collections' && (
+                    <div className="space-y-3 border-t border-[#EFEFEF] pt-3">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A413F]">
+                        Spotlight Accordion
+                      </p>
+                      <label className="block">
+                        <span className="mb-1 block">Layout Mode</span>
+                        <select
+                          value={selected.config?.layoutMode || 'split_accordion'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), layoutMode: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="split_accordion">Split Spotlight Accordion (Default)</option>
+                          <option value="carousel">Classic Carousel</option>
+                          <option value="grid">Editorial Grid</option>
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block">Media Column Side</span>
+                        <select
+                          value={selected.config?.mediaSide || 'right'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), mediaSide: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="right">Media Right (Default)</option>
+                          <option value="left">Media Left</option>
+                        </select>
+                      </label>
+                      <label className="block">
+                        <div className="mb-1 flex justify-between">
+                          <span>Spotlight Inset Horizontal</span>
+                          <span className="tabular-nums text-[#616161]">{selected.config?.insetHorizontalPct ?? 19}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={5}
+                          max={32}
+                          value={selected.config?.insetHorizontalPct ?? 19}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), insetHorizontalPct: Number(e.target.value) },
+                            })
+                          }
+                          className="w-full accent-[#5A413F]"
+                        />
+                      </label>
+                      <label className="block">
+                        <div className="mb-1 flex justify-between">
+                          <span>Spotlight Inset Vertical</span>
+                          <span className="tabular-nums text-[#616161]">{selected.config?.insetVerticalPct ?? 19}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={5}
+                          max={32}
+                          value={selected.config?.insetVerticalPct ?? 19}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), insetVerticalPct: Number(e.target.value) },
+                            })
+                          }
+                          className="w-full accent-[#5A413F]"
+                        />
+                      </label>
+                      <label className="block">
+                        <div className="mb-1 flex justify-between">
+                          <span>Outer Grayscale</span>
+                          <span className="tabular-nums text-[#616161]">{selected.config?.grayscalePct ?? 100}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          value={selected.config?.grayscalePct ?? 100}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), grayscalePct: Number(e.target.value) },
+                            })
+                          }
+                          className="w-full accent-[#5A413F]"
+                        />
+                      </label>
+                      <label className="block">
+                        <div className="mb-1 flex justify-between">
+                          <span>Outer Brightness</span>
+                          <span className="tabular-nums text-[#616161]">{selected.config?.brightnessPct ?? 84}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={50}
+                          max={120}
+                          value={selected.config?.brightnessPct ?? 84}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), brightnessPct: Number(e.target.value) },
+                            })
+                          }
+                          className="w-full accent-[#5A413F]"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block">Focal Point</span>
+                        <input
+                          type="text"
+                          value={selected.config?.focalPoint || '50% 42%'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), focalPoint: e.target.value },
+                            })
+                          }
+                          placeholder="50% 42%"
+                          className="w-full rounded border border-[#D4D4D4] px-2.5 py-1.5 text-[12px]"
+                        />
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-between">
+                        <span>Hairline Frame Border</span>
+                        <input
+                          type="checkbox"
+                          checked={selected.config?.showFrameBorder !== false}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), showFrameBorder: e.target.checked },
+                            })
+                          }
+                        />
+                      </label>
+                    </div>
+                  )}
+                  {selected.type === 'featured_products' && (
+                    <div className="space-y-3 border-t border-[#EFEFEF] pt-3">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A413F]">
+                        Horizontal Scroller
+                      </p>
+                      <label className="block">
+                        <span className="mb-1 block">Layout Mode</span>
+                        <select
+                          value={selected.config?.layoutMode || 'sticky_horizontal'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), layoutMode: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="sticky_horizontal">Sticky Horizontal Scroll (Desktop)</option>
+                          <option value="carousel">Horizontal Carousel</option>
+                          <option value="grid">Standard Grid</option>
+                        </select>
+                      </label>
+                      <label className="block">
+                        <div className="mb-1 flex justify-between">
+                          <span>Scroll Speed Multiplier</span>
+                          <span className="tabular-nums text-[#616161]">{(selected.config?.runwayMultiplier ?? 1).toFixed(1)}×</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0.8}
+                          max={1.6}
+                          step={0.1}
+                          value={selected.config?.runwayMultiplier ?? 1}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), runwayMultiplier: Number(e.target.value) },
+                            })
+                          }
+                          className="w-full accent-[#5A413F]"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block">Desktop Card Width</span>
+                        <select
+                          value={String(selected.config?.cardWidthPx ?? 320)}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), cardWidthPx: Number(e.target.value) },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="280">Compact (280px)</option>
+                          <option value="320">Balanced (320px)</option>
+                          <option value="360">Editorial Large (360px)</option>
+                        </select>
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-between">
+                        <span>Show Progress Hairline</span>
+                        <input
+                          type="checkbox"
+                          checked={selected.config?.showProgressBar !== false}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), showProgressBar: e.target.checked },
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-between">
+                        <span>Show Arrow Controls</span>
+                        <input
+                          type="checkbox"
+                          checked={selected.config?.showArrows !== false}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), showArrows: e.target.checked },
+                            })
+                          }
+                        />
+                      </label>
+                    </div>
+                  )}
+                  {selected.type === 'curated_looks' && (
+                    <div className="space-y-3 border-t border-[#EFEFEF] pt-3">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A413F]">
+                        Lookbook Showcase
+                      </p>
+                      <label className="flex items-center justify-between">
+                        <span>Backdrop Color</span>
+                        <input
+                          type="color"
+                          value={selected.config?.backdropColor || '#3A2922'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), backdropColor: e.target.value },
+                            })
+                          }
+                          className="h-6 w-8 cursor-pointer rounded border border-[#D4D4D4]"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block">Card Surface Style</span>
+                        <select
+                          value={selected.config?.cardSurface || 'frosted_ivory'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), cardSurface: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="frosted_ivory">Frosted Ivory</option>
+                          <option value="solid_ivory">Solid Ivory</option>
+                          <option value="dark_translucent">Dark Translucent</option>
+                        </select>
+                      </label>
+                      <label className="flex items-center justify-between">
+                        <span>Connector Line Color</span>
+                        <input
+                          type="color"
+                          value={selected.config?.lineColor || '#E6DDD0'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), lineColor: e.target.value },
+                            })
+                          }
+                          className="h-6 w-8 cursor-pointer rounded border border-[#D4D4D4]"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block">Reticle Style</span>
+                        <select
+                          value={selected.config?.reticleStyle || 'square'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), reticleStyle: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="square">Square Hairline (Default)</option>
+                          <option value="dot">Minimal Dot</option>
+                        </select>
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-between">
+                        <span>Show &ldquo;Shop Entire Look&rdquo;</span>
+                        <input
+                          type="checkbox"
+                          checked={selected.config?.showShopLookCta !== false}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), showShopLookCta: e.target.checked },
+                            })
+                          }
+                        />
+                      </label>
+                    </div>
+                  )}
+                  {selected.type === 'diamond_shapes' && (
+                    <div className="space-y-3 border-t border-[#EFEFEF] pt-3">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A413F]">
+                        Shape Carousel & Videos
+                      </p>
+                      <label className="block">
+                        <span className="mb-1 block">Layout Mode (10 Shapes)</span>
+                        <select
+                          value={selected.config?.gridLayout || 'carousel'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), gridLayout: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="carousel">Carousel with Arrows (Default)</option>
+                          <option value="grid_5x2">Balanced 5×2 Grid</option>
+                          <option value="single_row">Single Row (10 Across)</option>
+                        </select>
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-between">
+                        <span>Show Arrows</span>
+                        <input
+                          type="checkbox"
+                          checked={selected.config?.showArrows ?? true}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), showArrows: e.target.checked },
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-between">
+                        <span>Show Pagination Dots</span>
+                        <input
+                          type="checkbox"
+                          checked={selected.config?.showDots ?? true}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), showDots: e.target.checked },
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-between">
+                        <span>Loop on Arrows</span>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(selected.config?.loopOnArrows)}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), loopOnArrows: e.target.checked },
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 flex items-center justify-between">
+                          <span>Visible Shapes Desktop</span>
+                          <span className="tabular-nums text-[#5A413F]">
+                            {Math.round(Number(selected.config?.visibleShapesDesktop) || 6)}
+                          </span>
+                        </span>
+                        <select
+                          value={String(
+                            Math.max(4, Math.min(8, Math.round(Number(selected.config?.visibleShapesDesktop) || 6)))
+                          )}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: {
+                                ...(selected.config || {}),
+                                visibleShapesDesktop: Number(e.target.value),
+                              },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="4">4 shapes</option>
+                          <option value="5">5 shapes</option>
+                          <option value="6">6 shapes (Default)</option>
+                          <option value="7">7 shapes</option>
+                          <option value="8">8 shapes</option>
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block">Arrow Step</span>
+                        <select
+                          value={String(Number(selected.config?.arrowStep) || 2)}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: {
+                                ...(selected.config || {}),
+                                arrowStep: Number(e.target.value),
+                              },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="1">1 shape per click</option>
+                          <option value="2">2 shapes per click (Default)</option>
+                          <option value="3">3 shapes per click</option>
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block">Playback Mode</span>
+                        <select
+                          value={selected.config?.playbackMode || 'visible'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), playbackMode: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="visible">Play When Visible (Default)</option>
+                          <option value="hover">Play on Hover</option>
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block">Blend Mode</span>
+                        <select
+                          value={selected.config?.blendMode || 'multiply'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), blendMode: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="multiply">Multiply (White BG → Seamless Ivory)</option>
+                          <option value="normal">Normal (Exact Match / Transparent WebM)</option>
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block">Tile Fit</span>
+                        <select
+                          value={selected.config?.tileFit || 'contain'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), tileFit: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="contain">Contain</option>
+                          <option value="cover">Cover</option>
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block">Size Scale (Grid Modes)</span>
+                        <select
+                          value={selected.config?.sizeScale || 'balanced'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), sizeScale: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="compact">Compact</option>
+                          <option value="balanced">Balanced</option>
+                          <option value="large">Large</option>
+                        </select>
+                      </label>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -887,13 +1851,13 @@ export default function ThemeCustomizerPage() {
             </div>
 
             {selected && (
-              <div className="border-t border-[#EFEFEF] bg-[#FAFAFA] px-3.5 py-2.5">
+              <div className="shrink-0 border-t border-[#E8E1D7] bg-white px-4 py-3">
                 <button
                   type="button"
                   onClick={() => setResetConfirm('section')}
-                  className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#D4D4D4] bg-white px-3 py-1.5 text-[11.5px] font-medium text-[#4A4A4A] transition-colors hover:border-[#1A1A1A] hover:text-[#1A1A1A]"
+                  className="inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#D4D4D4] bg-white px-3.5 py-2 text-[13px] font-medium text-[#2C221F] transition-colors hover:border-[#5A413F] hover:text-[#4A3732]"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
+                  <RotateCcw className="h-4 w-4" />
                   <span>Reset section</span>
                 </button>
               </div>
@@ -901,6 +1865,29 @@ export default function ThemeCustomizerPage() {
           </aside>
         )}
       </div>
+
+      <ThemeSectionLibraryModal
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        onPick={addSectionFromLibrary}
+      />
+
+      {activeTemplate &&
+        ['product', 'collection', 'page', 'article'].includes(activeTemplate.resourceType) && (
+          <ThemeAssignResourcesModal
+            open={assignModalOpen}
+            onClose={() => setAssignModalOpen(false)}
+            templateName={activeTemplate.name}
+            resources={
+              templatesData?.resources?.[
+                activeTemplate.resourceType as 'product' | 'collection' | 'page' | 'article'
+              ] || []
+            }
+            assignedIds={assignedIds}
+            isDefault={activeTemplate.isDefault}
+            onSave={handleSaveAssignments}
+          />
+        )}
 
       <ConfirmDialog
         open={resetConfirm !== null}
