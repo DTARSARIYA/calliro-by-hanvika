@@ -101,7 +101,7 @@ export function ThemeSectionLibraryModal({
                       onPick(entry);
                       onClose();
                     }}
-                    className="cursor-pointer rounded-lg border border-[#E3E3E3] bg-white p-3.5 text-left transition-colors hover:border-[#5A413F] hover:bg-[#FAF8F5]"
+                    className="cursor-pointer rounded-lg border border-[#E3E3E3] bg-white p-3.5 text-left transition-colors hover:border-[#003049] hover:bg-[#FAF8F5]"
                   >
                     <p className="text-xs font-semibold text-[#202223]">{entry.label}</p>
                     <p className="mt-1 text-[11px] leading-snug text-[#6D7175]">
@@ -225,7 +225,7 @@ export function ThemeAssignResourcesModal({
                   disabled={isDefault}
                   checked={checked}
                   onChange={() => toggle(item.id)}
-                  className="h-4 w-4 accent-[#5A413F]"
+                  className="h-4 w-4 accent-[#003049]"
                 />
                 {item.thumbnail ? (
                   <img
@@ -234,7 +234,7 @@ export function ThemeAssignResourcesModal({
                     className="h-8 w-8 shrink-0 rounded bg-[#F6F3EE] object-cover"
                   />
                 ) : (
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-[#F1ECE5] text-[10px] font-semibold text-[#5A413F]">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-[#F1ECE5] text-[10px] font-semibold text-[#003049]">
                     {item.title.slice(0, 1).toUpperCase()}
                   </div>
                 )}
@@ -242,7 +242,7 @@ export function ThemeAssignResourcesModal({
                   <p className="truncate font-medium text-[#202223]">{item.title}</p>
                   <p className="truncate text-[10.5px] text-[#6D7175]">/{item.slug}</p>
                 </div>
-                {checked && <Check className="h-3.5 w-3.5 text-[#5A413F]" />}
+                {checked && <Check className="h-3.5 w-3.5 text-[#003049]" />}
               </label>
             );
           })}

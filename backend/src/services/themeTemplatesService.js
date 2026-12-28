@@ -2,6 +2,41 @@ import { runInTransaction } from '../config/db.js';
 
 const DEFAULT_TEMPLATES_SEED = [
   {
+    resourceType: 'global',
+    handle: 'default',
+    name: 'Global Chrome (Header & Footer)',
+    sections: [
+      {
+        id: 'global-announcement',
+        type: 'announcement',
+        label: 'Announcement Bar',
+        group: 'header',
+        visible: true,
+        heading: 'Complimentary insured shipping across India on eligible orders',
+        blocks: [],
+      },
+      {
+        id: 'global-header',
+        type: 'header',
+        label: 'Header & Navigation',
+        group: 'header',
+        visible: true,
+        heading: 'Calliro by Hanvika',
+        blocks: [],
+      },
+      {
+        id: 'global-footer',
+        type: 'footer',
+        label: 'Footer & Legal',
+        group: 'footer',
+        visible: true,
+        heading: 'Calliro by Hanvika',
+        body: 'Lab-grown diamond fine jewellery crafted with transparent INR pricing.',
+        blocks: [],
+      },
+    ],
+  },
+  {
     resourceType: 'home',
     handle: 'default',
     name: 'Home page',
@@ -156,6 +191,91 @@ const DEFAULT_TEMPLATES_SEED = [
       },
     ],
   },
+  {
+    resourceType: 'search',
+    handle: 'default',
+    name: 'Search Results',
+    sections: [
+      {
+        id: 'search-header',
+        type: 'rich_text',
+        label: 'Search Header',
+        group: 'body',
+        visible: true,
+        heading: 'Search Fine Jewellery',
+        body: 'Explore certified lab-grown diamond rings, earrings, necklaces, and bracelets.',
+        blocks: [],
+      },
+    ],
+  },
+  {
+    resourceType: 'checkout',
+    handle: 'default',
+    name: 'Checkout',
+    sections: [
+      {
+        id: 'checkout-notice',
+        type: 'rich_text',
+        label: 'Checkout Assurance',
+        group: 'body',
+        visible: true,
+        heading: 'Secure Insured Checkout',
+        body: 'Transparent INR pricing with verified certificates and insured delivery across India.',
+        blocks: [],
+      },
+    ],
+  },
+  {
+    resourceType: 'auth',
+    handle: 'default',
+    name: 'Sign In / Register',
+    sections: [
+      {
+        id: 'auth-welcome',
+        type: 'rich_text',
+        label: 'Sign In Welcome',
+        group: 'body',
+        visible: true,
+        heading: 'Welcome to Calliro by Hanvika',
+        body: 'Sign in with your email to manage orders, saved wishlist, and digital certificates.',
+        blocks: [],
+      },
+    ],
+  },
+  {
+    resourceType: 'account',
+    handle: 'default',
+    name: 'Customer Account',
+    sections: [
+      {
+        id: 'account-banner',
+        type: 'rich_text',
+        label: 'Account Welcome',
+        group: 'body',
+        visible: true,
+        heading: 'My Account',
+        body: 'Manage your addresses, wishlist, certificates, and order history.',
+        blocks: [],
+      },
+    ],
+  },
+  {
+    resourceType: 'not_found',
+    handle: 'default',
+    name: '404 Not Found',
+    sections: [
+      {
+        id: 'not-found-body',
+        type: 'rich_text',
+        label: '404 Message',
+        group: 'body',
+        visible: true,
+        heading: 'Page Not Found',
+        body: 'The piece or page you are looking for may have moved. Explore our curated collections.',
+        blocks: [],
+      },
+    ],
+  },
 ];
 
 function parseTemplatePayload(jsonStr) {
@@ -305,6 +425,7 @@ export function listTemplatesWithCounts(db) {
   };
 
   const grouped = {
+    global: [],
     home: [],
     product: [],
     collection: [],
@@ -312,6 +433,11 @@ export function listTemplatesWithCounts(db) {
     blog: [],
     article: [],
     cart: [],
+    search: [],
+    checkout: [],
+    auth: [],
+    account: [],
+    not_found: [],
   };
 
   for (const t of templates) {
@@ -403,5 +529,62 @@ export function resolveTemplateForStorefront(db, resourceType, slug = null, prev
     sections: parsed.sections,
     settings: parsed.settings,
     updatedAt: templateRow.updated_at,
+  };
+}
+
+export function saveTemplateVersionSnapshot(db, templateId, adminUserId = null, note = 'Published snapshot') {
+  const hasTable = db
+    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'theme_versions'")
+    .get();
+  if (!hasTable) return null;
+
+  const row = db
+    .prepare('SELECT id, resource_type, handle, name, draft_json FROM theme_templates WHERE id = ?')
+    .get(templateId);
+  if (!row) return null;
+
+  const ins = db
+    .prepare(
+      `INSERT INTO theme_versions (template_id, resource_type, handle, name, snapshot_json, note, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(row.id, row.resource_type, row.handle, row.name, row.draft_json, note, adminUserId);
+  return Number(ins.lastInsertRowid);
+}
+
+export function listTemplateVersions(db, templateId, limit = 20) {
+  const hasTable = db
+    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'theme_versions'")
+    .get();
+  if (!hasTable) return [];
+
+  return db
+    .prepare(
+      `SELECT id, template_id AS templateId, resource_type AS resourceType, handle, name,
+              note, created_by AS createdBy, created_at AS createdAt
+       FROM theme_versions
+       WHERE template_id = ?
+       ORDER BY id DESC
+       LIMIT ?`
+    )
+    .all(templateId, limit);
+}
+
+export function restoreTemplateVersion(db, templateId, versionId, adminUserId = null) {
+  const version = db
+    .prepare('SELECT id, snapshot_json FROM theme_versions WHERE id = ? AND template_id = ?')
+    .get(versionId, templateId);
+  if (!version) return null;
+
+  db.prepare(
+    "UPDATE theme_templates SET draft_json = ?, updated_by = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
+  ).run(version.snapshot_json, adminUserId, templateId);
+
+  const parsed = parseTemplatePayload(version.snapshot_json);
+  return {
+    id: templateId,
+    restoredVersionId: version.id,
+    draft: parsed.sections,
+    settings: parsed.settings,
   };
 }

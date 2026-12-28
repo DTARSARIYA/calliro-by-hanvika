@@ -292,13 +292,13 @@ export function PendantsCollectionView({
   );
 
   const filterSidebarContent = (
-    <div className="divide-y divide-[#E5DDD6]">
+    <div className="divide-y divide-[#DBE2E6]">
       <div className="flex items-center justify-between pb-3.5">
-        <span className="text-[15px] font-medium text-[#3E2B2A]">Filters</span>
+        <span className="text-[15px] font-medium text-[#002235]">Filters</span>
         <button
           type="button"
           onClick={clearAllFilters}
-          className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A413F] underline-offset-4 hover:underline"
+          className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#003049] underline-offset-4 hover:underline"
         >
           CLEAR ALL
         </button>
@@ -314,14 +314,14 @@ export function PendantsCollectionView({
               onClick={() =>
                 setOpenGroups((prev) => ({ ...prev, [group.id]: !prev[group.id] }))
               }
-              className="flex w-full items-center justify-between text-left text-[13.5px] font-medium text-[#3E2B2A]"
+              className="flex w-full items-center justify-between text-left text-[13.5px] font-medium text-[#002235]"
             >
               <span>
                 {group.label}
                 {selected.length > 0 ? ` (${selected.length})` : ''}
               </span>
               <ChevronDown
-                className={`h-4 w-4 text-[#75605D] transition-transform duration-200 ${
+                className={`h-4 w-4 text-[#527283] transition-transform duration-200 ${
                   isOpen ? 'rotate-180' : ''
                 }`}
               />
@@ -333,13 +333,13 @@ export function PendantsCollectionView({
                   return (
                     <label
                       key={opt}
-                      className="flex cursor-pointer items-center gap-2.5 text-[13px] text-[#5A413F] hover:text-[#3E2B2A]"
+                      className="flex cursor-pointer items-center gap-2.5 text-[13px] text-[#003049] hover:text-[#002235]"
                     >
                       <input
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleFilter(group.id, opt)}
-                        className="h-3.5 w-3.5 rounded-[2px] border-[#E5DDD6] accent-[#5A413F]"
+                        className="h-3.5 w-3.5 rounded-[2px] border-[#DBE2E6] accent-[#003049]"
                       />
                       <span>{opt}</span>
                     </label>
@@ -357,24 +357,24 @@ export function PendantsCollectionView({
   const remainingCards = filteredItems.slice(3);
 
   return (
-    <div className="bg-white font-sans text-[#3E2B2A]">
+    <div className="bg-white font-sans text-[#002235]">
       {/* 1. Split Collection Hero Banner */}
-      <section className="mb-7 grid overflow-hidden rounded-[8px] border border-[#E5DDD6] bg-[#FAF7F0] md:grid-cols-[1.2fr_0.8fr]">
+      <section className="mb-7 grid overflow-hidden rounded-[8px] border border-[#DBE2E6] bg-[#FFFFFF] md:grid-cols-[1.2fr_0.8fr]">
         <div className="flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-10">
-          <h1 className="font-display text-[32px] font-normal leading-tight text-[#3E2B2A] sm:text-[40px]">
+          <h1 className="font-display text-[32px] font-normal leading-tight text-[#002235] sm:text-[40px]">
             {displayTitle}
           </h1>
-          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-[12.5px] text-[#5A413F]">
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-[12.5px] text-[#003049]">
             <span className="inline-flex items-center gap-2">
-              <Truck className="h-4 w-4 text-[#5A413F]" />
+              <Truck className="h-4 w-4 text-[#003049]" />
               Free &amp; secure shipping
             </span>
             <span className="inline-flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-[#5A413F]" />
+              <ShieldCheck className="h-4 w-4 text-[#003049]" />
               100% value guarantee
             </span>
             <span className="inline-flex items-center gap-2">
-              <Undo2 className="h-4 w-4 text-[#5A413F]" />
+              <Undo2 className="h-4 w-4 text-[#003049]" />
               15-day Money Back Guarantee
             </span>
           </div>
@@ -389,18 +389,18 @@ export function PendantsCollectionView({
       </section>
 
       {/* 2. Top Toolbar */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#E5DDD6] pb-4">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#DBE2E6] pb-4">
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={() => setMobileFiltersOpen(true)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#E5DDD6] bg-white px-3 text-[12px] font-medium text-[#3E2B2A] lg:hidden"
+            className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#DBE2E6] bg-white px-3 text-[12px] font-medium text-[#002235] lg:hidden"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
             Filters {activeFilterCount > 0 ? `(${activeFilterCount})` : ''}
           </button>
 
-          <span className="tabular-nums text-[13.5px] font-medium text-[#3E2B2A]">
+          <span className="tabular-nums text-[13.5px] font-medium text-[#002235]">
             {filteredItems.length} {filteredItems.length === 1 ? 'item' : 'items'}
           </span>
 
@@ -409,31 +409,31 @@ export function PendantsCollectionView({
             onClick={() => setStorePickupOnly((v) => !v)}
             className={`rounded-full border px-3.5 py-1 text-[12px] font-medium transition-colors ${
               storePickupOnly
-                ? 'border-[#5A413F] bg-[#5A413F] text-white'
-                : 'border-[#E5DDD6] bg-white text-[#3E2B2A] hover:border-[#5A413F]'
+                ? 'border-[#003049] bg-[#003049] text-white'
+                : 'border-[#DBE2E6] bg-white text-[#002235] hover:border-[#003049]'
             }`}
           >
             Store Pickup
           </button>
 
-          <label className="hidden cursor-pointer items-center gap-2 text-[12.5px] text-[#75605D] sm:inline-flex">
+          <label className="hidden cursor-pointer items-center gap-2 text-[12.5px] text-[#527283] sm:inline-flex">
             <span>Pick Up Today at: Calliro Experience Center</span>
             <input
               type="checkbox"
               checked={storePickupOnly}
               onChange={(e) => setStorePickupOnly(e.target.checked)}
-              className="h-4 w-4 accent-[#5A413F]"
+              className="h-4 w-4 accent-[#003049]"
             />
           </label>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-[12.5px] text-[#75605D]">Sort by:</span>
+          <span className="text-[12.5px] text-[#527283]">Sort by:</span>
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
             aria-label="Sort pendants"
-            className="h-9 rounded-[6px] border border-[#E5DDD6] bg-white px-3 text-[12.5px] font-medium text-[#3E2B2A] focus:border-[#5A413F] focus:outline-none"
+            className="h-9 rounded-[6px] border border-[#DBE2E6] bg-white px-3 text-[12.5px] font-medium text-[#002235] focus:border-[#003049] focus:outline-none"
           >
             <option value="featured">Featured</option>
             <option value="best_selling">Best selling</option>
@@ -455,12 +455,12 @@ export function PendantsCollectionView({
         {/* Right Product Grid + In-between Discount Ad Banner */}
         <div>
           {filteredItems.length === 0 ? (
-            <div className="rounded-[6px] border border-dashed border-[#E5DDD6] px-6 py-16 text-center">
-              <p className="font-display text-2xl text-[#3E2B2A]">No pendants match those filters</p>
+            <div className="rounded-[6px] border border-dashed border-[#DBE2E6] px-6 py-16 text-center">
+              <p className="font-display text-2xl text-[#002235]">No pendants match those filters</p>
               <button
                 type="button"
                 onClick={clearAllFilters}
-                className="mt-4 rounded-[6px] border border-[#5A413F] px-5 py-2 text-xs font-medium uppercase tracking-[0.06em] text-[#5A413F] hover:bg-[#5A413F] hover:text-white"
+                className="mt-4 rounded-[6px] border border-[#003049] px-5 py-2 text-xs font-medium uppercase tracking-[0.06em] text-[#003049] hover:bg-[#003049] hover:text-white"
               >
                 Clear All Filters
               </button>
@@ -474,7 +474,7 @@ export function PendantsCollectionView({
               </div>
 
               {/* In-Between Editorial Banner */}
-              <div className="overflow-hidden rounded-[6px] border border-[#E5DDD6] bg-[#FAF7F0]">
+              <div className="overflow-hidden rounded-[6px] border border-[#DBE2E6] bg-[#FFFFFF]">
                 <Link href="/appointments" className="block">
                   <img
                     src="/images/calliro/pendants-discount-banner.png"
@@ -497,21 +497,21 @@ export function PendantsCollectionView({
       </div>
 
       {/* 4. Bottom SEO / Collection Internal-Link Directory */}
-      <section className="mt-16 border-t border-[#E5DDD6] pt-10">
+      <section className="mt-16 border-t border-[#DBE2E6] pt-10">
         <div className="space-y-4">
           {SEO_DIRECTORY.map((group) => (
             <div key={group.title} className="text-[12.5px] leading-relaxed">
-              <span className="font-semibold text-[#3E2B2A]">{group.title}: </span>
+              <span className="font-semibold text-[#002235]">{group.title}: </span>
               {group.links.map((link, idx) => (
                 <span key={link.label}>
                   <Link
                     href={link.href}
-                    className="text-[#75605D] transition-colors hover:text-[#5A413F]"
+                    className="text-[#527283] transition-colors hover:text-[#003049]"
                   >
                     {link.label}
                   </Link>
                   {idx < group.links.length - 1 && (
-                    <span className="mx-2 text-[#E5DDD6]">|</span>
+                    <span className="mx-2 text-[#DBE2E6]">|</span>
                   )}
                 </span>
               ))}
@@ -528,8 +528,8 @@ export function PendantsCollectionView({
             onClick={() => setMobileFiltersOpen(false)}
           />
           <div className="flex h-full w-80 max-w-full flex-col bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#E5DDD6] px-5 py-4">
-              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#3E2B2A]">
+            <div className="flex items-center justify-between border-b border-[#DBE2E6] px-5 py-4">
+              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#002235]">
                 Filter Pendants
               </span>
               <button
@@ -537,7 +537,7 @@ export function PendantsCollectionView({
                 onClick={() => setMobileFiltersOpen(false)}
                 aria-label="Close filters"
               >
-                <X className="h-5 w-5 text-[#3E2B2A]" />
+                <X className="h-5 w-5 text-[#002235]" />
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-5">{filterSidebarContent}</div>

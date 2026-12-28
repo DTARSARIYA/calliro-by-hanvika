@@ -82,7 +82,7 @@ const PROMISES = [
 
 export function BrandPromisesSection() {
   return (
-    <section className="border-y border-hairline bg-[#FAF7F0] py-14 sm:py-16">
+    <section className="border-y border-hairline bg-[#FFFFFF] py-14 sm:py-16">
       <Container>
         <h2 className="mb-10 text-center font-display text-[28px] font-normal leading-tight tracking-[-0.01em] text-ink sm:mb-12 sm:text-[34px]">
           Calliro Promises — Trust in Every Detail

@@ -215,7 +215,7 @@ export function ScrollProgressBar() {
           transform: `scaleX(${progress})`,
           transformOrigin: 'left center',
         }}
-        className="h-full w-full bg-[#5A413F]"
+        className="h-full w-full bg-[#003049]"
       />
     </div>
   );

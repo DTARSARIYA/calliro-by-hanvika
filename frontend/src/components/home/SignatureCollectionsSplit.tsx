@@ -22,10 +22,10 @@ export const DEFAULT_SPOTLIGHT_SETTINGS = {
   focalPoint: '50% 42%',
   showFrameBorder: true,
   frameBorderColor: 'rgba(255, 255, 255, 0.25)',
-  leftBgColor: '#FAF7F0',
-  headingColor: '#3E2B2A',
-  activeTextColor: '#3E2B2A',
-  mutedTextColor: '#75605D',
+  leftBgColor: '#FFFFFF',
+  headingColor: '#002235',
+  activeTextColor: '#002235',
+  mutedTextColor: '#527283',
   layoutMode: 'split_accordion' as 'split_accordion' | 'carousel' | 'grid',
   mediaSide: 'right' as 'right' | 'left',
   headingCase: 'uppercase' as 'uppercase' | 'title',
@@ -129,9 +129,9 @@ export function SignatureCollectionsSplit({
 
   if (layoutMode === 'grid') {
     return (
-      <section className="bg-[#FAF7F0] py-16">
+      <section className="bg-[#FFFFFF] py-16">
         <div className="mx-auto max-w-[1360px] px-5 sm:px-8">
-          <h2 className="mb-10 text-center font-display text-3xl font-normal text-[#3E2B2A] sm:text-4xl">
+          <h2 className="mb-10 text-center font-display text-3xl font-normal text-[#002235] sm:text-4xl">
             {heading}
           </h2>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-6">
@@ -183,7 +183,7 @@ export function SignatureCollectionsSplit({
 
   return (
     <section
-      className="w-full overflow-x-clip bg-[#FAF7F0]"
+      className="w-full overflow-x-clip bg-[#FFFFFF]"
       data-section-id={themeSection?.id || 'sec-collections'}
       data-section-type="collections"
       data-section-label="Signature Collections"
@@ -198,7 +198,7 @@ export function SignatureCollectionsSplit({
         >
           <ScrollReveal variant="fade-up" className="w-full max-w-md">
             {eyebrow && (
-              <p className="mb-2 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[#75605D]">
+              <p className="mb-2 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[#527283]">
                 {eyebrow}
               </p>
             )}
@@ -214,7 +214,7 @@ export function SignatureCollectionsSplit({
             </h2>
 
             {/* Interactive Minimal Accordion */}
-            <div className="mt-9 divide-y divide-[#E5DDD6]/80 border-t border-[#E5DDD6]/80">
+            <div className="mt-9 divide-y divide-[#DBE2E6]/80 border-t border-[#DBE2E6]/80">
               {enriched.map((item, idx) => {
                 const isOpen = idx === activeIdx;
                 return (
@@ -235,7 +235,7 @@ export function SignatureCollectionsSplit({
                       }}
                       onKeyDown={(e) => handleKeyNav(e, idx)}
                       style={{ color: isOpen ? activeTextColor : mutedTextColor }}
-                      className="group flex w-full cursor-pointer items-center gap-4 text-left transition-colors duration-300 hover:text-[#3E2B2A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5A413F]"
+                      className="group flex w-full cursor-pointer items-center gap-4 text-left transition-colors duration-300 hover:text-[#002235] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003049]"
                     >
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center">
                         {isOpen ? (
@@ -265,12 +265,12 @@ export function SignatureCollectionsSplit({
                     >
                       <div className="overflow-hidden">
                         <div className="pl-9 pt-3">
-                          <p className="max-w-sm font-sans text-[13.5px] leading-relaxed text-[#75605D]">
+                          <p className="max-w-sm font-sans text-[13.5px] leading-relaxed text-[#527283]">
                             {item.description}
                           </p>
                           <Link
                             href={`/jewelry/${item.slug}`}
-                            className="mt-4 inline-block border-b border-[#3E2B2A] pb-0.5 font-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-[#3E2B2A] transition-colors hover:border-[#5A413F] hover:text-[#5A413F]"
+                            className="mt-4 inline-block border-b border-[#002235] pb-0.5 font-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-[#002235] transition-colors hover:border-[#003049] hover:text-[#003049]"
                           >
                             {item.liveCount > 0
                               ? `${item.liveCount} ${item.liveCount === 1 ? 'Piece' : 'Pieces'}`

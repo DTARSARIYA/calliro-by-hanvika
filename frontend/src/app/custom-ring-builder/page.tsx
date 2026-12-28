@@ -120,9 +120,9 @@ export default function CustomRingBuilderPage() {
 
   const hasAnySelection = Boolean(
     selectedMaterial &&
-    selectedKarat &&
-    selectedBaseStyle &&
-    selectedCharmIds.length > 0
+      selectedKarat &&
+      selectedBaseStyle &&
+      selectedCharmIds.length > 0
   );
 
   const charmsTotal = selectedCharmIds.reduce((sum, id) => {
@@ -164,7 +164,7 @@ export default function CustomRingBuilderPage() {
       : 'Charm Bolo Chain Gold Bracelets - 14KT Yellow Gold / 7 Inch';
 
     return (
-      <div className="flex h-screen flex-col overflow-hidden bg-[#FFFFFF] text-[#5A413F]">
+      <div className="flex h-screen flex-col overflow-hidden bg-[#FFFFFF] text-[#003049]">
         <Header minimal />
 
         <main className="grid flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[58%_42%]">
@@ -186,13 +186,13 @@ export default function CustomRingBuilderPage() {
           </div>
 
           {/* Right Column: Scrollable Controls + Fixed Bottom Total Estimate */}
-          <div className="flex h-full flex-col overflow-hidden border-l border-[#FAF7F0] bg-[#FFFFFF]">
+          <div className="flex h-full flex-col overflow-hidden border-l border-[#FFFFFF] bg-[#FFFFFF]">
             {/* Scrollable 3rd Part (Material, Karat, Base Style, Charms) */}
             <div className="flex-1 overflow-y-auto px-6 py-6 sm:px-8">
               {/* Material Row */}
-              <div className="flex items-center justify-between border-b border-[#FAF7F0] pb-5">
+              <div className="flex items-center justify-between border-b border-[#FFFFFF] pb-5">
                 <div className="flex items-center gap-4">
-                  <span className="text-[12px] font-medium uppercase tracking-[0.06em] text-[#5A413F]">
+                  <span className="text-[12px] font-medium uppercase tracking-[0.06em] text-[#003049]">
                     MATERIAL:
                   </span>
                   <div className="flex items-center gap-3">
@@ -205,8 +205,8 @@ export default function CustomRingBuilderPage() {
                       }
                       aria-label="Yellow Gold"
                       className={`h-8 w-8 rounded-full border-2 p-0.5 transition-all ${selectedMaterial === 'Yellow Gold'
-                        ? 'border-[#5A413F]'
-                        : 'border-[#FAF7F0]'
+                        ? 'border-[#003049]'
+                        : 'border-[#FFFFFF]'
                         }`}
                     >
                       <span
@@ -226,8 +226,8 @@ export default function CustomRingBuilderPage() {
                       }
                       aria-label="Rose Gold"
                       className={`h-8 w-8 rounded-full border-2 p-0.5 transition-all ${selectedMaterial === 'Rose Gold'
-                        ? 'border-[#5A413F]'
-                        : 'border-[#FAF7F0]'
+                        ? 'border-[#003049]'
+                        : 'border-[#FFFFFF]'
                         }`}
                     >
                       <span
@@ -240,13 +240,13 @@ export default function CustomRingBuilderPage() {
                     </button>
                   </div>
                 </div>
-                <span className="text-[13px] font-medium text-[#5A413F]">
+                <span className="text-[13px] font-medium text-[#003049]">
                   {selectedMaterial || 'Select Material'}
                 </span>
               </div>
 
               {/* 1. Karat Selection (Collapsible) */}
-              <div className="border-b border-[#FAF7F0] py-5">
+              <div className="border-b border-[#FFFFFF] py-5">
                 <button
                   type="button"
                   onClick={() => setKaratOpen((v) => !v)}
@@ -255,23 +255,23 @@ export default function CustomRingBuilderPage() {
                   <div className="flex items-start gap-3">
                     <span
                       className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] ${selectedKarat
-                        ? 'border-[#5A413F] bg-[#5A413F] text-[#FFFFFF]'
-                        : 'border-[#5A413F]/40 text-[#5A413F]'
+                        ? 'border-[#003049] bg-[#003049] text-[#FFFFFF]'
+                        : 'border-[#003049]/40 text-[#003049]'
                         }`}
                     >
                       {selectedKarat ? <Check className="h-3 w-3" /> : ''}
                     </span>
                     <div>
-                      <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#5A413F]">
+                      <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#003049]">
                         KARAT SELECTION
                       </p>
-                      <p className="mt-0.5 text-[12px] text-[#5A413F]/75">
+                      <p className="mt-0.5 text-[12px] text-[#003049]/75">
                         {selectedKarat || 'Select Karat'}
                       </p>
                     </div>
                   </div>
                   <ChevronDown
-                    className={`h-4 w-4 text-[#5A413F] transition-transform ${karatOpen ? 'rotate-180' : ''
+                    className={`h-4 w-4 text-[#003049] transition-transform ${karatOpen ? 'rotate-180' : ''
                       }`}
                   />
                 </button>
@@ -284,8 +284,8 @@ export default function CustomRingBuilderPage() {
                         setSelectedKarat((prev) => (prev === '14KT' ? null : '14KT'))
                       }
                       className={`rounded-[6px] border px-4 py-2 text-[12px] font-medium transition-colors ${selectedKarat === '14KT'
-                        ? 'border-[#5A413F] bg-[#5A413F] text-[#FFFFFF]'
-                        : 'border-[#5A413F]/30 bg-[#FFFFFF] text-[#5A413F] hover:border-[#5A413F]'
+                        ? 'border-[#003049] bg-[#003049] text-[#FFFFFF]'
+                        : 'border-[#003049]/30 bg-[#FFFFFF] text-[#003049] hover:border-[#003049]'
                         }`}
                     >
                       14KT
@@ -295,7 +295,7 @@ export default function CustomRingBuilderPage() {
               </div>
 
               {/* 2. Base Style (Collapsible) */}
-              <div className="border-b border-[#FAF7F0] py-5">
+              <div className="border-b border-[#FFFFFF] py-5">
                 <button
                   type="button"
                   onClick={() => setBaseStyleOpen((v) => !v)}
@@ -304,17 +304,17 @@ export default function CustomRingBuilderPage() {
                   <div className="flex items-start gap-3">
                     <span
                       className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] ${selectedBaseStyle
-                        ? 'border-[#5A413F] bg-[#5A413F] text-[#FFFFFF]'
-                        : 'border-[#5A413F]/40 text-[#5A413F]'
+                        ? 'border-[#003049] bg-[#003049] text-[#FFFFFF]'
+                        : 'border-[#003049]/40 text-[#003049]'
                         }`}
                     >
                       {selectedBaseStyle ? <Check className="h-3 w-3" /> : ''}
                     </span>
                     <div>
-                      <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#5A413F]">
+                      <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#003049]">
                         BASE STYLE
                       </p>
-                      <p className="mt-0.5 text-[12px] text-[#5A413F]/75">
+                      <p className="mt-0.5 text-[12px] text-[#003049]/75">
                         {selectedBaseStyle
                           ? baseStyleLabel
                           : isNecklace
@@ -324,7 +324,7 @@ export default function CustomRingBuilderPage() {
                     </div>
                   </div>
                   <ChevronDown
-                    className={`h-4 w-4 text-[#5A413F] transition-transform ${baseStyleOpen ? 'rotate-180' : ''
+                    className={`h-4 w-4 text-[#003049] transition-transform ${baseStyleOpen ? 'rotate-180' : ''
                       }`}
                   />
                 </button>
@@ -335,8 +335,8 @@ export default function CustomRingBuilderPage() {
                       type="button"
                       onClick={() => setSelectedBaseStyle((v) => !v)}
                       className={`flex w-full items-center gap-4 rounded-[8px] border p-3 text-left transition-colors ${selectedBaseStyle
-                        ? 'border-[#5A413F] bg-[#FAF7F0]'
-                        : 'border-[#FAF7F0] bg-[#FFFFFF] hover:border-[#5A413F]/50'
+                        ? 'border-[#003049] bg-[#FFFFFF]'
+                        : 'border-[#FFFFFF] bg-[#FFFFFF] hover:border-[#003049]/50'
                         }`}
                     >
                       <div className="h-16 w-16 shrink-0 overflow-hidden rounded-[6px] bg-[#FFFFFF] p-1">
@@ -347,10 +347,10 @@ export default function CustomRingBuilderPage() {
                         />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[13px] font-medium leading-snug text-[#5A413F]">
+                        <p className="text-[13px] font-medium leading-snug text-[#003049]">
                           {baseStyleLabel}
                         </p>
-                        <p className="mt-1 text-[13.5px] font-semibold text-[#5A413F]">
+                        <p className="mt-1 text-[13.5px] font-semibold text-[#003049]">
                           ₹8,598
                         </p>
                       </div>
@@ -369,23 +369,23 @@ export default function CustomRingBuilderPage() {
                   <div className="flex items-start gap-3">
                     <span
                       className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] ${selectedCharmIds.length > 0
-                        ? 'border-[#5A413F] bg-[#5A413F] text-[#FFFFFF]'
-                        : 'border-[#5A413F]/40 text-[#5A413F]'
+                        ? 'border-[#003049] bg-[#003049] text-[#FFFFFF]'
+                        : 'border-[#003049]/40 text-[#003049]'
                         }`}
                     >
                       {selectedCharmIds.length > 0 ? <Check className="h-3 w-3" /> : ''}
                     </span>
                     <div>
-                      <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#5A413F]">
+                      <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#003049]">
                         PERSONALIZE WITH CHARMS
                       </p>
-                      <p className="mt-0.5 text-[12px] text-[#5A413F]/75">
+                      <p className="mt-0.5 text-[12px] text-[#003049]/75">
                         {selectedCharmIds.length} Selected
                       </p>
                     </div>
                   </div>
                   <ChevronDown
-                    className={`h-4 w-4 text-[#5A413F] transition-transform ${charmsOpen ? 'rotate-180' : ''
+                    className={`h-4 w-4 text-[#003049] transition-transform ${charmsOpen ? 'rotate-180' : ''
                       }`}
                   />
                 </button>
@@ -405,14 +405,14 @@ export default function CustomRingBuilderPage() {
                           >
                             <span
                               className={`flex h-14 w-14 items-center justify-center rounded-full border text-lg transition-all ${active
-                                ? 'border-2 border-[#5A413F] bg-[#FAF7F0] text-[#5A413F]'
-                                : 'border border-[#FAF7F0] bg-[#FFFFFF] text-[#5A413F]/70 hover:border-[#5A413F]/50'
+                                ? 'border-2 border-[#003049] bg-[#FFFFFF] text-[#003049]'
+                                : 'border border-[#FFFFFF] bg-[#FFFFFF] text-[#003049]/70 hover:border-[#003049]/50'
                                 }`}
                             >
                               {cat.icon}
                             </span>
                             <span
-                              className={`text-[10.5px] font-semibold uppercase tracking-[0.04em] ${active ? 'text-[#5A413F]' : 'text-[#5A413F]/70'
+                              className={`text-[10.5px] font-semibold uppercase tracking-[0.04em] ${active ? 'text-[#003049]' : 'text-[#003049]/70'
                                 }`}
                             >
                               {cat.label}
@@ -430,8 +430,8 @@ export default function CustomRingBuilderPage() {
                           <div
                             key={charm.id}
                             className={`flex flex-col justify-between rounded-[8px] border p-2.5 transition-colors ${count > 0
-                              ? 'border-[#5A413F] bg-[#FAF7F0]'
-                              : 'border-[#FAF7F0] bg-[#FFFFFF]'
+                              ? 'border-[#003049] bg-[#FFFFFF]'
+                              : 'border-[#FFFFFF] bg-[#FFFFFF]'
                               }`}
                           >
                             <button
@@ -464,31 +464,31 @@ export default function CustomRingBuilderPage() {
                             </button>
 
                             <div className="mt-2">
-                              <p className="truncate text-[11.5px] font-normal text-[#5A413F]">
+                              <p className="truncate text-[11.5px] font-normal text-[#003049]">
                                 {charm.name}
                               </p>
-                              <p className="mt-0.5 text-[12px] font-semibold text-[#5A413F]">
+                              <p className="mt-0.5 text-[12px] font-semibold text-[#003049]">
                                 ₹{charm.price.toLocaleString('en-IN')}
                               </p>
                             </div>
 
-                            <div className="mt-2.5 flex items-center justify-between rounded-[6px] border border-[#FAF7F0] bg-[#FFFFFF] px-2 py-1">
+                            <div className="mt-2.5 flex items-center justify-between rounded-[6px] border border-[#FFFFFF] bg-[#FFFFFF] px-2 py-1">
                               <button
                                 type="button"
                                 onClick={() => removeCharm(charm.id)}
                                 aria-label={`Remove ${charm.name}`}
-                                className="text-[#5A413F] hover:opacity-70"
+                                className="text-[#003049] hover:opacity-70"
                               >
                                 <Minus className="h-3.5 w-3.5" />
                               </button>
-                              <span className="tabular-nums text-[12px] font-semibold text-[#5A413F]">
+                              <span className="tabular-nums text-[12px] font-semibold text-[#003049]">
                                 {count}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => addCharm(charm.id)}
                                 aria-label={`Add ${charm.name}`}
-                                className="text-[#5A413F] hover:opacity-70"
+                                className="text-[#003049] hover:opacity-70"
                               >
                                 <Plus className="h-3.5 w-3.5" />
                               </button>
@@ -503,12 +503,12 @@ export default function CustomRingBuilderPage() {
             </div>
 
             {/* Fixed Bottom Total Estimate Bar */}
-            <div className="flex shrink-0 items-center justify-between border-t border-[#FAF7F0] bg-[#FFFFFF] px-6 py-4 sm:px-8">
+            <div className="flex shrink-0 items-center justify-between border-t border-[#FFFFFF] bg-[#FFFFFF] px-6 py-4 sm:px-8">
               <div>
-                <p className="text-[10.5px] font-medium uppercase tracking-[0.08em] text-[#5A413F]/75">
+                <p className="text-[10.5px] font-medium uppercase tracking-[0.08em] text-[#003049]/75">
                   TOTAL ESTIMATE
                 </p>
-                <p className="mt-0.5 tabular-nums text-[20px] font-semibold text-[#5A413F]">
+                <p className="mt-0.5 tabular-nums text-[20px] font-semibold text-[#003049]">
                   ₹{totalEstimate.toLocaleString('en-IN')}
                 </p>
               </div>
@@ -713,14 +713,14 @@ export default function CustomRingBuilderPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FAF7F0]">
+    <div className="flex min-h-screen flex-col bg-[#FFFFFF]">
       <Header minimal />
 
       <main className="relative flex-1">
         {/* Split-Screen Hero & Category Selector */}
         <section className="grid min-h-[calc(100vh-140px)] grid-cols-1 lg:grid-cols-[42%_58%]">
           {/* Left Column (~42%): Full-height Editorial Photo */}
-          <div className="relative hidden min-h-[520px] overflow-hidden bg-[#FAF7F0] lg:block">
+          <div className="relative hidden min-h-[520px] overflow-hidden bg-[#FFFFFF] lg:block">
             <img
               src="/images/calliro/occ-everyday.jpg"
               alt="Custom Lab-Grown Diamond Jewellery"
@@ -729,18 +729,18 @@ export default function CustomRingBuilderPage() {
           </div>
 
           {/* Right Column (~70%): Centered Content */}
-          <div className="flex flex-col items-center justify-center bg-[#FAF7F0] px-6 py-14 text-center sm:px-12 lg:px-20">
-            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#5A413F]">
+          <div className="flex flex-col items-center justify-center bg-[#FFFFFF] px-6 py-14 text-center sm:px-12 lg:px-20">
+            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#003049]">
               YOUR STORY, YOUR SPARKLE
             </p>
 
-            <h1 className="mt-3 font-display text-[38px] font-normal leading-[1.1] text-[#5A413F] sm:text-[52px]">
+            <h1 className="mt-3 font-display text-[38px] font-normal leading-[1.1] text-[#003049] sm:text-[52px]">
               For Every Chapter
               <br />
               of You
             </h1>
 
-            <p className="mt-4 max-w-xl font-sans text-[14.5px] leading-relaxed text-[#5A413F]/85">
+            <p className="mt-4 max-w-xl font-sans text-[14.5px] leading-relaxed text-[#003049]/85">
               Design your own personalized lab-grown diamond chain — whether it’s a necklace or
               bracelet — with our online builder, and celebrate every chapter of your journey with
               timeless brilliance and meaningful charms.
@@ -753,14 +753,14 @@ export default function CustomRingBuilderPage() {
                 onClick={() => setSelectedType('bracelets')}
                 className="group flex flex-col items-center text-center focus:outline-none"
               >
-                <div className="aspect-square w-full overflow-hidden rounded-[8px] border border-[#5A413F]/15 bg-[#FFFFFF] shadow-sm transition-transform duration-300 group-hover:-translate-y-1 group-hover:shadow-md">
+                <div className="aspect-square w-full overflow-hidden rounded-[8px] border border-[#003049]/15 bg-[#FFFFFF] shadow-sm transition-transform duration-300 group-hover:-translate-y-1 group-hover:shadow-md">
                   <img
                     src="/images/calliro/cat-bracelets.avif"
                     alt="Bracelets"
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                 </div>
-                <span className="mt-3 font-sans text-[14px] font-medium text-[#5A413F]">
+                <span className="mt-3 font-sans text-[14px] font-medium text-[#003049]">
                   Bracelets
                 </span>
               </button>
@@ -770,14 +770,14 @@ export default function CustomRingBuilderPage() {
                 onClick={() => setSelectedType('necklaces')}
                 className="group flex flex-col items-center text-center focus:outline-none"
               >
-                <div className="aspect-square w-full overflow-hidden rounded-[8px] border border-[#5A413F]/15 bg-[#FFFFFF] shadow-sm transition-transform duration-300 group-hover:-translate-y-1 group-hover:shadow-md">
+                <div className="aspect-square w-full overflow-hidden rounded-[8px] border border-[#003049]/15 bg-[#FFFFFF] shadow-sm transition-transform duration-300 group-hover:-translate-y-1 group-hover:shadow-md">
                   <img
                     src="/images/calliro/cat-necklaces.avif"
                     alt="Necklaces"
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                 </div>
-                <span className="mt-3 font-sans text-[14px] font-medium text-[#5A413F]">
+                <span className="mt-3 font-sans text-[14px] font-medium text-[#003049]">
                   Necklaces
                 </span>
               </button>
@@ -790,7 +790,7 @@ export default function CustomRingBuilderPage() {
           <Link
             href="/appointments"
             style={{ writingMode: 'vertical-rl' }}
-            className="rotate-180 rounded-r-[6px] bg-[#FFFFFF] px-2 py-3.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5A413F] shadow-sm transition-colors hover:bg-[#5A413F] hover:text-[#FFFFFF]"
+            className="rotate-180 rounded-r-[6px] bg-[#FFFFFF] px-2 py-3.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#003049] shadow-sm transition-colors hover:bg-[#003049] hover:text-[#FFFFFF]"
           >
             BOOK APPOINTMENT
           </Link>

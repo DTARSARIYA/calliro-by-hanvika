@@ -13,6 +13,9 @@ import { logAdminAction } from '../../services/auditService.js';
 import {
   ensureDefaultTemplates,
   listTemplatesWithCounts,
+  listTemplateVersions,
+  restoreTemplateVersion,
+  saveTemplateVersionSnapshot,
 } from '../../services/themeTemplatesService.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -1104,16 +1107,18 @@ router.put('/admin/cms/theme/templates/:id/draft', requireRole(...CONTENT_WRITE)
   return sendSuccess(res, { id, saved: true, draft: sections, settings });
 });
 
-/** POST /api/v1/admin/cms/theme/templates/:id/publish — Publish draft -> live */
+/** POST /api/v1/admin/cms/theme/templates/:id/publish — Publish draft -> live (+ snapshot) */
 router.post('/admin/cms/theme/templates/:id/publish', requireRole(...CONTENT_WRITE), (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
   const row = db.prepare('SELECT id, resource_type, draft_json FROM theme_templates WHERE id = ?').get(id);
   if (!row) return next(new AppError(404, 'TEMPLATE_NOT_FOUND', 'Theme template not found.'));
+  let versionId = null;
   runInTransaction(db, () => {
     db.prepare(
       "UPDATE theme_templates SET published_json = draft_json, updated_by = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
     ).run(req.admin.sub, id);
+    versionId = saveTemplateVersionSnapshot(db, id, req.admin.sub, req.body?.note || 'Published from Theme Editor');
     if (row.resource_type === 'home') {
       db.prepare(
         `INSERT INTO cms_theme_drafts (page_key, draft_json, published_json, updated_by, updated_at)
@@ -1122,8 +1127,43 @@ router.post('/admin/cms/theme/templates/:id/publish', requireRole(...CONTENT_WRI
       ).run(row.draft_json, row.draft_json, req.admin.sub);
     }
   });
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'theme_template.publish', entityType: 'theme_template', entityId: id });
-  return sendSuccess(res, { id, publishedAt: new Date().toISOString() });
+  logAdminAction(db, { adminUserId: req.admin.sub, action: 'theme_template.publish', entityType: 'theme_template', entityId: id, meta: { versionId } });
+  return sendSuccess(res, { id, versionId, publishedAt: new Date().toISOString() });
+});
+
+/** POST /api/v1/admin/cms/theme/templates/:id/discard — Revert draft to published */
+router.post('/admin/cms/theme/templates/:id/discard', requireRole(...CONTENT_WRITE), (req, res, next) => {
+  const db = getDb();
+  const id = Number(req.params.id);
+  const row = db.prepare('SELECT id, published_json FROM theme_templates WHERE id = ?').get(id);
+  if (!row) return next(new AppError(404, 'TEMPLATE_NOT_FOUND', 'Theme template not found.'));
+  db.prepare(
+    "UPDATE theme_templates SET draft_json = published_json, updated_by = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
+  ).run(req.admin.sub, id);
+  let parsed = { sections: [], settings: null };
+  try {
+    const p = JSON.parse(row.published_json || '{}');
+    parsed = Array.isArray(p) ? { sections: p, settings: null } : { sections: p.sections || [], settings: p.settings || null };
+  } catch { /* fallback */ }
+  return sendSuccess(res, { id, draft: parsed.sections, settings: parsed.settings });
+});
+
+/** GET /api/v1/admin/cms/theme/templates/:id/versions — Snapshot history for rollback */
+router.get('/admin/cms/theme/templates/:id/versions', requireRole(...ALL_ROLES), (req, res) => {
+  const db = getDb();
+  const id = Number(req.params.id);
+  return sendSuccess(res, listTemplateVersions(db, id, 25));
+});
+
+/** POST /api/v1/admin/cms/theme/templates/:id/versions/:versionId/restore — Restore snapshot into draft */
+router.post('/admin/cms/theme/templates/:id/versions/:versionId/restore', requireRole(...CONTENT_WRITE), (req, res, next) => {
+  const db = getDb();
+  const id = Number(req.params.id);
+  const versionId = Number(req.params.versionId);
+  const restored = restoreTemplateVersion(db, id, versionId, req.admin.sub);
+  if (!restored) return next(new AppError(404, 'VERSION_NOT_FOUND', 'Theme version snapshot not found.'));
+  logAdminAction(db, { adminUserId: req.admin.sub, action: 'theme_template.restore_version', entityType: 'theme_template', entityId: id, meta: { versionId } });
+  return sendSuccess(res, restored);
 });
 
 /** PUT /api/v1/admin/cms/theme/templates/:id/assignments — Assign resources to template */

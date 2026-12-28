@@ -1,0 +1,125 @@
+import { useEffect, useState } from 'react';
+import { apiFetch } from '@/lib/api';
+import type { ThemeSection, ThemeSettings } from '@/types/theme';
+
+export type ThemeResourceType =
+  | 'global'
+  | 'home'
+  | 'product'
+  | 'collection'
+  | 'page'
+  | 'blog'
+  | 'article'
+  | 'cart'
+  | 'search'
+  | 'checkout'
+  | 'auth'
+  | 'account'
+  | 'not_found';
+
+export interface ResolvedThemeTemplate {
+  id: number | null;
+  resourceType: ThemeResourceType;
+  handle: string;
+  name: string;
+  isDefault?: boolean;
+  sections: ThemeSection[];
+  settings: ThemeSettings | null;
+  updatedAt?: string | null;
+}
+
+export function isPreviewDraftMode(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return new URLSearchParams(window.location.search).get('preview') === 'draft';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Loads the active OS 2.0 theme template for any storefront route.
+ * - Live public routes strictly receive `published_json`.
+ * - `?preview=draft` iframe routes receive `draft_json` and listen for
+ *   live `postMessage` updates with zero reload & zero skeleton flash.
+ */
+export function useThemeTemplate(
+  resourceType: ThemeResourceType,
+  slug?: string | null
+) {
+  const [template, setTemplate] = useState<ResolvedThemeTemplate | null>(null);
+  const [loading, setLoading] = useState(true);
+  const previewDraft = isPreviewDraftMode();
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    const params = new URLSearchParams();
+    if (slug) params.set('slug', slug);
+    if (previewDraft) params.set('preview', 'draft');
+    const qs = params.toString();
+
+    apiFetch<ResolvedThemeTemplate>(
+      `/cms/theme-template/${encodeURIComponent(resourceType)}${qs ? `?${qs}` : ''}`
+    )
+      .then((res) => {
+        if (!cancelled) setTemplate(res.data);
+      })
+      .catch(() => {
+        if (!cancelled) setTemplate(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [resourceType, slug, previewDraft]);
+
+  // Live bidirectional sync with /admin/theme when inside preview iframe
+  useEffect(() => {
+    if (!previewDraft || typeof window === 'undefined') return;
+
+    // Notify parent editor which route is currently open inside preview
+    window.parent?.postMessage(
+      {
+        type: 'PREVIEW_ROUTE_CHANGED',
+        resourceType,
+        slug: slug || null,
+        pathname: window.location.pathname,
+      },
+      window.location.origin
+    );
+
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
+      const data = e.data;
+      if (!data) return;
+
+      if (data.type === 'THEME_LIVE_UPDATE' && Array.isArray(data.sections)) {
+        if (data.resourceType && data.resourceType !== resourceType) return;
+        setTemplate((prev) => ({
+          id: prev?.id ?? null,
+          resourceType,
+          handle: prev?.handle ?? 'default',
+          name: prev?.name ?? resourceType,
+          sections: data.sections as ThemeSection[],
+          settings: (data.settings as ThemeSettings | null) ?? prev?.settings ?? null,
+          updatedAt: new Date().toISOString(),
+        }));
+      }
+    };
+
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [previewDraft, resourceType, slug]);
+
+  return {
+    template,
+    sections: template?.sections ?? [],
+    settings: template?.settings ?? null,
+    loading,
+    previewDraft,
+  };
+}

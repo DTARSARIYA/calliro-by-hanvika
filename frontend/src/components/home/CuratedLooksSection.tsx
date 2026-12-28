@@ -208,13 +208,13 @@ export function CuratedLooksSection({
 
   const cardSurfaceClass =
     cardSurface === 'solid_ivory'
-      ? 'bg-[#FAF7F0] text-[#3E2B2A] border-[#E5DDD6]'
+      ? 'bg-[#FFFFFF] text-[#002235] border-[#DBE2E6]'
       : cardSurface === 'dark_translucent'
-        ? 'bg-[#3E2B2A]/80 text-[#FAF7F0] border-white/20 backdrop-blur-md'
-        : 'bg-[#FAF7F0]/92 text-[#3E2B2A] border-[#E5DDD6]/80 backdrop-blur-md';
+        ? 'bg-[#002235]/80 text-[#FFFFFF] border-white/20 backdrop-blur-md'
+        : 'bg-[#FFFFFF]/92 text-[#002235] border-[#DBE2E6]/80 backdrop-blur-md';
 
   const priceColorClass =
-    cardSurface === 'dark_translucent' ? 'text-white/90' : 'text-[#5A413F]';
+    cardSurface === 'dark_translucent' ? 'text-white/90' : 'text-[#003049]';
 
   function renderFloatingCard(spot: (typeof enrichedSpots)[number]) {
     const isActive = activeId === spot.id;
@@ -244,14 +244,14 @@ export function CuratedLooksSection({
         onBlur={() => setActiveId(null)}
         className={`absolute z-20 hidden w-[196px] overflow-hidden rounded-[6px] border p-2.5 shadow-[0_14px_34px_rgba(0,0,0,0.22)] transition-[transform,opacity,border-color,box-shadow] duration-300 ease-out lg:block xl:w-[214px] ${cardSurfaceClass} ${slotPosClass} ${
           isActive
-            ? '-translate-y-1 border-[#FAF7F0] shadow-[0_20px_42px_rgba(0,0,0,0.3)]'
+            ? '-translate-y-1 border-[#FFFFFF] shadow-[0_20px_42px_rgba(0,0,0,0.3)]'
             : isDimmed
               ? 'opacity-70'
               : 'opacity-100'
         }`}
       >
         <Link href={spot.displayHref} className="block focus-visible:outline-none">
-          <div className="aspect-square w-full overflow-hidden rounded-[3px] bg-[#FAF7F0]">
+          <div className="aspect-square w-full overflow-hidden rounded-[3px] bg-[#FFFFFF]">
             <img
               src={spot.displayImage}
               alt={spot.displayName}
@@ -282,10 +282,10 @@ export function CuratedLooksSection({
       <Container className="max-w-[1360px]">
         {/* Section Header */}
         <ScrollReveal variant="fade-up" className="mb-8 text-center sm:mb-10">
-          <h2 className="font-display text-[30px] font-normal leading-tight tracking-[-0.01em] text-[#3E2B2A] sm:text-[38px] lg:text-[42px]">
+          <h2 className="font-display text-[30px] font-normal leading-tight tracking-[-0.01em] text-[#002235] sm:text-[38px] lg:text-[42px]">
             {heading}
           </h2>
-          <p className="mt-2 font-sans text-xs text-[#75605D] sm:text-sm">{subtitle}</p>
+          <p className="mt-2 font-sans text-xs text-[#527283] sm:text-sm">{subtitle}</p>
         </ScrollReveal>
 
         {/* DESKTOP WIDE LOOKBOOK CANVAS */}
@@ -345,15 +345,15 @@ export function CuratedLooksSection({
                       ? `rounded-[2px] border shadow-[0_0_0_1px_rgba(0,0,0,0.28)] ${
                           isActive
                             ? 'scale-110 border-white bg-white/15'
-                            : 'border-[#FAF7F0]/85 bg-transparent hover:border-white'
+                            : 'border-[#FFFFFF]/85 bg-transparent hover:border-white'
                         }`
                       : `rounded-full border-2 border-white shadow-md ${
-                          isActive ? 'scale-115 bg-[#5A413F]' : 'bg-white/90'
+                          isActive ? 'scale-115 bg-[#003049]' : 'bg-white/90'
                         }`
                   }`}
                 >
                   {/* Numbered badge on mobile/tablet only for clean tap mapping */}
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#3E2B2A]/85 font-sans text-[10px] font-semibold text-white lg:hidden">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#002235]/85 font-sans text-[10px] font-semibold text-white lg:hidden">
                     {spot.index}
                   </span>
                 </button>
@@ -409,25 +409,25 @@ export function CuratedLooksSection({
                   else mobileCardRefs.current.delete(spot.id);
                 }}
                 onClick={() => setActiveId(spot.id)}
-                className={`flex w-[54vw] max-w-[210px] shrink-0 snap-start flex-col overflow-hidden rounded-[6px] border bg-[#FAF7F0] p-2.5 transition-colors ${
-                  isActive ? 'border-[#5A413F]' : 'border-[#E5DDD6]'
+                className={`flex w-[54vw] max-w-[210px] shrink-0 snap-start flex-col overflow-hidden rounded-[6px] border bg-[#FFFFFF] p-2.5 transition-colors ${
+                  isActive ? 'border-[#003049]' : 'border-[#DBE2E6]'
                 }`}
               >
                 <Link href={spot.displayHref} className="block focus-visible:outline-none">
-                  <div className="relative aspect-square w-full overflow-hidden rounded-[3px] bg-[#FAF7F0]">
+                  <div className="relative aspect-square w-full overflow-hidden rounded-[3px] bg-[#FFFFFF]">
                     <img
                       src={spot.displayImage}
                       alt={spot.displayName}
                       className="h-full w-full object-cover"
                     />
-                    <span className="absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#3E2B2A]/85 font-sans text-[10px] font-semibold text-white">
+                    <span className="absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#002235]/85 font-sans text-[10px] font-semibold text-white">
                       {spot.index}
                     </span>
                   </div>
-                  <p className="mt-2 line-clamp-1 font-sans text-[12px] font-medium text-[#3E2B2A]">
+                  <p className="mt-2 line-clamp-1 font-sans text-[12px] font-medium text-[#002235]">
                     {spot.displayName}
                   </p>
-                  <p className="tabular-nums mt-0.5 font-sans text-[12px] font-semibold text-[#5A413F]">
+                  <p className="tabular-nums mt-0.5 font-sans text-[12px] font-semibold text-[#003049]">
                     {spot.pricePaise ? formatInrFromPaise(spot.pricePaise) : 'Explore →'}
                   </p>
                 </Link>
@@ -441,7 +441,7 @@ export function CuratedLooksSection({
           <div className="mt-6 text-center">
             <Link
               href="/jewelry"
-              className="inline-flex items-center gap-1 border-b border-[#5A413F]/60 pb-0.5 font-sans text-xs font-medium uppercase tracking-[0.12em] text-[#5A413F] transition-colors hover:border-[#3E2B2A] hover:text-[#3E2B2A]"
+              className="inline-flex items-center gap-1 border-b border-[#003049]/60 pb-0.5 font-sans text-xs font-medium uppercase tracking-[0.12em] text-[#003049] transition-colors hover:border-[#002235] hover:text-[#002235]"
             >
               Shop Entire Look <ChevronRight className="h-3.5 w-3.5" />
             </Link>

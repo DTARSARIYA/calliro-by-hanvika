@@ -5,6 +5,8 @@ import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { ProductDetailSkeleton } from '@/components/ui/Skeletons';
 import { PdpView } from '@/components/catalog/PdpView';
+import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
+import { useThemeTemplate } from '@/lib/useThemeTemplate';
 import { apiFetch } from '@/lib/api';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
 import NotFound from '@/app/not-found';
@@ -15,6 +17,7 @@ export default function ProductDetailPage() {
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
+  const { sections: templateSections } = useThemeTemplate('product', slug);
 
   useEffect(() => {
     setLoading(true);
@@ -40,6 +43,10 @@ export default function ProductDetailPage() {
             <PdpView product={product} />
           )}
         </Container>
+        <TemplateRenderer
+          sections={templateSections}
+          excludeTypes={['product_information']}
+        />
       </main>
       <Footer />
     </div>

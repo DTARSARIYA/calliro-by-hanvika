@@ -13,33 +13,35 @@
   --font-primary: "Orange Avenue", sans-serif;
   --font-secondary: "DM Sans", sans-serif;
 
-  /* Canonical 2-Color Calliro Brand System (extracted from EXPLORE BRIDAL COLLECTION) */
-  --color-primary: #5A413F;
-  --color-primary-ink: #3E2B2A;
-  --color-primary-muted: rgba(90, 65, 63, 0.72);
-  --color-primary-subtle: rgba(90, 65, 63, 0.14);
-  --color-secondary: #FAF7F0;
-  --color-secondary-soft: #FAF7F0;
+  /* Canonical 2-Color Calliro Brand System */
+  --color-primary: #003049;
+  --color-primary-ink: color-mix(in srgb, #003049 85%, #000000);
+  --color-primary-muted: color-mix(in srgb, #003049 68%, #FFFFFF);
+  --color-primary-subtle: rgba(0, 48, 73, 0.14);
+  --color-secondary: #FFFFFF;
+  --color-secondary-soft: color-mix(in srgb, #003049 4%, #FFFFFF);
+  --color-surface-soft: color-mix(in srgb, #003049 4%, #FFFFFF);
+  --color-hairline: color-mix(in srgb, #003049 14%, #FFFFFF);
 
   /* Quiet-luxury Skeleton Tokens (strictly derived from Primary & Secondary) */
-  --skeleton-base: color-mix(in srgb, var(--color-primary) 7%, var(--color-secondary));
-  --skeleton-surface: color-mix(in srgb, var(--color-primary) 4%, var(--color-secondary));
-  --skeleton-highlight: color-mix(in srgb, var(--color-secondary) 72%, var(--color-primary) 3%);
+  --skeleton-base: color-mix(in srgb, #003049 7%, #FFFFFF);
+  --skeleton-surface: color-mix(in srgb, #003049 4%, #FFFFFF);
+  --skeleton-highlight: color-mix(in srgb, #FFFFFF 82%, #003049 2%);
 }
 
 @theme inline {
   /* Calliro locked 2-color palette + derived tints/shades */
-  --color-ivory: #FAF7F0;          /* Secondary Brand Color */
-  --color-surface: #FAF7F0;        /* Secondary Soft Tint */
-  --color-ink: #3E2B2A;            /* Primary Dark Ink */
-  --color-stone: #75605D;          /* Primary Muted */
-  --color-hairline: #E5DDD6;       /* Primary Subtle Hairline */
-  --color-heritage: #5A413F;       /* Primary Brand Color */
-  --color-rose: #5A413F;
-  --color-champagne: #5A413F;
-  --color-champagne-dark: #3E2B2A;
-  --color-sage: #5A413F;
-  --color-amber: #5A413F;
+  --color-ivory: #FFFFFF;          /* Secondary Brand Color */
+  --color-surface: #F5F7F9;        /* Soft Cool Surface Tint (4% #003049) */
+  --color-ink: #002235;            /* Primary Dark Ink */
+  --color-stone: #527283;          /* Primary Muted (68% #003049) */
+  --color-hairline: #DBE2E6;       /* Primary Subtle Hairline (14% #003049) */
+  --color-heritage: #003049;       /* Primary Brand Color */
+  --color-rose: #003049;
+  --color-champagne: #003049;
+  --color-champagne-dark: #002235;
+  --color-sage: #003049;
+  --color-amber: #003049;
   --color-crimson: #8C2F39;        /* Muted validation error exception */
 
   --font-display: var(--font-primary);
@@ -205,7 +207,7 @@ body.no-scrollbar {
  * Adapted from Uiverse.io barisdogansutcu feel:
  * - Rounded pill sides (border-radius: 9999px)
  * - Constant width on hover (no letter-spacing expansion shift)
- * - Smooth 0.4s ease color + warm #5A413F depth shadow on hover
+ * - Smooth 0.4s ease color + warm #003049 depth shadow on hover
  * - Snappy 100ms shadow collapse + translateY(3px) press on active
  * Scoped inside @layer components so Tailwind utilities like hidden/xl:inline-flex always win. */
 .calliro-btn {
@@ -231,7 +233,7 @@ body.no-scrollbar {
 }
 
 .calliro-btn:active:not(:disabled) {
-  box-shadow: 0 0 0 0 rgba(90, 65, 63, 0);
+  box-shadow: 0 0 0 0 rgba(0, 48, 73, 0);
   transform: translateY(3px);
   transition: 100ms;
 }
@@ -287,7 +289,7 @@ body.no-scrollbar {
   background-color: var(--color-ivory);
   border-color: var(--color-heritage);
   color: var(--color-heritage);
-  box-shadow: 0 7px 26px 0 rgba(90, 65, 63, 0.28);
+  box-shadow: 0 7px 26px 0 rgba(0, 48, 73, 0.28);
 }
 
 .calliro-btn--secondary {
@@ -300,20 +302,20 @@ body.no-scrollbar {
   background-color: var(--color-primary);
   border-color: var(--color-primary);
   color: var(--color-secondary);
-  box-shadow: 0 7px 26px 0 rgba(90, 65, 63, 0.34);
+  box-shadow: 0 7px 26px 0 rgba(0, 48, 73, 0.34);
 }
 
 .calliro-btn--outline {
   background-color: var(--color-secondary-soft);
   color: var(--color-primary);
-  border: 1px solid rgba(90, 65, 63, 0.45);
+  border: 1px solid rgba(0, 48, 73, 0.45);
 }
 
 .calliro-btn--outline:hover:not(:disabled) {
   background-color: var(--color-primary);
   border-color: var(--color-primary);
   color: var(--color-secondary);
-  box-shadow: 0 7px 26px 0 rgba(90, 65, 63, 0.34);
+  box-shadow: 0 7px 26px 0 rgba(0, 48, 73, 0.34);
 }
 
 .calliro-btn--ivory {
@@ -326,13 +328,13 @@ body.no-scrollbar {
   background-color: var(--color-primary);
   border-color: var(--color-primary);
   color: var(--color-secondary);
-  box-shadow: 0 7px 26px 0 rgba(90, 65, 63, 0.42);
+  box-shadow: 0 7px 26px 0 rgba(0, 48, 73, 0.42);
 }
 
 .calliro-btn--ivory-outline {
   background-color: transparent;
   color: var(--color-ivory);
-  border: 1px solid rgba(250, 247, 240, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.72);
   box-shadow: none;
 }
 
@@ -340,7 +342,7 @@ body.no-scrollbar {
   background-color: var(--color-ivory);
   border-color: var(--color-ivory);
   color: var(--color-heritage);
-  box-shadow: 0 7px 24px 0 rgba(250, 247, 240, 0.28);
+  box-shadow: 0 7px 24px 0 rgba(255, 255, 255, 0.28);
 }
 
 .calliro-btn--ghost {

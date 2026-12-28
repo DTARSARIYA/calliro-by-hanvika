@@ -6,6 +6,8 @@ import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { PendantsCollectionView } from '@/components/catalog/PendantsCollectionView';
 import { CatalogPageSkeleton } from '@/components/ui/Skeletons';
+import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
+import { useThemeTemplate } from '@/lib/useThemeTemplate';
 import { apiFetch } from '@/lib/api';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
 import type { Category } from '@/types';
@@ -21,6 +23,7 @@ export default function CategoryPage() {
   const sort = searchParams.get('sort') || 'featured';
   const [cat, setCat] = useState<Category | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const { sections: templateSections } = useThemeTemplate('collection', category);
 
   useEffect(() => {
     setLoaded(false);
@@ -54,6 +57,10 @@ export default function CategoryPage() {
             />
           )}
         </Container>
+        <TemplateRenderer
+          sections={templateSections}
+          excludeTypes={['product_grid', 'editorial_banner']}
+        />
       </main>
       <Footer />
     </div>

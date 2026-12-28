@@ -24,7 +24,7 @@ export function SmoothImage({
   if (!src || failed) {
     return (
       <div
-        className={`flex h-full w-full items-center justify-center bg-[#FAF7F0] text-stone/40 ${wrapperClassName}`}
+        className={`flex h-full w-full items-center justify-center bg-[#FFFFFF] text-stone/40 ${wrapperClassName}`}
       >
         <Gem className="h-8 w-8 stroke-[1]" aria-hidden="true" />
       </div>
@@ -36,7 +36,7 @@ export function SmoothImage({
       {!loaded && (
         <div
           aria-hidden="true"
-          className="anim-shimmer absolute inset-0 h-full w-full bg-[#FAF7F0]"
+          className="anim-shimmer absolute inset-0 h-full w-full bg-[#FFFFFF]"
         />
       )}
       <img

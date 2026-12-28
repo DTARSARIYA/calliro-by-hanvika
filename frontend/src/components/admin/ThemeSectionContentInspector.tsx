@@ -387,7 +387,7 @@ export function ThemeSectionContentInspector({
                 <div className="flex items-center gap-1.5">
                   <input type="checkbox" checked={sh.visible} onChange={(e) => setCfg({ shapes: shapes.map((x, idx) => (idx === i ? { ...x, visible: e.target.checked } : x)) })} />
                   <input value={sh.name} onChange={(e) => setCfg({ shapes: shapes.map((x, idx) => (idx === i ? { ...x, name: e.target.value } : x)) })} className="min-w-0 flex-1 bg-transparent text-[11.5px] focus:outline-none" />
-                  <span className="tabular-nums text-[10.5px] text-[#5A413F]">{(Number(sh.videoScale) || 1).toFixed(2)}×</span>
+                  <span className="tabular-nums text-[10.5px] text-[#003049]">{(Number(sh.videoScale) || 1).toFixed(2)}×</span>
                   <button type="button" onClick={() => setCfg({ shapes: shapes.filter((_, idx) => idx !== i) })} className="cursor-pointer text-[#616161] hover:text-[#C5283D]"><Trash2 className="h-3 w-3" /></button>
                 </div>
                 <input
@@ -397,7 +397,7 @@ export function ThemeSectionContentInspector({
                   step={0.02}
                   value={Number(sh.videoScale) || 1}
                   onChange={(e) => setCfg({ shapes: shapes.map((x, idx) => (idx === i ? { ...x, videoScale: Number(e.target.value) } : x)) })}
-                  className="h-1.5 w-full accent-[#5A413F]"
+                  className="h-1.5 w-full accent-[#003049]"
                 />
               </div>
             ))}

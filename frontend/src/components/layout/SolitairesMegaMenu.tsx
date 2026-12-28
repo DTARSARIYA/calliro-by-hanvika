@@ -111,7 +111,7 @@ export function SolitairesMegaMenu({ onClose }: SolitairesMegaMenuProps) {
         <div className="grid grid-cols-5 gap-6 xl:gap-10">
           {/* Column 1: SHOP BY CATEGORY */}
           <div>
-            <p className="mb-6 text-[14px] font-medium uppercase tracking-[0.04em] text-[#3E2B2A]">
+            <p className="mb-6 text-[14px] font-medium uppercase tracking-[0.04em] text-[#002235]">
               SHOP BY CATEGORY
             </p>
             <ul className="space-y-4">
@@ -120,7 +120,7 @@ export function SolitairesMegaMenu({ onClose }: SolitairesMegaMenuProps) {
                   <Link
                     href={item.href}
                     onClick={onClose}
-                    className="group flex items-center gap-4 text-[15.5px] font-normal text-[#3E2B2A] transition-colors duration-150 hover:text-heritage"
+                    className="group flex items-center gap-4 text-[15.5px] font-normal text-[#002235] transition-colors duration-150 hover:text-heritage"
                   >
                     <span className="flex h-11 w-12 shrink-0 items-center justify-center overflow-hidden bg-white">
                       <img
@@ -138,7 +138,7 @@ export function SolitairesMegaMenu({ onClose }: SolitairesMegaMenuProps) {
 
           {/* Column 2: SHOP BY SHAPE */}
           <div>
-            <p className="mb-6 text-[14px] font-medium uppercase tracking-[0.04em] text-[#3E2B2A]">
+            <p className="mb-6 text-[14px] font-medium uppercase tracking-[0.04em] text-[#002235]">
               SHOP BY SHAPE
             </p>
             <ul className="space-y-3.5">
@@ -147,7 +147,7 @@ export function SolitairesMegaMenu({ onClose }: SolitairesMegaMenuProps) {
                   <Link
                     href={item.href}
                     onClick={onClose}
-                    className="group flex items-center gap-4 text-[15.5px] font-normal text-[#3E2B2A] transition-colors duration-150 hover:text-heritage"
+                    className="group flex items-center gap-4 text-[15.5px] font-normal text-[#002235] transition-colors duration-150 hover:text-heritage"
                   >
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center bg-white">
                       <img
@@ -165,7 +165,7 @@ export function SolitairesMegaMenu({ onClose }: SolitairesMegaMenuProps) {
 
           {/* Column 3: SHOP BY MATERIAL */}
           <div>
-            <p className="mb-6 text-[14px] font-medium uppercase tracking-[0.04em] text-[#3E2B2A]">
+            <p className="mb-6 text-[14px] font-medium uppercase tracking-[0.04em] text-[#002235]">
               SHOP BY MATERIAL
             </p>
             <ul className="space-y-5">
@@ -174,7 +174,7 @@ export function SolitairesMegaMenu({ onClose }: SolitairesMegaMenuProps) {
                   <Link
                     href={item.href}
                     onClick={onClose}
-                    className="group flex items-center gap-4 text-[15.5px] font-normal text-[#3E2B2A] transition-colors duration-150 hover:text-heritage"
+                    className="group flex items-center gap-4 text-[15.5px] font-normal text-[#002235] transition-colors duration-150 hover:text-heritage"
                   >
                     <span
                       aria-hidden="true"
@@ -190,7 +190,7 @@ export function SolitairesMegaMenu({ onClose }: SolitairesMegaMenuProps) {
 
           {/* Column 4: SHOP BY PRICE */}
           <div>
-            <p className="mb-6 text-[14px] font-medium uppercase tracking-[0.04em] text-[#3E2B2A]">
+            <p className="mb-6 text-[14px] font-medium uppercase tracking-[0.04em] text-[#002235]">
               SHOP BY PRICE
             </p>
             <ul className="space-y-5">
@@ -199,7 +199,7 @@ export function SolitairesMegaMenu({ onClose }: SolitairesMegaMenuProps) {
                   <Link
                     href={item.href}
                     onClick={onClose}
-                    className="block text-[15.5px] font-normal text-[#3E2B2A] transition-colors duration-150 hover:text-heritage"
+                    className="block text-[15.5px] font-normal text-[#002235] transition-colors duration-150 hover:text-heritage"
                   >
                     {item.label}
                   </Link>
@@ -210,7 +210,7 @@ export function SolitairesMegaMenu({ onClose }: SolitairesMegaMenuProps) {
 
           {/* Column 5: EDUCATION */}
           <div>
-            <p className="mb-6 text-[14px] font-medium uppercase tracking-[0.04em] text-[#3E2B2A]">
+            <p className="mb-6 text-[14px] font-medium uppercase tracking-[0.04em] text-[#002235]">
               EDUCATION
             </p>
             <ul className="space-y-5">
@@ -219,7 +219,7 @@ export function SolitairesMegaMenu({ onClose }: SolitairesMegaMenuProps) {
                   <Link
                     href={item.href}
                     onClick={onClose}
-                    className="block text-[15.5px] font-normal text-[#3E2B2A] transition-colors duration-150 hover:text-heritage"
+                    className="block text-[15.5px] font-normal text-[#002235] transition-colors duration-150 hover:text-heritage"
                   >
                     {item.label}
                   </Link>

@@ -23,6 +23,7 @@ const TYPE_META: Record<
   ThemeResourceType,
   { heading: string; unitPlural: string; icon: React.ComponentType<{ className?: string }>; creatable: boolean }
 > = {
+  global: { heading: 'Global Chrome', unitPlural: '', icon: LayoutTemplate, creatable: false },
   home: { heading: 'Home page', unitPlural: '', icon: Home, creatable: false },
   product: { heading: 'Products', unitPlural: 'products', icon: Package, creatable: true },
   collection: { heading: 'Collections', unitPlural: 'collections', icon: FolderOpen, creatable: true },
@@ -30,16 +31,27 @@ const TYPE_META: Record<
   blog: { heading: 'Blogs / Style Guide', unitPlural: 'articles', icon: LayoutTemplate, creatable: false },
   article: { heading: 'Blog Posts', unitPlural: 'articles', icon: LayoutTemplate, creatable: true },
   cart: { heading: 'Cart', unitPlural: '', icon: ShoppingBag, creatable: false },
+  search: { heading: 'Search Results', unitPlural: '', icon: Search, creatable: false },
+  checkout: { heading: 'Checkout', unitPlural: '', icon: ShoppingBag, creatable: false },
+  auth: { heading: 'Sign In / Register', unitPlural: '', icon: FileText, creatable: false },
+  account: { heading: 'Customer Account', unitPlural: '', icon: FileText, creatable: false },
+  not_found: { heading: '404 Not Found', unitPlural: '', icon: LayoutTemplate, creatable: false },
 };
 
 const GROUP_ORDER: ThemeResourceType[] = [
+  'global',
   'home',
-  'product',
   'collection',
+  'product',
   'page',
   'blog',
   'article',
+  'search',
   'cart',
+  'checkout',
+  'auth',
+  'account',
+  'not_found',
 ];
 
 interface ThemeTemplateDropdownProps {
@@ -100,12 +112,12 @@ export function ThemeTemplateDropdown({
         onClick={() => setOpen((v) => !v)}
         className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-md border border-[#E3E3E3] bg-white px-3 text-xs font-medium text-[#202223] shadow-xs transition-colors hover:border-[#BDBDBD] hover:bg-[#FAF8F5]"
       >
-        <ActiveIcon className="h-3.5 w-3.5 text-[#5A413F]" />
+        <ActiveIcon className="h-3.5 w-3.5 text-[#003049]" />
         <span className="max-w-[160px] truncate">
           {activeTemplate ? activeTemplate.name : 'Home page'}
         </span>
         {activeTemplate && activeTemplate.assignedCount > 0 && (
-          <span className="tabular-nums rounded bg-[#F1ECE5] px-1.5 py-0.5 text-[10px] font-semibold text-[#5A413F]">
+          <span className="tabular-nums rounded bg-[#F1ECE5] px-1.5 py-0.5 text-[10px] font-semibold text-[#003049]">
             {activeTemplate.assignedCount}
           </span>
         )}
@@ -140,7 +152,7 @@ export function ThemeTemplateDropdown({
                   value={createName}
                   onChange={(e) => setCreateName(e.target.value)}
                   placeholder="e.g. Bridal Product"
-                  className="w-full rounded-md border border-[#D4D4D4] px-3 py-2 text-xs focus:border-[#5A413F] focus:outline-none"
+                  className="w-full rounded-md border border-[#D4D4D4] px-3 py-2 text-xs focus:border-[#003049] focus:outline-none"
                 />
                 <div className="flex justify-end gap-2">
                   <Button type="button" variant="outline" size="sm" onClick={() => setCreateType(null)}>
@@ -175,7 +187,7 @@ export function ThemeTemplateDropdown({
                           <div
                             key={t.id}
                             className={`group flex items-center justify-between gap-2 px-3 py-1.5 text-xs transition-colors ${
-                              isSelected ? 'bg-[#FAF7F0] text-[#4A3732]' : 'text-[#202223] hover:bg-[#F7F7F8]'
+                              isSelected ? 'bg-[#FFFFFF] text-[#003049]' : 'text-[#202223] hover:bg-[#F7F7F8]'
                             }`}
                           >
                             <button
@@ -186,7 +198,7 @@ export function ThemeTemplateDropdown({
                               }}
                               className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
                             >
-                              <Check className={`h-3.5 w-3.5 shrink-0 ${isSelected ? 'opacity-100 text-[#4A3732]' : 'opacity-0'}`} />
+                              <Check className={`h-3.5 w-3.5 shrink-0 ${isSelected ? 'opacity-100 text-[#003049]' : 'opacity-0'}`} />
                               <span className="truncate font-medium">{t.name}</span>
                               {t.hasDraftChanges && (
                                 <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" title="Unpublished draft changes" />
@@ -223,7 +235,7 @@ export function ThemeTemplateDropdown({
                             setCreateType(type as 'product' | 'collection' | 'page' | 'article');
                             setCreateName('');
                           }}
-                          className="flex w-full cursor-pointer items-center gap-1.5 px-8 py-1.5 text-left text-[11px] font-medium text-[#5A413F] hover:bg-[#FAF8F5]"
+                          className="flex w-full cursor-pointer items-center gap-1.5 px-8 py-1.5 text-left text-[11px] font-medium text-[#003049] hover:bg-[#FAF8F5]"
                         >
                           <Plus className="h-3 w-3" />
                           Create template

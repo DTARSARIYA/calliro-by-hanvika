@@ -38,7 +38,7 @@ export default function CmsPublicPage() {
       <main className="flex-1 py-16">
         <Container className="max-w-3xl">
           {notFound ? (
-            <div className="border border-[#E5DDD6] bg-[#FAF7F0] p-10 text-center">
+            <div className="border border-[#DBE2E6] bg-[#FFFFFF] p-10 text-center">
               <h1 className="font-display text-3xl text-ink">Page not found</h1>
               <p className="mt-2 text-sm text-stone">
                 This page may be unpublished or moved.
@@ -51,7 +51,7 @@ export default function CmsPublicPage() {
             <CmsPageSkeleton />
           ) : (
             <article className="space-y-6">
-              <div className="border-b border-[#E5DDD6] pb-6">
+              <div className="border-b border-[#DBE2E6] pb-6">
                 <p className="mb-2 font-sans text-[11px] font-medium uppercase tracking-[0.12em] text-champagne-dark">
                   Calliro by Hanvika
                 </p>
