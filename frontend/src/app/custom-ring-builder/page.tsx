@@ -81,9 +81,9 @@ export default function CustomRingBuilderPage() {
 
   const hasAnySelection = Boolean(
     selectedMaterial &&
-      selectedKarat &&
-      selectedBaseStyle &&
-      selectedCharmIds.length > 0
+    selectedKarat &&
+    selectedBaseStyle &&
+    selectedCharmIds.length > 0
   );
 
   const charmsTotal = selectedCharmIds.reduce((sum, id) => {
@@ -537,11 +537,10 @@ export default function CustomRingBuilderPage() {
               <button
                 type="button"
                 disabled={!hasAnySelection}
-                className={`relative inline-flex items-center gap-2 overflow-hidden rounded-full border px-6 py-3 text-[12px] font-semibold uppercase tracking-[0.08em] transition-colors duration-300 ${
-                  hasAnySelection
+                className={`relative inline-flex items-center gap-2 overflow-hidden rounded-full border px-6 py-3 text-[12px] font-semibold uppercase tracking-[0.08em] transition-colors duration-300 ${hasAnySelection
                     ? 'border-[#5C4142] bg-[#FFFFFF] text-[#5C4142] before:absolute before:inset-0 before:origin-left before:scale-x-0 before:bg-[#5C4142] before:transition-transform before:duration-300 before:ease-out hover:text-[#FFFFFF] hover:before:scale-x-100'
                     : 'cursor-not-allowed border-[#F3EFE6] bg-[#F3EFE6] text-[#5C4142]/50'
-                }`}
+                  }`}
               >
                 <span className="relative z-10">REVIEW SUMMARY</span>
                 <ArrowRight className="relative z-10 h-4 w-4" />
