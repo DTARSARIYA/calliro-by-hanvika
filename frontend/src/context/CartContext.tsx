@@ -46,6 +46,13 @@ interface CartContextValue {
   loading: boolean;
   refreshCart: () => Promise<void>;
   addItem: (productId: number, variantId: number, quantity?: number) => Promise<void>;
+  addCustomItem: (item: {
+    title: string;
+    metalPurity: string;
+    metalType: string;
+    ringSize?: string | null;
+    lineTotalPaise: number;
+  }) => void;
   updateQuantity: (cartItemId: number, quantity: number) => Promise<void>;
   removeItem: (cartItemId: number) => Promise<void>;
   applyCoupon: (code: string) => Promise<void>;
@@ -54,6 +61,23 @@ interface CartContextValue {
 
 const CartContext = createContext<CartContextValue | null>(null);
 const GUEST_TOKEN_KEY = 'calliro_guest_cart_token';
+const CUSTOM_ITEMS_KEY = 'calliro_custom_cart_items';
+
+function readCustomItems(): CartItemView[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(CUSTOM_ITEMS_KEY);
+    return raw ? (JSON.parse(raw) as CartItemView[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeCustomItems(items: CartItemView[]) {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem(CUSTOM_ITEMS_KEY, JSON.stringify(items));
+  }
+}
 
 const EMPTY_CART: CartState = {
   itemCount: 0,
@@ -66,6 +90,7 @@ const EMPTY_CART: CartState = {
 export function CartProvider({ children }: { children: ReactNode }) {
   const { token } = useAuth();
   const [cart, setCart] = useState<CartState>(EMPTY_CART);
+  const [customItems, setCustomItems] = useState<CartItemView[]>(() => readCustomItems());
   const [loading, setLoading] = useState(false);
 
   const buildHeaders = useCallback((): HeadersInit => {
@@ -125,7 +150,54 @@ export function CartProvider({ children }: { children: ReactNode }) {
     applyResponse(res.data);
   }
 
+  const addCustomItem = useCallback(
+    (item: {
+      title: string;
+      metalPurity: string;
+      metalType: string;
+      ringSize?: string | null;
+      lineTotalPaise: number;
+    }) => {
+      const nextItem: CartItemView = {
+        cartItemId: -Date.now(),
+        productId: 0,
+        variantId: 0,
+        slug: 'custom-ring-builder',
+        sku: `CUSTOM-${Date.now().toString().slice(-5)}`,
+        title: item.title,
+        metalPurity: item.metalPurity,
+        metalType: item.metalType,
+        ringSize: item.ringSize ?? null,
+        quantity: 1,
+        isDemo: false,
+        stockQty: 1,
+        lineTotalPaise: item.lineTotalPaise,
+      };
+      setCustomItems((prev) => {
+        const next = [...prev, nextItem];
+        writeCustomItems(next);
+        return next;
+      });
+    },
+    []
+  );
+
   async function updateQuantity(cartItemId: number, quantity: number) {
+    if (cartItemId < 0) {
+      setCustomItems((prev) => {
+        const next =
+          quantity <= 0
+            ? prev.filter((i) => i.cartItemId !== cartItemId)
+            : prev.map((i) => {
+                if (i.cartItemId !== cartItemId) return i;
+                const unit = i.lineTotalPaise ? Math.round(i.lineTotalPaise / i.quantity) : 0;
+                return { ...i, quantity, lineTotalPaise: unit * quantity };
+              });
+        writeCustomItems(next);
+        return next;
+      });
+      return;
+    }
     const res = await apiFetch<CartState>(`/cart/items/${cartItemId}`, {
       method: 'PATCH',
       headers: buildHeaders(),
@@ -135,6 +207,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }
 
   async function removeItem(cartItemId: number) {
+    if (cartItemId < 0) {
+      setCustomItems((prev) => {
+        const next = prev.filter((i) => i.cartItemId !== cartItemId);
+        writeCustomItems(next);
+        return next;
+      });
+      return;
+    }
     const res = await apiFetch<CartState>(`/cart/items/${cartItemId}`, {
       method: 'DELETE',
       headers: buildHeaders(),
@@ -159,9 +239,40 @@ export function CartProvider({ children }: { children: ReactNode }) {
     applyResponse(res.data);
   }
 
+  const mergedCart: CartState = {
+    ...cart,
+    itemCount: cart.itemCount + customItems.reduce((sum, i) => sum + i.quantity, 0),
+    items: [...customItems, ...cart.items],
+    totals: {
+      metalSubtotalPaise: cart.totals?.metalSubtotalPaise ?? null,
+      diamondSubtotalPaise: cart.totals?.diamondSubtotalPaise ?? null,
+      makingSubtotalPaise: cart.totals?.makingSubtotalPaise ?? null,
+      discountPaise: cart.totals?.discountPaise ?? null,
+      taxableAmountPaise: cart.totals?.taxableAmountPaise ?? null,
+      gstPaise: cart.totals?.gstPaise ?? null,
+      cgstPaise: cart.totals?.cgstPaise ?? null,
+      sgstPaise: cart.totals?.sgstPaise ?? null,
+      igstPaise: cart.totals?.igstPaise ?? null,
+      shippingPaise: cart.totals?.shippingPaise ?? null,
+      finalTotalPaise:
+        (cart.totals?.finalTotalPaise ?? 0) +
+        customItems.reduce((sum, i) => sum + (i.lineTotalPaise ?? 0), 0),
+    },
+  };
+
   return (
     <CartContext.Provider
-      value={{ cart, loading, refreshCart, addItem, updateQuantity, removeItem, applyCoupon, removeCoupon }}
+      value={{
+        cart: mergedCart,
+        loading,
+        refreshCart,
+        addItem,
+        addCustomItem,
+        updateQuantity,
+        removeItem,
+        applyCoupon,
+        removeCoupon,
+      }}
     >
       {children}
     </CartContext.Provider>
