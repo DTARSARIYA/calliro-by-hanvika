@@ -24,6 +24,10 @@ export default function CategoryPage() {
   const [cat, setCat] = useState<Category | null>(null);
   const [loaded, setLoaded] = useState(false);
   const { sections: templateSections } = useThemeTemplate('collection', category);
+  const heroSection =
+    templateSections.find((s) => s.id === 'col-hero' || s.type === 'editorial_banner') || null;
+  const gridSection =
+    templateSections.find((s) => s.id === 'col-grid' || s.type === 'product_grid') || null;
 
   useEffect(() => {
     setLoaded(false);
@@ -54,6 +58,8 @@ export default function CategoryPage() {
               initialMinPrice={minPrice}
               initialMaxPrice={maxPrice}
               initialSort={sort}
+              bannerSection={heroSection}
+              gridSection={gridSection}
             />
           )}
         </Container>

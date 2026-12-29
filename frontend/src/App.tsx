@@ -6,6 +6,7 @@ import { AdminAuthProvider } from '@/context/AdminAuthContext';
 import { Preloader } from '@/components/ui/Preloader';
 import { PageTransition } from '@/components/ui/PageTransition';
 import { ThemePreviewInspector } from '@/components/editor/ThemePreviewInspector';
+import { TextOverridesApplier } from '@/components/editor/TextOverridesApplier';
 
 import HomePage from '@/app/page';
 import AllJewelryPage from '@/app/jewelry/page';
@@ -180,6 +181,7 @@ export default function App() {
           </Routes>
           </PageTransition>
           <ThemePreviewInspector />
+          <TextOverridesApplier />
         </CartProvider>
       </AuthProvider>
     </BrowserRouter>

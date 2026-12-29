@@ -119,7 +119,7 @@ export default function LoginPage() {
                   key={tab.id}
                   type="button"
                   onClick={() => switchMode(tab.id)}
-                  className={`flex-1 border-b-2 pb-2.5 text-xs font-medium transition-colors ${
+                  className={`flex-1 cursor-pointer border-b-2 pb-2.5 text-xs font-medium transition-colors ${
                     authMode === tab.id
                       ? 'border-heritage text-heritage'
                       : 'border-transparent text-stone hover:text-ink'

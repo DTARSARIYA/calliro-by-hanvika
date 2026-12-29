@@ -11,6 +11,10 @@ export default function SearchPage() {
   const [params] = useSearchParams();
   const q = params.get('q') || '';
   const { sections: templateSections } = useThemeTemplate('search');
+  const headerSection =
+    templateSections.find((s) => s.id === 'search-header' || s.type === 'rich_text') || null;
+  const gridSection =
+    templateSections.find((s) => s.id === 'search-grid' || s.id === 'col-grid' || s.type === 'product_grid') || null;
   useDocumentMeta(q ? `Search: ${q}` : 'Search Jewellery');
 
   return (
@@ -23,9 +27,14 @@ export default function SearchPage() {
             category=""
             categoryName={q ? `Search Results: “${q}”` : 'Search Jewellery'}
             initialQuery={q}
+            bannerSection={headerSection}
+            gridSection={gridSection}
           />
         </Container>
-        <TemplateRenderer sections={templateSections} excludeTypes={['rich_text']} />
+        <TemplateRenderer
+          sections={templateSections}
+          excludeTypes={headerSection ? ['rich_text', 'product_grid'] : ['product_grid']}
+        />
       </main>
       <Footer />
     </div>

@@ -2,6 +2,8 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { PendantsCollectionView } from '@/components/catalog/PendantsCollectionView';
+import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
+import { useThemeTemplate } from '@/lib/useThemeTemplate';
 import { useSearchParams } from '@/compat/navigation';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
 
@@ -11,6 +13,11 @@ export default function AllJewelryPage() {
   const q = searchParams.get('q') || '';
   const shape = searchParams.get('shape') || '';
   const sort = searchParams.get('sort') || 'featured';
+  const { sections: templateSections } = useThemeTemplate('collection');
+  const heroSection =
+    templateSections.find((s) => s.id === 'col-hero' || s.type === 'editorial_banner') || null;
+  const gridSection =
+    templateSections.find((s) => s.id === 'col-grid' || s.type === 'product_grid') || null;
   useDocumentMeta('All Lab-Grown Diamond Jewellery', 'Browse all 11 India fine jewellery categories.');
   return (
     <div className="flex min-h-screen flex-col bg-white">
@@ -25,8 +32,14 @@ export default function AllJewelryPage() {
             initialPurity={purity}
             initialShape={shape}
             initialSort={sort}
+            bannerSection={heroSection}
+            gridSection={gridSection}
           />
         </Container>
+        <TemplateRenderer
+          sections={templateSections}
+          excludeTypes={['product_grid', 'editorial_banner']}
+        />
       </main>
       <Footer />
     </div>

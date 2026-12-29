@@ -1,6 +1,8 @@
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
+import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
+import { useThemeTemplate } from '@/lib/useThemeTemplate';
 
 const FAQS = [
   {
@@ -22,15 +24,29 @@ const FAQS = [
 ];
 
 export default function FaqsPage() {
+  const { sections: templateSections } = useThemeTemplate('page', 'faqs');
+  const mainSection =
+    templateSections.find((s) => s.id === 'page-content' || s.type === 'rich_text') || null;
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
       <main className="flex-1 py-20">
         <Container className="max-w-3xl">
-          <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.1em] text-champagne-dark">
-            Guidance
-          </p>
-          <h1 className="font-display text-3xl font-normal text-ink sm:text-5xl">FAQs</h1>
+          <div
+            data-section-id={mainSection?.id || 'page-content'}
+            data-section-type={mainSection?.type || 'rich_text'}
+            data-section-label={mainSection?.label || 'Page Content'}
+          >
+            <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.1em] text-champagne-dark">
+              {mainSection?.eyebrow || 'Guidance'}
+            </p>
+            <h1 className="font-display text-3xl font-normal text-ink sm:text-5xl">
+              {mainSection?.heading || 'FAQs'}
+            </h1>
+            {mainSection?.body && (
+              <p className="mt-3 text-sm leading-relaxed text-stone">{mainSection.body}</p>
+            )}
+          </div>
           <div className="mt-12 divide-y divide-hairline border-y border-hairline">
             {FAQS.map((item) => (
               <div key={item.q} className="py-6">
@@ -40,6 +56,10 @@ export default function FaqsPage() {
             ))}
           </div>
         </Container>
+        <TemplateRenderer
+          sections={templateSections}
+          excludeTypes={mainSection ? ['rich_text'] : []}
+        />
       </main>
       <Footer />
     </div>

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Copy, Eye, Plus, Trash2 } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { Check, Copy, Eye, Plus, RotateCcw, Trash2, Type, X } from 'lucide-react';
+import { isPreviewDraftMode, resolveTemplateForRoute } from '@/lib/useThemeTemplate';
 
 interface OverlayRect {
   sectionId: string;
@@ -12,22 +14,48 @@ interface OverlayRect {
   isBlock: boolean;
 }
 
+interface TextEditTarget {
+  originalText: string;
+  currentText: string;
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
+
+const NON_TEXT_TAGS = new Set([
+  'SCRIPT',
+  'STYLE',
+  'NOSCRIPT',
+  'INPUT',
+  'TEXTAREA',
+  'SELECT',
+  'OPTION',
+  'SVG',
+  'PATH',
+  'IMG',
+]);
+
 /**
  * Shopify OS 2.0-style click-to-edit inspector overlay rendered inside storefront
- * iframes ONLY when `?preview=draft` is active.
- * ZERO `#2563EB` blue outlines, pills, or toolbars ever render on the public storefront.
+ * iframes ONLY when `?preview=draft` (or named customizer iframe) is active.
+ * ZERO blue/emerald overlays ever render on the public storefront.
  */
 export function ThemePreviewInspector() {
+  const location = useLocation();
   const [isPreview, setIsPreview] = useState(false);
   const [inspectOn, setInspectOn] = useState(true);
+  const [textEditOn, setTextEditOn] = useState(false);
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
   const [hoverRect, setHoverRect] = useState<OverlayRect | null>(null);
   const [selectedRect, setSelectedRect] = useState<OverlayRect | null>(null);
+  const [textHoverRect, setTextHoverRect] = useState<TextEditTarget | null>(null);
+  const [editingText, setEditingText] = useState<TextEditTarget | null>(null);
+  const [draftTextValue, setDraftTextValue] = useState('');
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('preview') !== 'draft') return;
+    if (!isPreviewDraftMode()) return;
     setIsPreview(true);
 
     const onMsg = (e: MessageEvent) => {
@@ -35,6 +63,14 @@ export function ThemePreviewInspector() {
       if (e.data?.type === 'EDITOR_SET_INSPECT') {
         setInspectOn(Boolean(e.data.enabled));
         if (!e.data.enabled) setHoverRect(null);
+      }
+      if (e.data?.type === 'EDITOR_SET_TEXT_EDIT') {
+        const enabled = Boolean(e.data.enabled);
+        setTextEditOn(enabled);
+        if (!enabled) {
+          setTextHoverRect(null);
+          setEditingText(null);
+        }
       }
       if (e.data?.type === 'EDITOR_SET_SELECTED') {
         setSelectedSectionId(e.data.sectionId || null);
@@ -47,6 +83,29 @@ export function ThemePreviewInspector() {
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
   }, []);
+
+  // Broadcast EVERY client-side route navigation inside the preview iframe to /admin/theme
+  useEffect(() => {
+    if (!isPreview || typeof window === 'undefined') return;
+    if (location.pathname.startsWith('/admin')) return;
+    const { resourceType, slug } = resolveTemplateForRoute(location.pathname);
+    setHoverRect(null);
+    setSelectedRect(null);
+    window.parent?.postMessage(
+      {
+        type: 'PREVIEW_ROUTE_CHANGED',
+        resourceType,
+        slug,
+        pathname: location.pathname,
+        search: location.search,
+      },
+      window.location.origin
+    );
+    window.parent?.postMessage(
+      { type: 'CALLIRO_PREVIEW_READY' },
+      window.location.origin
+    );
+  }, [isPreview, location.pathname, location.search]);
 
   // Track selected section rect across scroll/resize for the bottom-center white toolbar
   useEffect(() => {
@@ -90,8 +149,73 @@ export function ThemePreviewInspector() {
     };
   }, [isPreview, selectedSectionId]);
 
+  // Inline "Edit ANY Text" mode (click any text when textEditOn is active, OR double-click any text anytime inside preview)
   useEffect(() => {
-    if (!isPreview || !inspectOn) {
+    if (!isPreview) return;
+
+    const findLeafTextTarget = (raw: EventTarget | null): TextEditTarget | null => {
+      if (!(raw instanceof Element)) return null;
+      if (raw.closest('[data-editor-overlay="true"]')) return null;
+      if (NON_TEXT_TAGS.has(raw.tagName)) return null;
+
+      const directText = Array.from(raw.childNodes).find(
+        (n) => n.nodeType === Node.TEXT_NODE && (n.nodeValue || '').trim().length > 0
+      ) as Text | undefined;
+      if (!directText) return null;
+
+      const textVal = (directText.nodeValue || '').trim();
+      if (!textVal || textVal.length > 260) return null;
+
+      const rect = raw.getBoundingClientRect();
+      if (rect.width < 4 || rect.height < 4) return null;
+      return {
+        originalText: textVal,
+        currentText: textVal,
+        top: rect.top,
+        left: rect.left,
+        width: rect.width,
+        height: rect.height,
+      };
+    };
+
+    const onTextMove = (e: MouseEvent) => {
+      if (!textEditOn || editingText) return;
+      setTextHoverRect(findLeafTextTarget(e.target));
+    };
+
+    const openEditorForEvent = (e: MouseEvent) => {
+      const target = findLeafTextTarget(e.target);
+      if (!target) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setEditingText(target);
+      setDraftTextValue(target.currentText);
+      setTextHoverRect(null);
+    };
+
+    const onTextClick = (e: MouseEvent) => {
+      if (!textEditOn) return;
+      if ((e.target as Element | null)?.closest('[data-editor-overlay="true"]')) return;
+      openEditorForEvent(e);
+    };
+
+    const onDblClick = (e: MouseEvent) => {
+      if ((e.target as Element | null)?.closest('[data-editor-overlay="true"]')) return;
+      openEditorForEvent(e);
+    };
+
+    document.addEventListener('mousemove', onTextMove, true);
+    document.addEventListener('click', onTextClick, true);
+    document.addEventListener('dblclick', onDblClick, true);
+    return () => {
+      document.removeEventListener('mousemove', onTextMove, true);
+      document.removeEventListener('click', onTextClick, true);
+      document.removeEventListener('dblclick', onDblClick, true);
+    };
+  }, [isPreview, textEditOn, editingText]);
+
+  useEffect(() => {
+    if (!isPreview || !inspectOn || textEditOn) {
       setHoverRect(null);
       return;
     }
@@ -137,8 +261,12 @@ export function ThemePreviewInspector() {
       if (target?.closest('[data-editor-overlay="true"]')) return;
       const info = resolveTarget(e.target);
       if (!info || !info.sectionId) return;
-      e.preventDefault();
-      e.stopPropagation();
+
+      // Always let real navigation & interactive controls work seamlessly inside preview
+      const interactiveEl = target?.closest(
+        'a[href], button, input, select, textarea, label, [role="button"], [role="tab"], [role="menuitem"], [role="link"]'
+      );
+
       setSelectedSectionId(info.sectionId);
       window.parent?.postMessage(
         {
@@ -148,6 +276,11 @@ export function ThemePreviewInspector() {
         },
         window.location.origin
       );
+
+      if (!interactiveEl) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
     };
 
     const handleLeave = () => setHoverRect(null);
@@ -161,7 +294,7 @@ export function ThemePreviewInspector() {
       document.removeEventListener('click', handleClick, true);
       document.removeEventListener('mouseleave', handleLeave);
     };
-  }, [isPreview, inspectOn]);
+  }, [isPreview, inspectOn, textEditOn]);
 
   if (!isPreview) return null;
 
@@ -268,6 +401,128 @@ export function ThemePreviewInspector() {
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Text Edit Mode Hover Highlight */}
+      {textEditOn && textHoverRect && !editingText && (
+        <div
+          aria-hidden="true"
+          data-editor-overlay="true"
+          className="pointer-events-none fixed z-[9999]"
+          style={{
+            top: textHoverRect.top - 2,
+            left: textHoverRect.left - 3,
+            width: textHoverRect.width + 6,
+            height: textHoverRect.height + 4,
+            outline: '2px dashed #059669',
+            backgroundColor: 'rgba(5, 150, 105, 0.08)',
+            borderRadius: '4px',
+          }}
+        >
+          <span
+            className="absolute left-0 top-0 inline-flex items-center gap-1 rounded-[4px] bg-[#059669] px-1.5 py-0.5 font-sans text-[9.5px] font-semibold text-white shadow-sm"
+            style={{
+              transform: textHoverRect.top < 24 ? 'translateY(0)' : 'translateY(-100%)',
+            }}
+          >
+            <Type className="h-2.5 w-2.5" /> Edit text
+          </span>
+        </div>
+      )}
+
+      {/* Inline Text Editor Popover */}
+      {editingText && (
+        <div
+          data-editor-overlay="true"
+          className="fixed z-[10000] w-[300px] rounded-[10px] border border-[#059669] bg-white p-3 shadow-2xl"
+          style={{
+            top: Math.min(
+              Math.max(16, editingText.top + editingText.height + 8),
+              window.innerHeight - 150
+            ),
+            left: Math.min(Math.max(16, editingText.left), window.innerWidth - 316),
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="mb-2 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#059669]">
+              <Type className="h-3 w-3" /> Edit Text
+            </span>
+            <button
+              type="button"
+              onClick={() => setEditingText(null)}
+              className="cursor-pointer rounded p-0.5 text-[#616161] hover:bg-[#F3F4F6]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <textarea
+            autoFocus
+            rows={2}
+            value={draftTextValue}
+            onChange={(e) => setDraftTextValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setEditingText(null);
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                window.parent?.postMessage(
+                  {
+                    type: 'EDITOR_SET_TEXT_OVERRIDE',
+                    originalText: editingText.originalText,
+                    newText: draftTextValue,
+                  },
+                  window.location.origin
+                );
+                setEditingText(null);
+              }
+            }}
+            className="w-full rounded-[6px] border border-[#D4D4D4] px-2.5 py-1.5 font-sans text-[12.5px] text-[#002235] focus:border-[#059669] focus:outline-none"
+          />
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                window.parent?.postMessage(
+                  {
+                    type: 'EDITOR_DELETE_TEXT_OVERRIDE',
+                    originalText: editingText.originalText,
+                  },
+                  window.location.origin
+                );
+                setEditingText(null);
+              }}
+              className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-[#616161] hover:text-[#C5283D]"
+            >
+              <RotateCcw className="h-3 w-3" /> Reset
+            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setEditingText(null)}
+                className="cursor-pointer rounded-[6px] border border-[#D4D4D4] px-2.5 py-1 text-[11px] font-medium text-[#202223]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  window.parent?.postMessage(
+                    {
+                      type: 'EDITOR_SET_TEXT_OVERRIDE',
+                      originalText: editingText.originalText,
+                      newText: draftTextValue,
+                    },
+                    window.location.origin
+                  );
+                  setEditingText(null);
+                }}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-[6px] bg-[#059669] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#047857]"
+              >
+                <Check className="h-3 w-3" /> Apply
+              </button>
+            </div>
           </div>
         </div>
       )}

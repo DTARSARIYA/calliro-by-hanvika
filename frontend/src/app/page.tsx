@@ -289,16 +289,29 @@ export default function HomePage() {
         </section>
 
         {/* S3: Shop Diamond Jewellery Online — Original Editorial 12-Col Grid */}
-        <section data-section-id="sec-categories" data-section-type="categories" data-section-label="Category Showcase" className="bg-white py-16">
-          <Container>
-            <ScrollReveal variant="fade-up" className="mb-10 flex flex-col items-center text-center">
-              <h2 className="font-display text-[32px] font-normal leading-tight tracking-[-0.01em] text-ink sm:text-[40px]">
-                Shop Diamond Jewellery Online
-              </h2>
-              <p className="mt-2 max-w-md font-sans text-xs text-stone sm:text-sm">
-                Explore every Calliro silhouette crafted for everyday wear and lasting milestones.
-              </p>
-            </ScrollReveal>
+        {(() => {
+          const catSec = themeSections?.find((s) => s.id === 'sec-categories' || s.type === 'categories') || null;
+          if (catSec && catSec.visible === false) return null;
+          return (
+            <section
+              data-section-id={catSec?.id || 'sec-categories'}
+              data-section-type="categories"
+              data-section-label={catSec?.label || 'Category Showcase'}
+              style={catSec?.style?.backgroundColor ? { backgroundColor: catSec.style.backgroundColor } : undefined}
+              className="bg-white py-16"
+            >
+              <Container>
+                <ScrollReveal variant="fade-up" className="mb-10 flex flex-col items-center text-center">
+                  <h2
+                    style={catSec?.style?.headingColor ? { color: catSec.style.headingColor } : undefined}
+                    className="font-display text-[32px] font-normal leading-tight tracking-[-0.01em] text-ink sm:text-[40px]"
+                  >
+                    {catSec?.heading || 'Shop Diamond Jewellery Online'}
+                  </h2>
+                  <p className="mt-2 max-w-md font-sans text-xs text-stone sm:text-sm">
+                    {catSec?.body || 'Explore every Calliro silhouette crafted for everyday wear and lasting milestones.'}
+                  </p>
+                </ScrollReveal>
 
             {(() => {
               const bySlug = new Map(categories.map((c) => [c.slug, c]));
@@ -366,6 +379,8 @@ export default function HomePage() {
             })()}
           </Container>
         </section>
+          );
+        })()}
 
         {/* S4: Signature Collections — 50/50 Split Editorial Accordion + Monochrome-to-Color Spotlight */}
         <SignatureCollectionsSplit
@@ -397,55 +412,103 @@ export default function HomePage() {
           themeSection={themeSections?.find((s) => s.type === 'curated_looks') || null}
         />
 
-        {/* S7: 44px Primary Marquee Strip */}
-        <div className="overflow-hidden border-y border-hairline bg-[#FFFFFF] py-3 text-[11px] font-medium tracking-[0.06em] text-heritage">
-          <div className="animate-marquee">
-            {[...TICKER_ITEMS, ...TICKER_ITEMS].map((txt, i) => (
-              <span key={i} className="mx-8 whitespace-nowrap">
-                {txt} <span className="ml-8 text-champagne">•</span>
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* S8: Diamond Jewellery by Occasion — 4-Col Tall Portrait */}
-        <ScrollReveal variant="fade-up">
-        <section className="bg-white py-14">
-          <Container>
-            <h2 className="mb-8 text-center font-display text-[30px] font-normal tracking-[-0.01em] text-ink sm:text-[36px]">
-              Diamond Jewellery by Occasion
-            </h2>
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-5">
-              {OCCASIONS.map((o) => {
-                const occImg = CALLIRO_ASSETS.occasions[o.name];
-                return (
-                  <Link
-                    key={o.name}
-                    href={`/search?q=${encodeURIComponent(o.q)}`}
-                    className="group relative flex aspect-[5/7] flex-col justify-end overflow-hidden rounded-[2px] bg-[#FFFFFF] p-4 sm:p-6"
-                  >
-                    {occImg && (
-                      <>
-                        <img
-                          src={occImg}
-                          alt={o.name}
-                          loading="lazy"
-                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
-                      </>
-                    )}
-                    <h3 className={`relative z-10 break-words font-display text-lg font-normal leading-tight sm:text-2xl lg:text-3xl ${occImg ? 'text-white' : 'text-ink group-hover:text-heritage'}`}>
-                      {o.name}
-                    </h3>
-                    <p className={`relative z-10 mt-1 text-[11px] leading-snug sm:text-xs ${occImg ? 'text-white/85' : 'text-stone'}`}>{o.note}</p>
-                  </Link>
-                );
-              })}
+        {/* S7: Primary Marquee Strip (editable in Theme Customizer) */}
+        {(() => {
+          const marqueeSec = themeSections?.find((s) => s.id === 'sec-marquee' || s.type === 'marquee') || null;
+          if (marqueeSec && marqueeSec.visible === false) return null;
+          const items: string[] = Array.isArray(marqueeSec?.config?.items) && marqueeSec.config.items.length > 0
+            ? (marqueeSec.config.items as string[])
+            : TICKER_ITEMS;
+          return (
+            <div
+              data-section-id={marqueeSec?.id || 'sec-marquee'}
+              data-section-type="marquee"
+              data-section-label={marqueeSec?.label || 'Marquee Ticker Strip'}
+              style={marqueeSec?.style?.backgroundColor ? { backgroundColor: marqueeSec.style.backgroundColor } : undefined}
+              className="overflow-hidden border-y border-hairline bg-[#FFFFFF] py-3 text-[11px] font-medium tracking-[0.06em] text-heritage"
+            >
+              <div className="animate-marquee">
+                {[...items, ...items].map((txt, i) => (
+                  <span key={i} className="mx-8 whitespace-nowrap">
+                    {txt} <span className="ml-8 text-champagne">•</span>
+                  </span>
+                ))}
+              </div>
             </div>
-          </Container>
-        </section>
-        </ScrollReveal>
+          );
+        })()}
+
+        {/* S8: Diamond Jewellery by Occasion — Editable 4-Col Tall Portrait */}
+        {(() => {
+          const occSec = themeSections?.find((s) => s.id === 'sec-occasions' || s.type === 'occasions') || null;
+          if (occSec && occSec.visible === false) return null;
+          const occItems: Array<{ id?: string; name: string; note: string; href?: string; image?: string }> =
+            Array.isArray(occSec?.config?.items) && occSec.config.items.length > 0
+              ? (occSec.config.items as Array<{ id?: string; name: string; note: string; href?: string; image?: string }>)
+              : OCCASIONS.map((o) => ({
+                  name: o.name,
+                  note: o.note,
+                  href: `/search?q=${encodeURIComponent(o.q)}`,
+                  image: CALLIRO_ASSETS.occasions[o.name],
+                }));
+          const occCols = Number(occSec?.config?.columns) || 4;
+          const occGridClass =
+            occCols === 2
+              ? 'grid grid-cols-2 gap-4 lg:gap-5'
+              : occCols === 3
+                ? 'grid grid-cols-2 gap-4 lg:grid-cols-3 lg:gap-5'
+                : 'grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-5';
+          return (
+            <ScrollReveal variant="fade-up">
+              <section
+                data-section-id={occSec?.id || 'sec-occasions'}
+                data-section-type="occasions"
+                data-section-label={occSec?.label || 'Diamond Jewellery by Occasion'}
+                style={occSec?.style?.backgroundColor ? { backgroundColor: occSec.style.backgroundColor } : undefined}
+                className="bg-white py-14"
+              >
+                <Container>
+                  <h2
+                    style={occSec?.style?.headingColor ? { color: occSec.style.headingColor } : undefined}
+                    className="mb-8 text-center font-display text-[30px] font-normal tracking-[-0.01em] text-ink sm:text-[36px]"
+                  >
+                    {occSec?.heading || 'Diamond Jewellery by Occasion'}
+                  </h2>
+                  <div className={occGridClass}>
+                    {occItems.map((o, idx) => {
+                      const occImg = o.image || CALLIRO_ASSETS.occasions[o.name];
+                      return (
+                        <Link
+                          key={o.id || `${o.name}-${idx}`}
+                          href={o.href || '/jewelry'}
+                          className="group relative flex aspect-[5/7] flex-col justify-end overflow-hidden rounded-[2px] bg-[#FFFFFF] p-4 sm:p-6"
+                        >
+                          {occImg && (
+                            <>
+                              <img
+                                src={occImg}
+                                alt={o.name}
+                                loading="lazy"
+                                className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
+                            </>
+                          )}
+                          <h3 className={`relative z-10 break-words font-display text-lg font-normal leading-tight sm:text-2xl lg:text-3xl ${occImg ? 'text-white' : 'text-ink group-hover:text-heritage'}`}>
+                            {o.name}
+                          </h3>
+                          <p className={`relative z-10 mt-1 text-[11px] leading-snug sm:text-xs ${occImg ? 'text-white/85' : 'text-stone'}`}>
+                            {o.note}
+                          </p>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </Container>
+              </section>
+            </ScrollReveal>
+          );
+        })()}
 
         {/* S8.5: Calliro Promises — 6-Col Trust Medallion Strip */}
         <Reveal>
@@ -454,103 +517,154 @@ export default function HomePage() {
           </div>
         </Reveal>
 
-        {/* S9: Personalised Services — Open Editorial 3-Column Layout */}
-        <section className="bg-[#FFFFFF] py-16">
-          <Container>
-            <h2 className="mb-10 text-center font-display text-[30px] font-normal tracking-[-0.01em] text-ink sm:text-[36px]">
-              Personalised Services
-            </h2>
-            <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
-              {[
-                {
-                  title: 'Virtual Consultation',
-                  desc: 'Connect with a Calliro specialist via video call before selecting your piece.',
-                  cta: 'Schedule a call',
-                  href: '/appointments',
-                },
-                {
-                  title: 'Custom Ring Studio',
-                  desc: 'Choose your setting, metal purity, diamond shape, carat, and engraving.',
-                  cta: 'Start designing',
-                  href: '/custom-ring-builder',
-                },
-                {
-                  title: 'Style Guide Quiz',
-                  desc: 'Match your occasion and preference against live Calliro catalogue records.',
-                  cta: 'Take the quiz',
-                  href: '/style-quiz',
-                },
-              ].map((card) => {
-                const expImg = CALLIRO_ASSETS.explore[card.title] || CALLIRO_ASSETS.explore['Style Discovery Quiz'];
-                return (
-                  <Link key={card.title} href={card.href} className="group flex flex-col">
-                    {expImg && (
-                      <div className="aspect-[4/3] w-full overflow-hidden rounded-[2px]">
-                        <img
-                          src={expImg}
-                          alt={card.title}
-                          loading="lazy"
-                          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                        />
-                      </div>
-                    )}
-                    <div className="pt-5">
-                      <h3 className="font-display text-2xl font-normal text-ink group-hover:text-heritage">
-                        {card.title}
-                      </h3>
-                      <p className="mt-1.5 text-xs leading-relaxed text-stone">{card.desc}</p>
-                      <span className="mt-3 inline-block border-b border-heritage/60 pb-0.5 text-[12px] font-medium text-heritage transition-colors group-hover:border-ink group-hover:text-ink">
-                        {card.cta}
-                      </span>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          </Container>
-        </section>
+        {/* S9: Personalised Services — Editable Open Editorial 3-Column Layout */}
+        {(() => {
+          const srvSec = themeSections?.find((s) => s.id === 'sec-services' || s.type === 'services') || null;
+          if (srvSec && srvSec.visible === false) return null;
+          const srvItems: Array<{ id?: string; title: string; desc: string; cta: string; href: string; image?: string }> =
+            Array.isArray(srvSec?.config?.items) && srvSec.config.items.length > 0
+              ? (srvSec.config.items as Array<{ id?: string; title: string; desc: string; cta: string; href: string; image?: string }>)
+              : [
+                  {
+                    title: 'Virtual Consultation',
+                    desc: 'Connect with a Calliro specialist via video call before selecting your piece.',
+                    cta: 'Schedule a call',
+                    href: '/appointments',
+                    image: CALLIRO_ASSETS.explore['Virtual Consultation'],
+                  },
+                  {
+                    title: 'Custom Ring Studio',
+                    desc: 'Choose your setting, metal purity, diamond shape, carat, and engraving.',
+                    cta: 'Start designing',
+                    href: '/custom-ring-builder',
+                    image: CALLIRO_ASSETS.explore['Custom Ring Studio'],
+                  },
+                  {
+                    title: 'Style Guide Quiz',
+                    desc: 'Match your occasion and preference against live Calliro catalogue records.',
+                    cta: 'Take the quiz',
+                    href: '/style-quiz',
+                    image: CALLIRO_ASSETS.explore['Style Discovery Quiz'],
+                  },
+                ];
+          return (
+            <section
+              data-section-id={srvSec?.id || 'sec-services'}
+              data-section-type="services"
+              data-section-label={srvSec?.label || 'Personalised Services'}
+              style={srvSec?.style?.backgroundColor ? { backgroundColor: srvSec.style.backgroundColor } : undefined}
+              className="bg-[#FFFFFF] py-16"
+            >
+              <Container>
+                <h2
+                  style={srvSec?.style?.headingColor ? { color: srvSec.style.headingColor } : undefined}
+                  className="mb-10 text-center font-display text-[30px] font-normal tracking-[-0.01em] text-ink sm:text-[36px]"
+                >
+                  {srvSec?.heading || 'Personalised Services'}
+                </h2>
+                <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+                  {srvItems.map((card, idx) => {
+                    const expImg =
+                      card.image ||
+                      CALLIRO_ASSETS.explore[card.title] ||
+                      CALLIRO_ASSETS.explore['Style Discovery Quiz'];
+                    return (
+                      <Link key={card.id || `${card.title}-${idx}`} href={card.href} className="group flex flex-col">
+                        {expImg && (
+                          <div className="aspect-[4/3] w-full overflow-hidden rounded-[2px]">
+                            <img
+                              src={expImg}
+                              alt={card.title}
+                              loading="lazy"
+                              className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                            />
+                          </div>
+                        )}
+                        <div className="pt-5">
+                          <h3 className="font-display text-2xl font-normal text-ink group-hover:text-heritage">
+                            {card.title}
+                          </h3>
+                          <p className="mt-1.5 text-xs leading-relaxed text-stone">{card.desc}</p>
+                          <span className="mt-3 inline-block border-b border-heritage/60 pb-0.5 text-[12px] font-medium text-heritage transition-colors group-hover:border-ink group-hover:text-ink">
+                            {card.cta}
+                          </span>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </Container>
+            </section>
+          );
+        })()}
 
         {/* S10: Lab Grown Diamond FAQs */}
-        <ScrollReveal variant="fade-up">
-          <div data-section-id="sec-faq" data-section-type="faq_accordion" data-section-label="FAQ Accordion">
-            <FaqAccordion />
-          </div>
-        </ScrollReveal>
-
-        {/* S11: Join the Calliro Community — Primary Newsletter Band */}
-        <ScrollReveal variant="fade-up">
-          <section data-section-id="sec-newsletter" data-section-type="newsletter" data-section-label="Newsletter Signup" className="bg-[#FFFFFF] py-14">
-            <Container>
-              <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-2">
-                <div>
-                  <h2 className="font-display text-[30px] font-normal tracking-[-0.01em] text-ink sm:text-[34px]">
-                    Join the Calliro Community
-                  </h2>
-                  <p className="mt-2 max-w-md text-sm text-stone">
-                    Receive updates on new arrivals, bespoke collections, and private consultation
-                    openings.
-                  </p>
-                </div>
-                <form onSubmit={subscribe} className="space-y-2">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Enter your email address"
-                      className="flex-1 rounded-full border border-hairline bg-white px-5 py-3 text-sm text-ink focus:border-heritage focus:outline-none"
-                    />
-                    <Button type="submit" variant="primary" size="md">
-                      Subscribe
-                    </Button>
-                  </div>
-                  {nlStatus && <p className="text-xs text-heritage">{nlStatus}</p>}
-                </form>
+        {(() => {
+          const faqSec = themeSections?.find((s) => s.id === 'sec-faq' || s.type === 'faq_accordion') || null;
+          if (faqSec && faqSec.visible === false) return null;
+          return (
+            <ScrollReveal variant="fade-up">
+              <div
+                data-section-id={faqSec?.id || 'sec-faq'}
+                data-section-type="faq_accordion"
+                data-section-label={faqSec?.label || 'FAQ Accordion'}
+              >
+                <FaqAccordion themeSection={faqSec} />
               </div>
-            </Container>
-          </section>
-        </ScrollReveal>
+            </ScrollReveal>
+          );
+        })()}
+
+        {/* S11: Join the Calliro Community — Editable Newsletter Band */}
+        {(() => {
+          const nlSec = themeSections?.find((s) => s.id === 'sec-newsletter' || s.type === 'newsletter') || null;
+          if (nlSec && nlSec.visible === false) return null;
+          const nlPlaceholder = String(nlSec?.config?.placeholder || 'Enter your email address');
+          return (
+            <ScrollReveal variant="fade-up">
+              <section
+                data-section-id={nlSec?.id || 'sec-newsletter'}
+                data-section-type="newsletter"
+                data-section-label={nlSec?.label || 'Newsletter Signup'}
+                style={nlSec?.style?.backgroundColor ? { backgroundColor: nlSec.style.backgroundColor } : undefined}
+                className="bg-[#FFFFFF] py-14"
+              >
+                <Container>
+                  <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-2">
+                    <div>
+                      <h2
+                        style={nlSec?.style?.headingColor ? { color: nlSec.style.headingColor } : undefined}
+                        className="font-display text-[30px] font-normal tracking-[-0.01em] text-ink sm:text-[34px]"
+                      >
+                        {nlSec?.heading || 'Join the Calliro Community'}
+                      </h2>
+                      <p className="mt-2 max-w-md text-sm text-stone">
+                        {nlSec?.body ||
+                          'Receive updates on new arrivals, bespoke collections, and private consultation openings.'}
+                      </p>
+                    </div>
+                    <form onSubmit={subscribe} className="space-y-2">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                        <input
+                          type="email"
+                          required
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder={nlPlaceholder}
+                          className="flex-1 rounded-full border border-hairline bg-white px-5 py-3 text-sm text-ink focus:border-heritage focus:outline-none"
+                        />
+                        <Button type="submit" variant="primary" size="md">
+                          {nlSec?.ctaLabel || 'Subscribe'}
+                        </Button>
+                      </div>
+                      {nlStatus && <p className="text-xs text-heritage">{nlStatus}</p>}
+                    </form>
+                  </div>
+                </Container>
+              </section>
+            </ScrollReveal>
+          );
+        })()}
       </main>
 
       <div data-section-id="sec-footer" data-section-type="footer" data-section-label="Footer">

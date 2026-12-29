@@ -4,9 +4,14 @@ import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
+import { useThemeTemplate } from '@/lib/useThemeTemplate';
 import { apiFetch } from '@/lib/api';
 
 export default function AppointmentsPage() {
+  const { sections: templateSections } = useThemeTemplate('page', 'appointments');
+  const mainSection =
+    templateSections.find((s) => s.id === 'page-content' || s.type === 'rich_text') || null;
   const [form, setForm] = useState({
     appointmentType: 'video_call',
     fullName: '',
@@ -44,10 +49,18 @@ export default function AppointmentsPage() {
       <Header />
       <main className="flex-1 py-14">
         <Container className="max-w-2xl">
-          <div className="rounded-sm border border-hairline bg-surface p-8">
-            <h1 className="font-display text-4xl font-medium text-ink">Book a Private Consultation</h1>
+          <div
+            data-section-id={mainSection?.id || 'page-content'}
+            data-section-type={mainSection?.type || 'rich_text'}
+            data-section-label={mainSection?.label || 'Page Content'}
+            className="rounded-sm border border-hairline bg-surface p-8"
+          >
+            <h1 className="font-display text-4xl font-medium text-ink">
+              {mainSection?.heading || 'Book a Private Consultation'}
+            </h1>
             <p className="mt-2 text-xs text-stone">
-              Schedule a Video Call or Experience Center visit. Store addresses are finalized upon client approval.
+              {mainSection?.body ||
+                'Schedule a Video Call or Experience Center visit. Store addresses are finalized upon client approval.'}
             </p>
 
             <form onSubmit={submit} className="mt-6 space-y-4">
@@ -93,6 +106,10 @@ export default function AppointmentsPage() {
             )}
           </div>
         </Container>
+        <TemplateRenderer
+          sections={templateSections}
+          excludeTypes={mainSection ? ['rich_text'] : []}
+        />
       </main>
       <Footer />
     </div>

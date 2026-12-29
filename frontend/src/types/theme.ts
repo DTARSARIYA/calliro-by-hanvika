@@ -108,6 +108,9 @@ export interface ThemeSection {
     | 'product_information'
     | 'product_grid'
     | 'brand_promises'
+    | 'occasions'
+    | 'services'
+    | 'marquee'
     | 'editorial_banner'
     | 'spotlight_banner'
     | 'image_banner'
@@ -161,6 +164,7 @@ export interface ThemeSettings {
   cardRadiusPx: number;
   containerMaxWidthPx: number;
   customCss: string;
+  textOverrides?: Record<string, string>;
 }
 
 export const DISPLAY_FONT_OPTIONS = [
@@ -189,6 +193,7 @@ export const DEFAULT_THEME_SETTINGS: ThemeSettings = {
   cardRadiusPx: 6,
   containerMaxWidthPx: 1280,
   customCss: '',
+  textOverrides: {},
 };
 
 export function applyThemeTokensToDocument(settings?: Partial<ThemeSettings> | null) {
@@ -376,6 +381,77 @@ export const DEFAULT_HOMEPAGE_SECTIONS: ThemeSection[] = [
     visible: true,
     heading: 'Our Promises',
     background: 'ivory',
+  },
+  {
+    id: 'sec-marquee',
+    type: 'marquee',
+    label: 'Marquee Ticker Strip',
+    group: 'body',
+    visible: true,
+    config: {
+      items: [
+        'Lab-Grown Diamond Jewellery',
+        'Clear INR Pricing',
+        'Video Appointments',
+        'Verified Certificates Only',
+      ],
+    },
+  },
+  {
+    id: 'sec-occasions',
+    type: 'occasions',
+    label: 'Diamond Jewellery by Occasion',
+    group: 'body',
+    visible: true,
+    heading: 'Diamond Jewellery by Occasion',
+    background: 'white',
+    config: {
+      columns: 4,
+      items: [
+        { id: 'occ-1', name: 'Engagement', note: 'Solitaires & promise rings', href: '/search?q=Bridal', image: '/images/calliro/occ-engagement.jpg' },
+        { id: 'occ-2', name: 'Wedding', note: 'Heritage & bridal creations', href: '/search?q=Bridal', image: '/images/calliro/occ-wedding.jpg' },
+        { id: 'occ-3', name: 'Anniversary', note: 'Timeless milestone gifts', href: '/search?q=Gifting', image: '/images/calliro/occ-anniversary.jpg' },
+        { id: 'occ-4', name: 'Everyday', note: 'Refined daily diamond wear', href: '/search?q=Everyday+Luxury', image: '/images/calliro/occ-everyday.jpg' },
+      ],
+    },
+  },
+  {
+    id: 'sec-services',
+    type: 'services',
+    label: 'Personalised Services',
+    group: 'body',
+    visible: true,
+    heading: 'Personalised Services',
+    background: 'white',
+    config: {
+      items: [
+        { id: 'srv-1', title: 'Virtual Consultation', desc: 'Connect with a Calliro specialist via video call before selecting your piece.', cta: 'Schedule a call', href: '/appointments', image: '/images/calliro/exp-video.jpg' },
+        { id: 'srv-2', title: 'Custom Ring Studio', desc: 'Choose your setting, metal purity, diamond shape, carat, and engraving.', cta: 'Start designing', href: '/custom-ring-builder', image: '/images/calliro/occ-engagement.jpg' },
+        { id: 'srv-3', title: 'Style Guide Quiz', desc: 'Match your occasion and preference against live Calliro catalogue records.', cta: 'Take the quiz', href: '/style-quiz', image: '/images/calliro/sig-mangalsutras.jpg' },
+      ],
+    },
+  },
+  {
+    id: 'sec-faq',
+    type: 'faq_accordion',
+    label: 'FAQ Accordion',
+    group: 'body',
+    visible: true,
+    heading: 'Frequently Asked Questions',
+    background: 'white',
+  },
+  {
+    id: 'sec-newsletter',
+    type: 'newsletter',
+    label: 'Newsletter Signup',
+    group: 'body',
+    visible: true,
+    heading: 'Join the Calliro Community',
+    body: 'Receive updates on new arrivals, bespoke collections, and private consultation openings.',
+    ctaLabel: 'Subscribe',
+    config: {
+      placeholder: 'Enter your email address',
+    },
   },
   {
     id: 'sec-footer',
