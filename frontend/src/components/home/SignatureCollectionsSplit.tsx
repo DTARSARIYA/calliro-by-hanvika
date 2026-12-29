@@ -34,7 +34,7 @@ export const DEFAULT_SPOTLIGHT_SETTINGS = {
   headingCase: 'uppercase' as 'uppercase' | 'title',
   triggerMode: 'click' as 'click' | 'hover_click',
   autoCycle: true,
-  autoCycleSeconds: 3.5,
+  autoCycleSeconds: 5,
 };
 
 const COLLECTION_SPOTLIGHT_OVERRIDES: Record<
@@ -382,22 +382,6 @@ export function SignatureCollectionsSplit({
                       </div>
                     </div>
 
-                    {/* 1.5px #003049 Progress Hairline synced to continuous 3.5s rotation */}
-                    {isOpen && canAutoRotate && (
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] overflow-hidden bg-[#003049]/12"
-                      >
-                        <div
-                          key={`prog-${safeIdx}-${cycleKey}`}
-                          style={{
-                            animationDuration: `${autoCycleMs}ms`,
-                            animationPlayState: isPaused ? 'paused' : 'running',
-                          }}
-                          className="calliro-spotlight-progress h-full w-full bg-[#003049]"
-                        />
-                      </div>
-                    )}
                   </div>
                 );
               })}

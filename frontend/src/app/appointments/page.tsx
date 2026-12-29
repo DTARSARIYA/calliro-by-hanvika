@@ -45,7 +45,6 @@ export default function AppointmentsPage() {
       <main className="flex-1 py-14">
         <Container className="max-w-2xl">
           <div className="rounded-sm border border-hairline bg-surface p-8">
-            <Badge tone="gold" className="mb-3">IN-06 • Concierge</Badge>
             <h1 className="font-display text-4xl font-medium text-ink">Book a Private Consultation</h1>
             <p className="mt-2 text-xs text-stone">
               Schedule a Video Call or Experience Center visit. Store addresses are finalized upon client approval.

@@ -41,7 +41,6 @@ export default function CertificateVaultPage() {
       <main className="flex-1 py-12">
         <Container className="max-w-4xl space-y-6">
           <div>
-            <Badge tone="gold" className="mb-2">IN-08 • Digital Vault</Badge>
             <h1 className="font-display text-4xl font-medium text-ink">Digital Certificate Vault</h1>
           </div>
 

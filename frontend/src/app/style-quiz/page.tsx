@@ -44,7 +44,6 @@ export default function StyleQuizPage() {
       <main className="flex-1 py-14">
         <Container className="max-w-4xl space-y-6">
           <div className="rounded-sm border border-hairline bg-surface p-8">
-            <Badge tone="gold" className="mb-2">IN-10 • Style Discovery</Badge>
             <h1 className="font-display text-4xl font-medium text-ink">Guided Style &amp; Occasion Quiz</h1>
             <p className="mt-2 text-xs text-stone">
               Matches real Calliro catalog records directly from SQLite. External AI LLM integration is not active.
