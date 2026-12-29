@@ -482,9 +482,81 @@ body.no-scrollbar {
 }
 
 [data-animations="off"] .anim-shimmer,
-[data-animations="off"] .calliro-preloader-bar {
+[data-animations="off"] .calliro-preloader-bar,
+[data-animations="off"] .calliro-spotlight-progress,
+[data-animations="off"] .calliro-spotlight-ken-burns,
+[data-animations="off"] .calliro-caption-lift {
   animation: none !important;
   background-image: none !important;
+}
+
+@keyframes calliro-spotlight-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes calliro-spotlight-ken-burns {
+  from { transform: scale(1.025); }
+  to { transform: scale(1); }
+}
+
+@keyframes calliro-caption-lift {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.calliro-spotlight-progress {
+  transform-origin: left center;
+  animation-name: calliro-spotlight-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.calliro-spotlight-ken-burns {
+  animation-name: calliro-spotlight-ken-burns;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: forwards;
+}
+
+.calliro-caption-lift {
+  animation: calliro-caption-lift 350ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calliro-spotlight-progress,
+  .calliro-spotlight-ken-burns,
+  .calliro-caption-lift,
+  .calliro-card-float-a,
+  .calliro-card-float-b {
+    animation: none !important;
+  }
+}
+
+@keyframes calliro-card-float-a {
+  0%, 100% { transform: translate3d(0, -4px, 0); }
+  50% { transform: translate3d(0, 4px, 0); }
+}
+
+@keyframes calliro-card-float-b {
+  0%, 100% { transform: translate3d(0, 4px, 0); }
+  50% { transform: translate3d(0, -4px, 0); }
+}
+
+.calliro-card-float-a {
+  animation-name: calliro-card-float-a;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.calliro-card-float-b {
+  animation-name: calliro-card-float-b;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+[data-animations="off"] .calliro-card-float-a,
+[data-animations="off"] .calliro-card-float-b {
+  animation: none !important;
 }
 
 .calliro-preloader-bar {

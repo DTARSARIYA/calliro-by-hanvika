@@ -37,9 +37,8 @@ export function Header({ minimal = false }: { minimal?: boolean } = {}) {
   const [tickerPaused, setTickerPaused] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeMega, setActiveMega] = useState<'all' | 'solitaires' | 'earrings' | 'necklaces' | null>(null);
-  const [cartOpen, setCartOpen] = useState(false);
   const { customer } = useAuth();
-  const { cart } = useCart();
+  const { cart, drawerOpen, openCartDrawer, closeCartDrawer } = useCart();
 
   useEffect(() => {
     if (tickerPaused) return;
@@ -119,7 +118,7 @@ export function Header({ minimal = false }: { minimal?: boolean } = {}) {
             </Link>
             <button
               type="button"
-              onClick={() => setCartOpen(true)}
+              onClick={openCartDrawer}
               aria-label="Open Bag"
               className="relative p-1 text-ink hover:text-heritage"
             >
@@ -269,7 +268,7 @@ export function Header({ minimal = false }: { minimal?: boolean } = {}) {
         </nav>
       )}
 
-      <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
+      <CartDrawer open={drawerOpen} onClose={closeCartDrawer} />
     </header>
   );
 }

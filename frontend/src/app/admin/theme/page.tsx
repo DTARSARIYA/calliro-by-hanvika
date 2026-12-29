@@ -1496,6 +1496,38 @@ export default function ThemeCustomizerPage() {
                           className="w-full accent-[#003049]"
                         />
                       </label>
+                      <label className="flex cursor-pointer items-center justify-between">
+                        <span>Auto-Rotate Collections</span>
+                        <input
+                          type="checkbox"
+                          checked={selected.config?.autoCycle ?? true}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), autoCycle: e.target.checked },
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block">Rotation Interval</span>
+                        <select
+                          value={String(selected.config?.autoCycleSeconds ?? 3.5)}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: {
+                                ...(selected.config || {}),
+                                autoCycleSeconds: Number(e.target.value),
+                              },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="3">3 seconds</option>
+                          <option value="3.5">3.5 seconds (Default)</option>
+                          <option value="4">4 seconds</option>
+                          <option value="5">5 seconds</option>
+                        </select>
+                      </label>
                       <label className="block">
                         <div className="mb-1 flex justify-between">
                           <span>Outer Grayscale</span>
@@ -1563,8 +1595,114 @@ export default function ThemeCustomizerPage() {
                   {selected.type === 'featured_products' && (
                     <div className="space-y-3 border-t border-[#EFEFEF] pt-3">
                       <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#003049]">
-                        Horizontal Scroller
+                        Editorial Collage &amp; Scroller
                       </p>
+                      <label className="block">
+                        <span className="mb-1 block">Layout Style</span>
+                        <select
+                          value={selected.config?.layoutStyle || 'editorial_collage'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), layoutStyle: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="editorial_collage">Editorial Collage (Default)</option>
+                          <option value="classic_carousel">Classic Product Cards</option>
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block">Tile Radius (Editorial Collage)</span>
+                        <select
+                          value={selected.config?.tileRadius || 'sharp'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), tileRadius: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="sharp">Sharp (2px)</option>
+                          <option value="soft">Soft (8px)</option>
+                        </select>
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-between">
+                        <span>Show Category Tabs</span>
+                        <input
+                          type="checkbox"
+                          checked={selected.config?.showCategoryTabs !== false}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), showCategoryTabs: e.target.checked },
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-between">
+                        <span>Enable Staggered Parallax</span>
+                        <input
+                          type="checkbox"
+                          checked={selected.config?.enableParallax !== false}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), enableParallax: e.target.checked },
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block">Side Editorial Image URL</span>
+                        <input
+                          type="text"
+                          value={selected.config?.sideImageUrl || '/images/calliro/cat-engagement-rings.avif'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), sideImageUrl: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] px-2.5 py-1.5 text-[12px]"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block">Scatter Intensity</span>
+                        <select
+                          value={selected.config?.scatterIntensity || 'bold'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), scatterIntensity: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="bold">Bold (Default)</option>
+                          <option value="subtle">Subtle</option>
+                        </select>
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-between">
+                        <span>Show Background Watermark</span>
+                        <input
+                          type="checkbox"
+                          checked={selected.config?.showWatermark !== false}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), showWatermark: e.target.checked },
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-between">
+                        <span>Hover Spotlight Effect</span>
+                        <input
+                          type="checkbox"
+                          checked={selected.config?.hoverSpotlight !== false}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), hoverSpotlight: e.target.checked },
+                            })
+                          }
+                        />
+                      </label>
                       <label className="block">
                         <span className="mb-1 block">Layout Mode</span>
                         <select
