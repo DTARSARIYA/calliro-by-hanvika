@@ -4,8 +4,10 @@ import Link from '@/compat/link';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
+import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
 import { apiFetch } from '@/lib/api';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
+import { useThemeTemplate } from '@/lib/useThemeTemplate';
 
 const POLICY_TITLES: Record<string, string> = {
   shipping: 'Shipping & Insured Delivery',
@@ -28,10 +30,11 @@ interface CmsPolicyData {
 export default function PolicyPage() {
   const { slug = '' } = useParams<{ slug: string }>();
   const [cms, setCms] = useState<CmsPolicyData | null>(null);
+  const { sections: templateSections, seo } = useThemeTemplate('page', slug);
 
   const fallbackTitle = POLICY_TITLES[slug] || 'Store Policy';
   const title = cms?.title || fallbackTitle;
-  useDocumentMeta(cms?.seoTitle || title);
+  useDocumentMeta(seo?.metaTitle || cms?.seoTitle || title, seo?.metaDescription || undefined);
 
   useEffect(() => {
     const lookupSlug = slug === 'returns-exchange' ? 'returns' : slug === 'buyback' ? 'buyback-exchange' : slug;
@@ -44,7 +47,12 @@ export default function PolicyPage() {
     <div className="flex min-h-screen flex-col bg-white">
       <Header />
       <main className="flex-1 py-16">
-        <Container className="max-w-3xl">
+        <Container
+          className="max-w-3xl"
+          data-section-id="policy-main"
+          data-section-type="rich_text"
+          data-section-label="Policy Content"
+        >
           <div className="border border-hairline bg-surface p-8 sm:p-10">
             <p className="mb-3 font-sans text-[11px] font-medium uppercase tracking-[0.12em] text-champagne-dark">
               Calliro Policy Information
@@ -73,6 +81,7 @@ export default function PolicyPage() {
             </div>
           </div>
         </Container>
+        <TemplateRenderer sections={templateSections} />
       </main>
       <Footer />
     </div>

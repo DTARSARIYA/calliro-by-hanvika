@@ -12,6 +12,7 @@ import { apiFetch } from '@/lib/api';
 import { ProductCard } from '@/components/catalog/ProductCard';
 import { ProductGridSkeleton } from '@/components/ui/Skeletons';
 import type { ProductListItem } from '@/types';
+import type { ThemeSection } from '@/types/theme';
 
 interface PendantsCollectionViewProps {
   category?: string;
@@ -22,6 +23,7 @@ interface PendantsCollectionViewProps {
   initialMinPrice?: string;
   initialMaxPrice?: string;
   initialSort?: string;
+  themeSection?: ThemeSection | null;
 }
 
 interface FilterGroup {
@@ -172,9 +174,61 @@ export function PendantsCollectionView({
   initialPurity = '',
   initialShape = '',
   initialSort = 'featured',
+  themeSection,
 }: PendantsCollectionViewProps) {
+  const cfg = (themeSection?.config || {}) as {
+    showBanner?: boolean;
+    bannerImageUrl?: string;
+    bannerHeightPx?: number;
+    bannerOverlayOpacity?: number;
+    bannerHeadingOverride?: string;
+    bannerSubtitle?: string;
+    bannerTextAlign?: 'left' | 'center';
+    desktopCols?: 3 | 4;
+    mobileCols?: 1 | 2;
+    showCount?: boolean;
+    showSort?: boolean;
+    showFilters?: boolean;
+    showChips?: boolean;
+    showSeoDirectory?: boolean;
+    hiddenFilterIds?: string[];
+    emptyHeading?: string;
+    emptyCtaLabel?: string;
+  };
+  const showBanner = cfg.showBanner !== false;
+  const bannerImageUrl = cfg.bannerImageUrl || themeSection?.mediaUrl || '/images/calliro/pendants-discount-banner.png';
+  const bannerHeightPx =
+    typeof cfg.bannerHeightPx === 'number' && cfg.bannerHeightPx >= 140
+      ? Math.min(420, cfg.bannerHeightPx)
+      : 210;
+  const bannerOverlayOpacity =
+    typeof cfg.bannerOverlayOpacity === 'number'
+      ? Math.max(0, Math.min(80, cfg.bannerOverlayOpacity))
+      : 0;
+  const bannerAlignCenter = cfg.bannerTextAlign === 'center';
+  const desktopColsCls = cfg.desktopCols === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4';
+  const mobileColsCls = cfg.mobileCols === 1 ? 'grid-cols-1' : 'grid-cols-2';
+  const gridColsClass = `grid ${mobileColsCls} gap-x-4 gap-y-8 md:grid-cols-3 ${desktopColsCls} lg:gap-x-6 lg:gap-y-10`;
+  const showCount = cfg.showCount !== false;
+  const showSort = cfg.showSort !== false;
+  const showFilters = cfg.showFilters !== false;
+  const showChips = cfg.showChips !== false;
+  const showSeoDirectory = cfg.showSeoDirectory !== false;
+  const hiddenFilterSet = useMemo(
+    () => new Set(Array.isArray(cfg.hiddenFilterIds) ? cfg.hiddenFilterIds : []),
+    [cfg.hiddenFilterIds]
+  );
+  const visibleFilterGroups = useMemo(
+    () => FILTER_GROUPS.filter((g) => !hiddenFilterSet.has(g.id)),
+    [hiddenFilterSet]
+  );
+  const emptyHeading = cfg.emptyHeading || 'No pieces match those filters';
+  const emptyCtaLabel = cfg.emptyCtaLabel || 'Clear All Filters';
+
   const displayTitle =
-    categoryName || category.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    cfg.bannerHeadingOverride?.trim() ||
+    categoryName ||
+    category.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
   const [liveProducts, setLiveProducts] = useState<ProductListItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -385,11 +439,25 @@ export function PendantsCollectionView({
   return (
     <div className="overflow-x-clip bg-[#FFFFFF] font-sans text-[#003049]">
       {/* 1. Split Collection Hero Banner */}
-      <section className="mb-7 grid overflow-hidden rounded-[12px] border border-[color:var(--color-hairline)] bg-[var(--color-surface-soft)] md:grid-cols-[1.2fr_0.8fr]">
-        <div className="flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-10">
+      {showBanner && (
+      <section
+        data-block-id="col-banner"
+        data-block-label="Collection Banner"
+        className="mb-7 grid overflow-hidden rounded-[12px] border border-[color:var(--color-hairline)] bg-[var(--color-surface-soft)] md:grid-cols-[1.2fr_0.8fr]"
+      >
+        <div
+          className={`flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-10 ${
+            bannerAlignCenter ? 'items-center text-center' : ''
+          }`}
+        >
           <h1 className="font-display text-[32px] font-normal leading-tight text-[#003049] sm:text-[40px]">
             {displayTitle}
           </h1>
+          {cfg.bannerSubtitle && (
+            <p className="mt-2 max-w-xl text-[13.5px] leading-relaxed text-[#003049]/75">
+              {cfg.bannerSubtitle}
+            </p>
+          )}
           <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-[12.5px] text-[#003049]">
             <span className="inline-flex items-center gap-2">
               <Truck className="h-4 w-4 text-[#003049]" />
@@ -405,18 +473,31 @@ export function PendantsCollectionView({
             </span>
           </div>
         </div>
-        <div className="relative hidden h-[210px] overflow-hidden md:block">
+        <div
+          style={{ height: `${bannerHeightPx}px` }}
+          className="relative hidden overflow-hidden md:block"
+        >
           <img
-            src="/images/calliro/pendants-discount-banner.png"
+            src={bannerImageUrl}
             alt={`${displayTitle} Collection`}
             className="h-full w-full object-cover object-center"
           />
+          {bannerOverlayOpacity > 0 && (
+            <div
+              aria-hidden="true"
+              style={{ backgroundColor: `rgba(0, 48, 73, ${bannerOverlayOpacity / 100})` }}
+              className="pointer-events-none absolute inset-0"
+            />
+          )}
         </div>
       </section>
+      )}
 
       {/* 2. Horizontal Dropdown Filter Bar */}
       <div
         ref={filterBarRef}
+        data-block-id="col-filters"
+        data-block-label="Filter & Sort Bar"
         className="relative z-30 border-y border-[color:var(--color-hairline)] bg-[#FFFFFF] py-3.5"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -438,8 +519,9 @@ export function PendantsCollectionView({
           </div>
 
           {/* Desktop (>= 1024px): Inline Dropdown Triggers */}
+          {showFilters ? (
           <div className="hidden min-w-0 flex-1 flex-wrap items-center gap-2 lg:flex">
-            {FILTER_GROUPS.map((group) => {
+            {visibleFilterGroups.map((group) => {
               const selected = selectedFilters[group.id] || [];
               const isOpen = openDropdownId === group.id;
               const isRightAligned = alignRightId === group.id;
@@ -519,13 +601,19 @@ export function PendantsCollectionView({
               );
             })}
           </div>
+          ) : (
+            <div className="hidden flex-1 lg:block" />
+          )}
 
           {/* Right Side: Total Results Count + Sort Dropdown */}
           <div className="flex shrink-0 items-center gap-3">
-            <span className="tabular-nums text-[13px] font-medium text-[#003049]/65">
-              {filteredItems.length} {filteredItems.length === 1 ? 'piece' : 'pieces'}
-            </span>
+            {showCount && (
+              <span className="tabular-nums text-[13px] font-medium text-[#003049]/65">
+                {filteredItems.length} {filteredItems.length === 1 ? 'piece' : 'pieces'}
+              </span>
+            )}
 
+            {showSort && (
             <div className="relative">
               <button
                 type="button"
@@ -577,12 +665,13 @@ export function PendantsCollectionView({
                 </div>
               )}
             </div>
+            )}
           </div>
         </div>
       </div>
 
       {/* 3. Active Filter Chips Row */}
-      {activeChips.length > 0 && (
+      {showChips && activeChips.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {activeChips.map((chip) => (
             <button
@@ -606,7 +695,7 @@ export function PendantsCollectionView({
       )}
 
       {/* 4. Full-Width Product Grid (sidebar width reclaimed!) */}
-      <div className="mt-7">
+      <div data-block-id="col-grid-items" data-block-label="Product Grid" className="mt-7">
         {loading ? (
           <ProductGridSkeleton count={8} />
         ) : loadError ? (
@@ -617,19 +706,19 @@ export function PendantsCollectionView({
         ) : filteredItems.length === 0 ? (
           <div className="rounded-[12px] border border-dashed border-[color:var(--color-hairline)] px-6 py-16 text-center">
             <p className="font-display text-2xl text-[#003049]">
-              No pieces match those filters
+              {emptyHeading}
             </p>
             <button
               type="button"
               onClick={clearAllFilters}
               className="mt-5 cursor-pointer rounded-full border border-[#003049] px-6 py-2.5 text-[12px] font-medium uppercase tracking-[0.08em] text-[#003049] transition-colors hover:bg-[#003049] hover:text-[#FFFFFF]"
             >
-              Clear All Filters
+              {emptyCtaLabel}
             </button>
           </div>
         ) : (
           <div className="space-y-10">
-            <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10">
+            <div className={gridColsClass}>
               {firstRowCards.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
@@ -639,7 +728,7 @@ export function PendantsCollectionView({
             <div className="overflow-hidden rounded-[12px] border border-[color:var(--color-hairline)] bg-[var(--color-surface-soft)]">
               <Link href="/appointments" className="block">
                 <img
-                  src="/images/calliro/pendants-discount-banner.png"
+                  src={bannerImageUrl}
                   alt="Special Collection Offer"
                   className="h-[180px] w-full object-cover object-center sm:h-[220px]"
                 />
@@ -647,7 +736,7 @@ export function PendantsCollectionView({
             </div>
 
             {remainingCards.length > 0 && (
-              <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10">
+              <div className={gridColsClass}>
                 {remainingCards.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
@@ -658,7 +747,12 @@ export function PendantsCollectionView({
       </div>
 
       {/* 5. Bottom SEO / Collection Internal-Link Directory */}
-      <section className="mt-16 border-t border-[color:var(--color-hairline)] pt-10">
+      {showSeoDirectory && (
+      <section
+        data-block-id="col-seo"
+        data-block-label="SEO Directory"
+        className="mt-16 border-t border-[color:var(--color-hairline)] pt-10"
+      >
         <div className="space-y-4">
           {SEO_DIRECTORY.map((group) => (
             <div key={group.title} className="text-[12.5px] leading-relaxed">
@@ -680,6 +774,7 @@ export function PendantsCollectionView({
           ))}
         </div>
       </section>
+      )}
 
       {/* Mobile / Tablet Filter Drawer (no Store Pickup) */}
       {mobileFiltersOpen && (

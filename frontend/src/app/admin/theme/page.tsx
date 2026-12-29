@@ -7,6 +7,7 @@ import {
   Copy,
   Eye,
   EyeOff,
+  GripVertical,
   History,
   Monitor,
   MoreHorizontal,
@@ -54,6 +55,7 @@ import {
   type ThemeBlock,
   type ThemeSection,
   type ThemeSettings,
+  type ThemeTemplateSeo,
   type ThemeTemplateSummary,
 } from '@/types/theme';
 
@@ -76,6 +78,11 @@ export default function ThemeCustomizerPage() {
 
   const [sections, setSections] = useState<ThemeSection[]>(DEFAULT_HOMEPAGE_SECTIONS);
   const [themeSettings, setThemeSettings] = useState<ThemeSettings>(DEFAULT_THEME_SETTINGS);
+  const [templateSeo, setTemplateSeo] = useState<ThemeTemplateSeo>({
+    metaTitle: '',
+    metaDescription: '',
+    ogImage: '',
+  });
   const [selectedId, setSelectedId] = useState<string>('sec-hero');
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [expandedSectionIds, setExpandedSectionIds] = useState<Record<string, boolean>>({ 'sec-hero': true });
@@ -105,7 +112,9 @@ export default function ThemeCustomizerPage() {
   const [resetConfirm, setResetConfirm] = useState<null | 'section' | 'settings' | 'all'>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [versionHistoryOpen, setVersionHistoryOpen] = useState(false);
-  const [mediaTarget, setMediaTarget] = useState<null | { kind: 'desktop' | 'mobile' | 'section' | 'logo' }>(null);
+  const [mediaTarget, setMediaTarget] = useState<null | { kind: 'desktop' | 'mobile' | 'section' | 'logo' | 'og' }>(null);
+  const [dragSectionId, setDragSectionId] = useState<string | null>(null);
+  const [dragOverSectionId, setDragOverSectionId] = useState<string | null>(null);
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const canvasRef = useRef<HTMLDivElement | null>(null);
@@ -130,6 +139,7 @@ export default function ThemeCustomizerPage() {
           id: number;
           draft: ThemeSection[];
           settings?: ThemeSettings | null;
+          seo?: ThemeTemplateSeo | null;
           assignedIds: number[];
           hasDraftChanges: boolean;
         }>(`/admin/cms/theme/templates/${tmpl.id}`, {
@@ -141,6 +151,11 @@ export default function ThemeCustomizerPage() {
         if (res.data.settings) {
           setThemeSettings({ ...DEFAULT_THEME_SETTINGS, ...res.data.settings });
         }
+        setTemplateSeo({
+          metaTitle: res.data.seo?.metaTitle || '',
+          metaDescription: res.data.seo?.metaDescription || '',
+          ogImage: res.data.seo?.ogImage || '',
+        });
         const loadedSections =
           res.data.draft && res.data.draft.length > 0
             ? res.data.draft
@@ -194,6 +209,7 @@ export default function ThemeCustomizerPage() {
           type: 'CALLIRO_THEME_PREVIEW',
           sections: nextSections,
           settings: nextSettings,
+          seo: templateSeo,
           activeHeroSlideIndex: slideIdx,
         },
         window.location.origin
@@ -203,7 +219,7 @@ export default function ThemeCustomizerPage() {
         window.location.origin
       );
     },
-    [inspectMode]
+    [inspectMode, templateSeo]
   );
 
   useEffect(() => {
@@ -223,8 +239,10 @@ export default function ThemeCustomizerPage() {
       if (e.data?.type === 'CALLIRO_PREVIEW_READY') {
         pushPreview(sections, themeSettings, activeSlideIdx);
       }
-      if (e.data?.type === 'EDITOR_SELECT_NODE' && e.data.sectionId) {
-        const match = sections.find((s) => s.id === e.data.sectionId);
+      if (e.data?.type === 'EDITOR_SELECT_NODE' && (e.data.sectionId || e.data.sectionType)) {
+        const match =
+          sections.find((s) => s.id === e.data.sectionId) ||
+          (e.data.sectionType ? sections.find((s) => s.type === e.data.sectionType) : undefined);
         if (match) {
           setSelectedId(match.id);
           setSelectedBlockId(e.data.blockId || null);
@@ -423,6 +441,20 @@ export default function ThemeCustomizerPage() {
     setActiveSlideIdx(Math.max(0, idx - 1));
   }
 
+  function reorderSectionByDrop(sourceId: string, targetId: string) {
+    if (!sourceId || !targetId || sourceId === targetId) return;
+    const fromIdx = sections.findIndex((s) => s.id === sourceId);
+    const toIdx = sections.findIndex((s) => s.id === targetId);
+    if (fromIdx < 0 || toIdx < 0) return;
+    if ((sections[fromIdx].group || 'body') !== (sections[toIdx].group || 'body')) return;
+    pushHistory(sections, themeSettings);
+    const copy = [...sections];
+    const [moved] = copy.splice(fromIdx, 1);
+    copy.splice(toIdx, 0, moved);
+    setSections(copy);
+    setDirty(true);
+  }
+
   function moveSection(id: string, dir: -1 | 1) {
     const idx = sections.findIndex((s) => s.id === id);
     const target = idx + dir;
@@ -443,7 +475,7 @@ export default function ThemeCustomizerPage() {
         await apiFetch(`/admin/cms/theme/templates/${activeTemplate.id}/draft`, {
           method: 'PUT',
           headers: { Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ sections, settings: themeSettings }),
+          body: JSON.stringify({ sections, settings: themeSettings, seo: templateSeo }),
         });
       } else {
         await apiFetch('/admin/cms/theme/home', {
@@ -469,7 +501,7 @@ export default function ThemeCustomizerPage() {
         await apiFetch(`/admin/cms/theme/templates/${activeTemplate.id}/draft`, {
           method: 'PUT',
           headers: { Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ sections, settings: themeSettings }),
+          body: JSON.stringify({ sections, settings: themeSettings, seo: templateSeo }),
         });
         await apiFetch(`/admin/cms/theme/templates/${activeTemplate.id}/publish`, {
           method: 'POST',
@@ -734,8 +766,42 @@ export default function ThemeCustomizerPage() {
     const allowedBlocks = getAllowedBlocksForSection(sec.type);
     const hasBlocksArea = allowedBlocks.length > 0 || (sec.blocks && sec.blocks.length > 0);
 
+    const isBodySection = !sec.group || sec.group === 'body';
+    const isDragTarget = dragOverSectionId === sec.id && dragSectionId !== sec.id;
+
     return (
-      <div key={sec.id}>
+      <div
+        key={sec.id}
+        draggable={isBodySection}
+        onDragStart={(e) => {
+          if (!isBodySection) return;
+          setDragSectionId(sec.id);
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', sec.id);
+        }}
+        onDragOver={(e) => {
+          if (!isBodySection || !dragSectionId || dragSectionId === sec.id) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          if (dragOverSectionId !== sec.id) setDragOverSectionId(sec.id);
+        }}
+        onDragLeave={() => {
+          if (dragOverSectionId === sec.id) setDragOverSectionId(null);
+        }}
+        onDrop={(e) => {
+          if (!isBodySection) return;
+          e.preventDefault();
+          const sourceId = dragSectionId || e.dataTransfer.getData('text/plain');
+          setDragSectionId(null);
+          setDragOverSectionId(null);
+          reorderSectionByDrop(sourceId, sec.id);
+        }}
+        onDragEnd={() => {
+          setDragSectionId(null);
+          setDragOverSectionId(null);
+        }}
+        className={isDragTarget ? 'border-t-2 border-[#003049]' : ''}
+      >
         <div
           onClick={() => {
             setSelectedId(sec.id);
@@ -747,9 +813,17 @@ export default function ThemeCustomizerPage() {
           }}
           className={`flex min-h-[40px] cursor-pointer items-center justify-between gap-1.5 px-3 py-2 transition-colors ${
             isSel ? 'bg-[#FFFFFF] text-[#003049]' : 'hover:bg-[#FAFAFA]'
-          }`}
+          } ${dragSectionId === sec.id ? 'opacity-45' : ''}`}
         >
           <div className="flex min-w-0 items-center gap-1.5">
+            {isBodySection && (
+              <span
+                title="Drag to reorder"
+                className="cursor-grab text-[#9A9A9A] hover:text-[#003049] active:cursor-grabbing"
+              >
+                <GripVertical className="h-3.5 w-3.5" />
+              </span>
+            )}
             {hasBlocksArea ? (
               <button
                 type="button"
@@ -1139,6 +1213,24 @@ export default function ThemeCustomizerPage() {
                 </div>
                 <div className="divide-y divide-[#F1F1F1]">{bodySections.map(renderSectionRow)}</div>
 
+                {(activeTemplate?.resourceType === 'product' ||
+                  activeTemplate?.resourceType === 'collection') && (
+                  <div className="border-t border-[#EFEFEF] bg-[#FAF8F5]/60 px-3 py-2 text-[11px]">
+                    <a
+                      href={
+                        activeTemplate.resourceType === 'product'
+                          ? '/admin/products'
+                          : '/admin/categories'
+                      }
+                      className="font-medium text-[#003049] hover:underline"
+                    >
+                      {activeTemplate.resourceType === 'product'
+                        ? 'Edit product data →'
+                        : 'Manage collections →'}
+                    </a>
+                  </div>
+                )}
+
                 <p className="bg-[#FAFAFA] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-[#616161]">
                   Footer
                 </p>
@@ -1146,6 +1238,70 @@ export default function ThemeCustomizerPage() {
               </div>
             ) : (
               <div className="no-scrollbar flex-1 space-y-4 overflow-y-auto p-3.5 text-[12px]">
+                {/* Per-Page SEO Card */}
+                <div className="space-y-2.5 rounded-lg border border-[#E3E3E3] bg-[#FAFAFA] p-3">
+                  <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#003049]">
+                    Page SEO — {activeTemplate ? activeTemplate.name : 'Home page'}
+                  </p>
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-medium text-[#303030]">Meta Title</span>
+                    <input
+                      type="text"
+                      value={templateSeo.metaTitle || ''}
+                      onChange={(e) => {
+                        setTemplateSeo((prev) => ({ ...prev, metaTitle: e.target.value }));
+                        setDirty(true);
+                      }}
+                      placeholder="Calliro by Hanvika — Fine Jewellery"
+                      className="w-full rounded-md border border-[#D4D4D4] bg-white px-2.5 py-1.5 text-[12px] text-[#202223] focus:border-[#003049] focus:outline-none"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-medium text-[#303030]">Meta Description</span>
+                    <textarea
+                      rows={2}
+                      value={templateSeo.metaDescription || ''}
+                      onChange={(e) => {
+                        setTemplateSeo((prev) => ({ ...prev, metaDescription: e.target.value }));
+                        setDirty(true);
+                      }}
+                      placeholder="Describe this page for search results…"
+                      className="w-full resize-none rounded-md border border-[#D4D4D4] bg-white px-2.5 py-1.5 text-[12px] text-[#202223] focus:border-[#003049] focus:outline-none"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-medium text-[#303030]">OG Image URL</span>
+                      <button
+                        type="button"
+                        onClick={() => setMediaTarget({ kind: 'og' })}
+                        className="cursor-pointer text-[10.5px] font-semibold text-[#003049] hover:underline"
+                      >
+                        Media Library
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={templateSeo.ogImage || ''}
+                      onChange={(e) => {
+                        setTemplateSeo((prev) => ({ ...prev, ogImage: e.target.value }));
+                        setDirty(true);
+                      }}
+                      placeholder="/images/calliro/..."
+                      className="w-full rounded-md border border-[#D4D4D4] bg-white px-2.5 py-1.5 text-[12px] text-[#202223] focus:border-[#003049] focus:outline-none"
+                    />
+                  </label>
+                  {templateSeo.ogImage && (
+                    <div className="overflow-hidden rounded border border-[#E3E3E3] bg-white">
+                      <img
+                        src={templateSeo.ogImage}
+                        alt="OG preview"
+                        className="h-20 w-full object-cover"
+                      />
+                    </div>
+                  )}
+                </div>
+
                 <div className="space-y-2.5">
                   <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#616161]">Colors</p>
                   {([
@@ -1280,8 +1436,13 @@ export default function ThemeCustomizerPage() {
         {rightOpen && (
           <aside className="flex w-[344px] shrink-0 flex-col border-l border-[#DCDCDC] bg-white">
             <div className="border-b border-[#EFEFEF] px-4 py-3">
+              <p className="mb-0.5 truncate text-[10px] font-medium uppercase tracking-[0.06em] text-[#616161]">
+                {activeTemplate ? activeTemplate.name : 'Home page'}
+                {selected ? ` › ${selected.label}` : ''}
+                {selectedBlock ? ` › ${selectedBlock.label}` : ''}
+              </p>
               <p className="truncate text-[14px] font-semibold text-[#002235]">
-                {selected ? selected.label : 'Select a section'}
+                {selectedBlock ? selectedBlock.label : selected ? selected.label : 'Select a section'}
               </p>
             </div>
             <div className="grid h-10 grid-cols-3 border-b border-[#EFEFEF] text-[13px] font-semibold">
@@ -2186,6 +2347,7 @@ export default function ThemeCustomizerPage() {
           if (mediaTarget?.kind === 'desktop') updateSlide({ desktopImage: url });
           else if (mediaTarget?.kind === 'mobile') updateSlide({ mobileImage: url });
           else if (mediaTarget?.kind === 'logo' && selected) updateSection(selected.id, { config: { ...(selected.config || {}), logoUrl: url } });
+          else if (mediaTarget?.kind === 'og') { setTemplateSeo((prev) => ({ ...prev, ogImage: url })); setDirty(true); }
           else if (mediaTarget?.kind === 'section' && selected) updateSection(selected.id, { mediaUrl: url });
         }}
       />

@@ -145,6 +145,12 @@ export interface ThemeSection {
   config?: Record<string, any>;
 }
 
+export interface ThemeTemplateSeo {
+  metaTitle?: string;
+  metaDescription?: string;
+  ogImage?: string;
+}
+
 export interface ThemeSettings {
   primaryColor: string;
   ivoryColor: string;

@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useParams 
 import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
 import { AdminAuthProvider } from '@/context/AdminAuthContext';
+import { CmsBootstrapProvider } from '@/context/CmsBootstrapContext';
 import { Preloader } from '@/components/ui/Preloader';
 import { PageTransition } from '@/components/ui/PageTransition';
 import { ThemePreviewInspector } from '@/components/editor/ThemePreviewInspector';
@@ -95,6 +96,7 @@ export default function App() {
     <BrowserRouter>
       <ScrollToTop />
       <Preloader />
+      <CmsBootstrapProvider>
       <AuthProvider>
         <CartProvider>
           <PageTransition>
@@ -182,6 +184,7 @@ export default function App() {
           <ThemePreviewInspector />
         </CartProvider>
       </AuthProvider>
+      </CmsBootstrapProvider>
     </BrowserRouter>
   );
 }

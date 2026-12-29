@@ -5,8 +5,10 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { CmsPageSkeleton } from '@/components/ui/Skeletons';
+import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
 import { apiFetch } from '@/lib/api';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
+import { useThemeTemplate } from '@/lib/useThemeTemplate';
 
 interface PublicCmsPage {
   slug: string;
@@ -22,8 +24,12 @@ export default function CmsPublicPage() {
   const { slug = '' } = useParams<{ slug: string }>();
   const [page, setPage] = useState<PublicCmsPage | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const { sections: templateSections, seo } = useThemeTemplate('page', slug);
 
-  useDocumentMeta(page?.seoTitle || page?.title || 'Calliro by Hanvika');
+  useDocumentMeta(
+    seo?.metaTitle || page?.seoTitle || page?.title || 'Calliro by Hanvika',
+    seo?.metaDescription || page?.seoDescription || undefined
+  );
 
   useEffect(() => {
     setNotFound(false);
@@ -36,7 +42,12 @@ export default function CmsPublicPage() {
     <div className="flex min-h-screen flex-col bg-white">
       <Header />
       <main className="flex-1 py-16">
-        <Container className="max-w-3xl">
+        <Container
+          className="max-w-3xl"
+          data-section-id="cms-page-main"
+          data-section-type="rich_text"
+          data-section-label="Page Content"
+        >
           {notFound ? (
             <div className="border border-[#DBE2E6] bg-[#FFFFFF] p-10 text-center">
               <h1 className="font-display text-3xl text-ink">Page not found</h1>
@@ -69,6 +80,7 @@ export default function CmsPublicPage() {
             </article>
           )}
         </Container>
+        <TemplateRenderer sections={templateSections} />
       </main>
       <Footer />
     </div>
