@@ -145,7 +145,7 @@ export default function HomePage() {
   const [productsRetryKey, setProductsRetryKey] = useState(0);
   const [email, setEmail] = useState('');
   const [nlStatus, setNlStatus] = useState<string | null>(null);
-  const { sections: homeTemplateSections, seo: homeSeo } = useThemeTemplate('home');
+  const { sections: homeTemplateSections, seo: homeSeo, loading: homeTemplateLoading } = useThemeTemplate('home');
   const [previewHeroSlideIdx, setPreviewHeroSlideIdx] = useState<number | undefined>(undefined);
 
   useDocumentMeta(
@@ -214,6 +214,21 @@ export default function HomePage() {
   const looksSection = themeSections?.find((s) => s.type === 'curated_looks');
   const looksVisible = looksSection ? looksSection.visible !== false : true;
 
+  // Dynamic alternating section surfaces (primary -> light -> primary -> light ...) based on visible order
+  let visibleSurfaceIdx = 0;
+  const nextSurface = (isVisible: boolean): 'light' | 'primary' => {
+    if (!isVisible) return 'light';
+    const s = visibleSurfaceIdx % 2 === 0 ? 'primary' : 'light';
+    visibleSurfaceIdx += 1;
+    return s;
+  };
+  const promisesSurface = nextSurface(promisesVisible);
+  const categoriesSurface = nextSurface(categoriesVisible);
+  const collectionsSurface = nextSurface(collectionsVisible);
+  const featuredSurface = nextSurface(featuredVisible);
+  const shapesSurface = nextSurface(shapesVisible);
+  const looksSurface = nextSurface(looksVisible);
+
   useEffect(() => {
     let cancelled = false;
     setProductsLoading(true);
@@ -271,28 +286,35 @@ export default function HomePage() {
               activeSlideIndex={previewHeroSlideIdx}
               sectionStyle={heroSection?.style}
               sectionAdvanced={heroSection?.advanced}
+              loading={homeTemplateLoading}
             />
           </div>
         )}
 
         {/* S2: 4-Col Trust Strip */}
         {promisesVisible && (
-        <section data-section-id={promisesSection?.id || 'sec-promises'} data-section-type="brand_promises" data-section-label="Trust Promises Strip" className="border-b border-hairline bg-white">
+        <section
+          data-surface={promisesSurface}
+          data-section-id={promisesSection?.id || 'sec-promises'}
+          data-section-type="brand_promises"
+          data-section-label="Trust Promises Strip"
+          className="border-b border-[color:var(--section-border)]"
+        >
           <Container className="grid min-h-[112px] grid-cols-2 items-center gap-6 py-7 md:grid-cols-4">
-            <div className="flex items-center justify-center gap-3 text-[13.5px] font-medium text-ink sm:text-[14.5px]">
-              <Gem className="h-6 w-6 shrink-0 stroke-[1.4] text-heritage" />
+            <div style={{ color: 'var(--section-fg)' }} className="flex items-center justify-center gap-3 text-[13.5px] font-medium sm:text-[14.5px]">
+              <Gem className="h-6 w-6 shrink-0 stroke-[1.4]" />
               <span>Lab-Grown Diamond Jewellery</span>
             </div>
-            <div className="flex items-center justify-center gap-3 text-[13.5px] font-medium text-ink sm:text-[14.5px]">
-              <ShieldCheck className="h-6 w-6 shrink-0 stroke-[1.4] text-heritage" />
+            <div style={{ color: 'var(--section-fg)' }} className="flex items-center justify-center gap-3 text-[13.5px] font-medium sm:text-[14.5px]">
+              <ShieldCheck className="h-6 w-6 shrink-0 stroke-[1.4]" />
               <span>Verified Certificates Only</span>
             </div>
-            <div className="flex items-center justify-center gap-3 text-[13.5px] font-medium text-ink sm:text-[14.5px]">
-              <IndianRupee className="h-6 w-6 shrink-0 stroke-[1.4] text-heritage" />
+            <div style={{ color: 'var(--section-fg)' }} className="flex items-center justify-center gap-3 text-[13.5px] font-medium sm:text-[14.5px]">
+              <IndianRupee className="h-6 w-6 shrink-0 stroke-[1.4]" />
               <span>Clear INR Price Breakup</span>
             </div>
-            <div className="flex items-center justify-center gap-3 text-[13.5px] font-medium text-ink sm:text-[14.5px]">
-              <Calendar className="h-6 w-6 shrink-0 stroke-[1.4] text-heritage" />
+            <div style={{ color: 'var(--section-fg)' }} className="flex items-center justify-center gap-3 text-[13.5px] font-medium sm:text-[14.5px]">
+              <Calendar className="h-6 w-6 shrink-0 stroke-[1.4]" />
               <span>Private Video Appointments</span>
             </div>
           </Container>
@@ -301,13 +323,25 @@ export default function HomePage() {
 
         {/* S3: Shop Diamond Jewellery Online — Original Editorial 12-Col Grid */}
         {categoriesVisible && (
-        <section data-section-id={categoriesSection?.id || 'sec-categories'} data-section-type="categories" data-section-label="Category Showcase" className="bg-white py-16">
+        <section
+          data-surface={categoriesSurface}
+          data-section-id={categoriesSection?.id || 'sec-categories'}
+          data-section-type="categories"
+          data-section-label="Category Showcase"
+          className="py-16"
+        >
           <Container>
             <ScrollReveal variant="fade-up" className="mb-10 flex flex-col items-center text-center">
-              <h2 className="font-display text-[32px] font-normal leading-tight tracking-[-0.01em] text-ink sm:text-[40px]">
+              <h2
+                style={{ color: 'var(--section-fg)' }}
+                className="font-display text-[32px] font-normal leading-tight tracking-[-0.01em] sm:text-[40px]"
+              >
                 Shop Diamond Jewellery Online
               </h2>
-              <p className="mt-2 max-w-md font-sans text-xs text-stone sm:text-sm">
+              <p
+                style={{ color: 'var(--section-muted)' }}
+                className="mt-2 max-w-md font-sans text-xs sm:text-sm"
+              >
                 Explore every Calliro silhouette crafted for everyday wear and lasting milestones.
               </p>
             </ScrollReveal>
@@ -382,40 +416,48 @@ export default function HomePage() {
 
         {/* S4: Signature Collections — 50/50 Split Editorial Accordion + Monochrome-to-Color Spotlight */}
         {collectionsVisible && (
-          <SignatureCollectionsSplit
-            collections={SIGNATURE_COLLECTIONS}
-            liveCategories={categories}
-            liveProducts={products}
-            themeSection={collectionsSection || null}
-          />
+          <div data-surface={collectionsSurface} className="w-full">
+            <SignatureCollectionsSplit
+              collections={SIGNATURE_COLLECTIONS}
+              liveCategories={categories}
+              liveProducts={products}
+              themeSection={collectionsSection || null}
+            />
+          </div>
         )}
 
         {/* S5: Featured Products — Sticky Pinned Horizontal Scroller (Desktop) / Swipe Carousel (Mobile) */}
         {featuredVisible && (
-          <PinnedHorizontalProducts
-            products={products}
-            tabs={PRODUCT_TABS}
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-            themeSection={featuredSection || null}
-            loading={productsLoading}
-            error={productsError}
-            onRetry={() => setProductsRetryKey((k) => k + 1)}
-          />
+          <div data-surface={featuredSurface} className="w-full">
+            <PinnedHorizontalProducts
+              products={products}
+              tabs={PRODUCT_TABS}
+              activeTab={activeTab}
+              onTabChange={setActiveTab}
+              themeSection={featuredSection || null}
+              loading={productsLoading}
+              error={productsError}
+              onRetry={() => setProductsRetryKey((k) => k + 1)}
+            />
+          </div>
         )}
 
         {/* S6: Diamond by Shapes and Cuts — 8-Col Video/Cutout Showcase */}
         {shapesVisible && (
-          <DiamondShapesSection
-            themeSection={shapesSection || null}
-          />
+          <div data-surface={shapesSurface} className="w-full">
+            <DiamondShapesSection
+              themeSection={shapesSection || null}
+            />
+          </div>
         )}
 
         {/* S6.5: Curated Diamond Looks For You — Editorial Portrait + Floating Cards + SVG Connectors */}
         {looksVisible && (
-          <CuratedLooksSection
-            themeSection={looksSection || null}
-          />
+          <div data-surface={looksSurface} className="w-full">
+            <CuratedLooksSection
+              themeSection={looksSection || null}
+            />
+          </div>
         )}
 
         {/* S7: 44px Primary Marquee Strip */}

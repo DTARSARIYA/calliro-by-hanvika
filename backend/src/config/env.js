@@ -10,6 +10,7 @@ dotenv.config({ path: path.join(backendRoot, '.env') });
 
 const nodeEnv = process.env.NODE_ENV || 'development';
 const rawDbPath = process.env.DB_PATH || './calliro_india.db';
+const rawUploadsDir = process.env.UPLOADS_DIR || './uploads';
 
 export const env = {
   nodeEnv,
@@ -18,6 +19,9 @@ export const env = {
   port: Number(process.env.PORT || 5000),
   frontendOrigin: process.env.FRONTEND_ORIGIN || 'http://localhost:3000',
   dbPath: path.isAbsolute(rawDbPath) ? rawDbPath : path.resolve(backendRoot, rawDbPath),
+  uploadsDir: path.isAbsolute(rawUploadsDir)
+    ? rawUploadsDir
+    : path.resolve(backendRoot, rawUploadsDir),
 
   // Secrets — never exposed to frontend
   jwtSecret: process.env.JWT_SECRET || '',

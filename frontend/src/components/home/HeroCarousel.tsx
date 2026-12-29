@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from '@/compat/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { buttonClasses } from '@/components/ui/Button';
-import { isVideoMedia, MediaRenderer } from '@/components/ui/MediaRenderer';
+import { isVideoMedia } from '@/components/ui/MediaRenderer';
+import { Skeleton } from '@/components/ui/Skeleton';
 import type { HeroSlide, SectionAdvancedSettings, SectionStyleSettings } from '@/types/theme';
 
 export interface CmsHeroInput {
@@ -33,24 +34,11 @@ interface InternalSlide {
   textColor: 'light' | 'dark';
 }
 
-const FALLBACK_SLIDES: InternalSlide[] = [
-  {
-    id: 'fallback-1',
-    eyebrow: 'Featured Collection',
-    title: 'Lab-Grown Diamond Fine Jewellery',
-    subtitle:
-      'Contemporary everyday luxury and Indian heritage silhouettes with transparent INR pricing and dedicated concierge guidance.',
-    ctaLabel: 'Explore Jewellery',
-    ctaHref: '/jewelry',
-    secondaryLabel: 'Book a Visit',
-    secondaryHref: '/appointments',
-    desktopImage: '/images/calliro/hero-plain-gold.jpg',
-    mobileImage: '/images/calliro/hero-plain-gold.jpg',
-    textAlign: 'left',
-    overlayOpacity: 55,
-    textColor: 'light',
-  },
-];
+const REMOVED_HERO_IMAGE_PATTERN = /hero-plain-gold\.jpg/i;
+
+function isSafeHeroMedia(url?: string | null): url is string {
+  return Boolean(url && !REMOVED_HERO_IMAGE_PATTERN.test(url));
+}
 
 function hexToRgba(hex: string, alpha: number): string {
   const clean = hex.replace('#', '');
@@ -70,6 +58,7 @@ export function HeroCarousel({
   activeSlideIndex,
   sectionStyle,
   sectionAdvanced,
+  loading = false,
 }: {
   cmsHeroes?: CmsHeroInput[];
   themeSlides?: HeroSlide[];
@@ -78,6 +67,7 @@ export function HeroCarousel({
   activeSlideIndex?: number;
   sectionStyle?: SectionStyleSettings;
   sectionAdvanced?: SectionAdvancedSettings;
+  loading?: boolean;
 }) {
   const fromTheme: InternalSlide[] = (themeSlides || []).map((s) => ({
     id: s.id,
@@ -88,18 +78,22 @@ export function HeroCarousel({
     ctaHref: s.ctaHref || '/jewelry',
     secondaryLabel: s.secondaryLabel || '',
     secondaryHref: s.secondaryHref || '/appointments',
-    desktopImage: s.desktopImage || null,
-    mobileImage: s.mobileImage || s.desktopImage || null,
+    desktopImage: isSafeHeroMedia(s.desktopImage) ? s.desktopImage : null,
+    mobileImage: isSafeHeroMedia(s.mobileImage)
+      ? s.mobileImage
+      : isSafeHeroMedia(s.desktopImage)
+        ? s.desktopImage
+        : null,
     textAlign: s.textAlign || 'left',
     overlayOpacity: typeof s.overlayOpacity === 'number' ? s.overlayOpacity : 55,
     textColor: s.textColor || 'light',
   }));
 
   const fromCms: InternalSlide[] = cmsHeroes
-    .filter((h) => h.sectionType === 'hero' && h.title)
+    .filter((h) => h.sectionType === 'hero' && h.title && isSafeHeroMedia(h.mediaUrl))
     .map((h) => ({
       id: `cms-${h.id}`,
-      eyebrow: 'Featured Collection',
+      eyebrow: '',
       title: h.title || '',
       subtitle: h.subtitle || '',
       ctaLabel: h.ctaLabel || 'Explore Jewellery',
@@ -113,11 +107,13 @@ export function HeroCarousel({
       textColor: 'light',
     }));
 
-  const slides =
-    fromTheme.length > 0 ? fromTheme : fromCms.length > 0 ? fromCms : FALLBACK_SLIDES;
+  const slides = fromTheme.length > 0 ? fromTheme : fromCms;
 
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
+  const [videoError, setVideoError] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
     if (typeof activeSlideIndex === 'number' && activeSlideIndex >= 0 && activeSlideIndex < slides.length) {
@@ -156,7 +152,63 @@ export function HeroCarousel({
     return () => clearInterval(timer);
   }, [autoplay, paused, slides.length, intervalSeconds]);
 
-  const slide = slides[active % slides.length];
+  const [skeletonMounted, setSkeletonMounted] = useState(true);
+  const revealTimerRef = useRef<number | null>(null);
+  const currentSlide = slides.length > 0 ? slides[active % slides.length] : null;
+  const currentIsVideo = Boolean(currentSlide?.desktopImage && isVideoMedia(currentSlide.desktopImage));
+
+  const markVideoReady = () => {
+    window.requestAnimationFrame(() => {
+      setVideoReady(true);
+      if (revealTimerRef.current) window.clearTimeout(revealTimerRef.current);
+      revealTimerRef.current = window.setTimeout(() => setSkeletonMounted(false), 520);
+    });
+  };
+
+  // Reset readiness on slide change; immediately mark ready if cached (readyState >= 2)
+  useEffect(() => {
+    setVideoError(false);
+    if (revealTimerRef.current) window.clearTimeout(revealTimerRef.current);
+    if (currentIsVideo) {
+      if (videoRef.current && videoRef.current.readyState >= 2) {
+        setVideoReady(true);
+        setSkeletonMounted(false);
+      } else {
+        setVideoReady(false);
+        setSkeletonMounted(true);
+      }
+    } else {
+      setVideoReady(true);
+      setSkeletonMounted(false);
+    }
+    return () => {
+      if (revealTimerRef.current) window.clearTimeout(revealTimerRef.current);
+    };
+  }, [currentSlide?.desktopImage, currentIsVideo]);
+
+  const visibilityClass = `${sectionAdvanced?.hideOnDesktop ? 'lg:hidden' : ''} ${sectionAdvanced?.hideOnMobile ? 'hidden sm:block' : ''}`;
+
+  // While theme/CMS is loading or no safe slide exists yet: show Hero Skeleton ONLY (zero old photo flash!)
+  if (loading || !currentSlide) {
+    return (
+      <section
+        aria-busy="true"
+        aria-label="Loading hero showcase"
+        className={`relative w-full overflow-hidden border-b border-hairline bg-[#FFFFFF] ${visibilityClass}`}
+      >
+        <div
+          className="relative flex min-h-[340px] w-full flex-col justify-center sm:min-h-[460px] lg:min-h-[520px]"
+          style={{
+            minHeight: sectionStyle?.minHeightPx ? `${sectionStyle.minHeightPx}px` : undefined,
+          }}
+        >
+          <Skeleton rounded="none" className="absolute inset-0 h-full w-full" />
+        </div>
+      </section>
+    );
+  }
+
+  const slide = currentSlide;
   const isLightText = slide.textColor !== 'dark';
   const alignClasses =
     slide.textAlign === 'center'
@@ -168,11 +220,10 @@ export function HeroCarousel({
   const rawSlide = themeSlides?.[active % slides.length];
   const overlayColorHex = rawSlide?.overlayColor || (isLightText ? '#181210' : '#FFFFFF');
   const focalPoint = rawSlide?.focalPoint || sectionStyle?.focalPoint || 'top';
-  const visibilityClass = `${sectionAdvanced?.hideOnDesktop ? 'lg:hidden' : ''} ${sectionAdvanced?.hideOnMobile ? 'hidden sm:block' : ''}`;
 
   return (
     <section
-      className={`group relative w-full overflow-hidden border-b border-hairline bg-heritage ${visibilityClass}`}
+      className={`group relative w-full overflow-hidden border-b border-hairline bg-[#003049] ${visibilityClass}`}
       style={{
         backgroundColor: sectionStyle?.backgroundColor || undefined,
       }}
@@ -181,20 +232,54 @@ export function HeroCarousel({
     >
       {slide.desktopImage && (
         <>
-          {isVideoMedia(slide.desktopImage) ? (
-            <MediaRenderer
-              key={slide.desktopImage}
-              src={slide.desktopImage}
-              alt={slide.title}
-              poster={slide.mobileImage && !isVideoMedia(slide.mobileImage) ? slide.mobileImage : null}
-              autoPlay
-              loop
-              muted
-              controls={false}
-              isDecorative
-              className="pointer-events-none absolute inset-0 h-full w-full"
-              style={{ objectPosition: focalPoint, objectFit: sectionStyle?.imageFit || 'cover' }}
-            />
+          {currentIsVideo ? (
+            <>
+              {/* Hero Skeleton cross-fades smoothly out once the first video frame is painted */}
+              {skeletonMounted && !videoError && (
+                <Skeleton
+                  rounded="none"
+                  className={`pointer-events-none absolute inset-0 z-[1] h-full w-full transition-opacity duration-[460ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    videoReady ? 'opacity-0' : 'opacity-100'
+                  }`}
+                />
+              )}
+              {videoError ? (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full"
+                  style={{
+                    background: 'linear-gradient(135deg, #003049 0%, #002235 60%, #001826 100%)',
+                  }}
+                />
+              ) : (
+                <video
+                  ref={videoRef}
+                  key={slide.desktopImage}
+                  src={slide.desktopImage}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  preload="auto"
+                  onLoadedData={markVideoReady}
+                  onCanPlay={markVideoReady}
+                  onError={() => {
+                    setVideoError(true);
+                    setSkeletonMounted(false);
+                  }}
+                  style={{
+                    objectPosition: focalPoint,
+                    objectFit: sectionStyle?.imageFit || 'cover',
+                    opacity: videoReady ? 1 : 0,
+                    transform: videoReady ? 'scale(1)' : 'scale(1.015)',
+                    transition:
+                      'opacity 550ms cubic-bezier(0.22, 1, 0.36, 1), transform 550ms cubic-bezier(0.22, 1, 0.36, 1)',
+                    willChange: 'opacity, transform',
+                  }}
+                  className="pointer-events-none absolute inset-0 h-full w-full"
+                />
+              )}
+            </>
           ) : (
             <picture>
               {slide.mobileImage && !isVideoMedia(slide.mobileImage) && (

@@ -20,7 +20,7 @@ import {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const MEDIA_UPLOADS_DIR = path.resolve(__dirname, '..', '..', '..', 'uploads', 'media');
+const MEDIA_UPLOADS_DIR = path.join(env.uploadsDir, 'media');
 const LOCAL_PUBLIC_IMAGES_DIR = path.resolve(__dirname, '..', '..', '..', '..', 'frontend', 'public', 'images', 'calliro');
 
 const ALLOWED_IMAGE_MIME = new Map([

@@ -242,15 +242,15 @@ export const QUICK_LINKS = [
 export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
   {
     id: 'slide-1',
-    eyebrow: 'Featured Collection',
+    eyebrow: '',
     heading: 'Lab-Grown Diamond Fine Jewellery',
     body: 'Contemporary everyday luxury and Indian heritage silhouettes with transparent INR pricing and dedicated concierge guidance.',
     ctaLabel: 'Explore Jewellery',
     ctaHref: '/jewelry',
     secondaryLabel: 'Book a Visit',
     secondaryHref: '/appointments',
-    desktopImage: '/images/calliro/hero-plain-gold.jpg',
-    mobileImage: '/images/calliro/hero-plain-gold.jpg',
+    desktopImage: '',
+    mobileImage: '',
     textAlign: 'left',
     overlayOpacity: 55,
     overlayColor: '#181210',

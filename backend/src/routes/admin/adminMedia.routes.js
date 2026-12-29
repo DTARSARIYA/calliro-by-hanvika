@@ -13,7 +13,7 @@ import { logAdminAction } from '../../services/auditService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-export const UPLOADS_ROOT = path.resolve(__dirname, '..', '..', '..', 'uploads');
+export const UPLOADS_ROOT = env.uploadsDir;
 
 const router = Router();
 router.use('/admin', requireAdminAuth);

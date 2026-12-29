@@ -25,10 +25,10 @@ export const DEFAULT_SPOTLIGHT_SETTINGS = {
   focalPoint: '50% 45%',
   showFrameBorder: true,
   frameBorderColor: 'rgba(255, 255, 255, 0.25)',
-  leftBgColor: '#FFFFFF',
-  headingColor: '#003049',
-  activeTextColor: '#003049',
-  mutedTextColor: 'rgba(0, 48, 73, 0.62)',
+  leftBgColor: 'var(--section-bg, #FFFFFF)',
+  headingColor: 'var(--section-fg, #003049)',
+  activeTextColor: 'var(--section-fg, #003049)',
+  mutedTextColor: 'var(--section-muted, rgba(0, 48, 73, 0.62))',
   layoutMode: 'split_accordion' as 'split_accordion' | 'carousel' | 'grid',
   mediaSide: 'right' as 'right' | 'left',
   headingCase: 'uppercase' as 'uppercase' | 'title',
@@ -280,7 +280,8 @@ export function SignatureCollectionsSplit({
 
   return (
     <section
-      className="relative isolate w-full overflow-x-clip bg-[#FFFFFF]"
+      style={{ backgroundColor: 'var(--section-bg, #FFFFFF)', color: 'var(--section-fg, #003049)' }}
+      className="relative isolate w-full overflow-x-clip"
       data-section-id={themeSection?.id || 'sec-collections'}
       data-section-type="collections"
       data-section-label="Signature Collections"
@@ -305,13 +306,16 @@ export function SignatureCollectionsSplit({
               {heading}
             </h2>
             {subtitle && (
-              <p className="mt-3 font-sans text-[13.5px] leading-relaxed text-[#003049]/72">
+              <p
+                style={{ color: 'var(--section-muted, rgba(0, 48, 73, 0.72))' }}
+                className="mt-3 font-sans text-[13.5px] leading-relaxed"
+              >
                 {subtitle}
               </p>
             )}
 
             {/* Minimal Accordion with stable min-height & synced 1.5px progress hairline */}
-            <div className="mt-8 min-h-[400px] divide-y divide-[var(--color-hairline)] border-t border-[var(--color-hairline)]">
+            <div className="mt-8 min-h-[400px] divide-y divide-[color:var(--section-border,var(--color-hairline))] border-t border-[color:var(--section-border,var(--color-hairline))]">
               {enriched.map((item, idx) => {
                 const isOpen = idx === safeIdx;
                 return (
@@ -362,18 +366,31 @@ export function SignatureCollectionsSplit({
                     >
                       <div className="overflow-hidden">
                         <div className="pl-8.5 pt-2.5">
-                          <p className="max-w-sm font-sans text-[13.5px] leading-relaxed text-[#003049]/72">
+                          <p
+                            style={{ color: 'var(--section-muted, rgba(0, 48, 73, 0.72))' }}
+                            className="max-w-sm font-sans text-[13.5px] leading-relaxed"
+                          >
                             {item.description}
                           </p>
                           <div className="mt-3.5 flex flex-wrap items-center gap-3">
-                            <span className="rounded-full bg-[var(--color-surface-soft)] px-2.5 py-1 font-sans text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#003049]/80">
+                            <span
+                              style={{
+                                borderColor: 'var(--section-border, var(--color-hairline))',
+                                color: 'var(--section-fg, #003049)',
+                              }}
+                              className="rounded-full border px-2.5 py-1 font-sans text-[10.5px] font-semibold uppercase tracking-[0.1em]"
+                            >
                               {item.liveCount > 0
                                 ? `${item.liveCount} ${item.liveCount === 1 ? 'Piece' : 'Pieces'}`
                                 : 'Curated'}
                             </span>
                             <Link
                               href={`/jewelry/${item.slug}`}
-                              className="inline-flex items-center gap-1 border-b border-[#003049] pb-0.5 font-sans text-[11px] font-semibold uppercase tracking-[0.12em] text-[#003049] transition-opacity hover:opacity-75"
+                              style={{
+                                color: 'var(--section-fg, #003049)',
+                                borderColor: 'var(--section-fg, #003049)',
+                              }}
+                              className="inline-flex items-center gap-1 border-b pb-0.5 font-sans text-[11px] font-semibold uppercase tracking-[0.12em] transition-opacity hover:opacity-75"
                             >
                               Explore Collection <ArrowRight className="h-3 w-3" />
                             </Link>

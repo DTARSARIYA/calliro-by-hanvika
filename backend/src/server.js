@@ -1,7 +1,16 @@
+import fs from 'node:fs';
 import { env } from './config/env.js';
 import { getDb, closeDb } from './config/db.js';
 import { runMigrations } from './db/migrate.js';
 import { createApp } from './app.js';
+
+// Safety guard: never silently create an empty SQLite database in production
+if (env.isProduction && process.env.DB_PATH && !fs.existsSync(env.dbPath)) {
+  console.error(
+    '[Calliro India API] Refusing to start: configured production DB_PATH file does not exist. Mount or copy the existing SQLite database before starting.'
+  );
+  process.exit(1);
+}
 
 const db = getDb();
 const appliedMigrations = runMigrations(db);
@@ -11,9 +20,10 @@ if (appliedMigrations.length > 0) {
 db.prepare('SELECT 1').get();
 
 const app = createApp();
-const server = app.listen(env.port, () => {
-  console.log(`[Calliro India API] Running on http://localhost:${env.port} (${env.nodeEnv})`);
+const server = app.listen(env.port, '0.0.0.0', () => {
+  console.log(`[Calliro India API] Running on http://0.0.0.0:${env.port} (${env.nodeEnv})`);
   console.log(`[Calliro India API] Database: ${env.dbPath}`);
+  console.log(`[Calliro India API] Uploads: ${env.uploadsDir}`);
   console.log(`[Calliro India API] Live checkout enabled: ${env.checkoutLiveEnabled}`);
 });
 

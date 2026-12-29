@@ -634,12 +634,12 @@ export function PinnedHorizontalProducts({
       data-section-type="featured_products"
       data-section-label="Featured Pieces"
       style={{
-        backgroundColor: 'color-mix(in srgb, #003049 2.5%, #FFFFFF)',
+        backgroundColor: 'var(--section-bg, color-mix(in srgb, #003049 2.5%, #FFFFFF))',
         ...(shouldActuallyPin
           ? { height: `calc((100vh - ${stickyOffset}px) + ${runwayTravel}px)` }
           : undefined),
       }}
-      className="relative z-10 mt-0 w-full overflow-x-clip border-y border-[color:var(--color-hairline)]"
+      className="relative z-10 mt-0 w-full overflow-x-clip border-y border-[color:var(--section-border,var(--color-hairline))]"
     >
       <div
         style={
@@ -701,7 +701,7 @@ export function PinnedHorizontalProducts({
                 <span
                   style={{
                     fontSize: 'clamp(2.8rem, 16.5cqw, 11.5rem)',
-                    color: 'rgba(0, 48, 73, 0.045)',
+                    color: 'var(--section-watermark, rgba(0, 48, 73, 0.045))',
                   }}
                   className="max-w-full whitespace-nowrap px-4 text-center font-display uppercase leading-none tracking-[0.05em]"
                 >

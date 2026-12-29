@@ -27,7 +27,7 @@ interface HotspotConfig {
   fallbackImage: string;
 }
 
-const LOOK_IMAGE = '/images/calliro/curated-look.jpg';
+const LOOK_IMAGE = '/images/calliro/curated-look.jpg?v=white';
 
 const DEFAULT_LOOK_HOTSPOTS: HotspotConfig[] = [
   {
@@ -111,9 +111,8 @@ export function CuratedLooksSection({
     showShopLookCta?: boolean;
   };
 
-  const backdropColor = cfg.backdropColor || '#36231C';
   const cardSurface = cfg.cardSurface || 'solid_ivory';
-  const lineColor = cfg.lineColor || 'rgba(255, 255, 255, 0.42)';
+  const lineColor = cfg.lineColor || 'rgba(0, 48, 73, 0.28)';
   const lineWidth = cfg.lineWidth || 1;
   const reticleStyle = cfg.reticleStyle || 'square';
   const showShopLookCta = cfg.showShopLookCta !== false;
@@ -453,12 +452,12 @@ export function CuratedLooksSection({
               : '0 12px 32px rgba(0, 0, 0, 0.22)',
           }}
           className={`block overflow-hidden rounded-[16px] border p-2.5 lg:p-3 transition-[border-color,box-shadow] duration-300 focus-visible:outline-none ${sl.floatCls} ${
-            cardSurface === 'dark_translucent'
-              ? 'border-white/20 bg-[#002235]/85 text-white backdrop-blur-md'
-              : 'border-white/25 bg-[#FFFFFF] text-[#000000]'
-          } ${isActive ? 'border-white' : ''}`}
+            isActive
+              ? 'border-[#003049] bg-[#003049] text-white shadow-[0_20px_44px_rgba(0,48,73,0.28)]'
+              : 'border-[#003049]/15 bg-[#003049] text-white shadow-[0_14px_34px_rgba(0,48,73,0.18)]'
+          }`}
         >
-          <div className="aspect-[5/4] w-full overflow-hidden rounded-[12px] bg-[var(--color-surface-soft)]">
+          <div className="aspect-[5/4] w-full overflow-hidden rounded-[12px] bg-[#FFFFFF]">
             <img
               src={spot.displayImage}
               alt={spot.displayName}
@@ -471,15 +470,11 @@ export function CuratedLooksSection({
             />
           </div>
           <div className="flex flex-col gap-1 px-1 pb-0.5 pt-3">
-            <p className="line-clamp-2 font-sans text-[13px] font-semibold leading-snug lg:text-[13.5px]">
+            <p className="line-clamp-2 font-sans text-[13px] font-semibold leading-snug text-white lg:text-[13.5px]">
               {spot.displayName}
             </p>
             <div className="flex items-center justify-between gap-2 pt-1">
-              <span
-                className={`tabular-nums font-sans text-[13.5px] font-bold leading-none lg:text-[14px] ${
-                  cardSurface === 'dark_translucent' ? 'text-white/95' : 'text-[#000000]'
-                }`}
-              >
+              <span className="tabular-nums font-sans text-[13.5px] font-bold leading-none text-white/95 lg:text-[14px]">
                 {spot.pricePaise ? formatInrFromPaise(spot.pricePaise) : 'Explore'}
               </span>
               <button
@@ -489,8 +484,8 @@ export function CuratedLooksSection({
                 aria-label={`Add ${spot.displayName} to bag`}
                 className={`flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border transition-colors duration-200 ${
                   isAdded
-                    ? 'border-[#003049] bg-[#FFFFFF] text-[#003049]'
-                    : 'border-[#003049] bg-[#003049] text-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#003049]'
+                    ? 'border-white bg-transparent text-white'
+                    : 'border-white bg-white text-[#003049] hover:bg-transparent hover:text-white'
                 }`}
               >
                 {isAdding ? (
@@ -514,27 +509,33 @@ export function CuratedLooksSection({
       data-section-type="curated_looks"
       data-section-label="Curated Diamond Looks"
       style={{
-        background: `linear-gradient(180deg, #433027 0%, ${backdropColor} 48%, #2E1D15 100%)`,
+        backgroundColor: '#FFFFFF',
+        color: '#003049',
       }}
-      className="relative w-full overflow-x-clip pt-14 pb-12 text-white lg:pt-18 lg:pb-16"
+      className="relative w-full overflow-x-clip pt-14 pb-12 lg:pt-18 lg:pb-16"
     >
-      {/* Ambient radial studio glow behind portrait for zero hard seams even on 1920px+ monitors */}
+      {/* Pure white studio backdrop so the white-background model portrait blends seamlessly */}
       <div
         aria-hidden="true"
-        style={{
-          background:
-            'radial-gradient(ellipse 52% 68% at 50% 52%, rgba(71, 53, 43, 0.72) 0%, rgba(54, 35, 28, 0.35) 50%, transparent 100%)',
-        }}
+        style={{ backgroundColor: '#FFFFFF' }}
         className="pointer-events-none absolute inset-0"
       />
 
       {/* Section Header integrated cleanly at top of full-bleed band */}
       <div className="relative z-10 mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12 xl:px-16">
         <ScrollReveal variant="fade-up" className="mb-8 text-center lg:mb-10">
-          <h2 className="font-display text-[30px] font-normal leading-tight tracking-[-0.01em] text-white sm:text-[38px] lg:text-[42px]">
+          <h2
+            style={{ color: '#003049' }}
+            className="font-display text-[30px] font-normal leading-tight tracking-[-0.01em] sm:text-[38px] lg:text-[42px]"
+          >
             {heading}
           </h2>
-          <p className="mt-2 font-sans text-xs text-white/75 sm:text-sm">{subtitle}</p>
+          <p
+            style={{ color: 'rgba(0, 48, 73, 0.72)' }}
+            className="mt-2 font-sans text-xs sm:text-sm"
+          >
+            {subtitle}
+          </p>
         </ScrollReveal>
       </div>
 
@@ -543,15 +544,9 @@ export function CuratedLooksSection({
         ref={canvasRef}
         className="relative mx-auto flex max-w-[1440px] items-center justify-center px-5 sm:px-8 lg:h-[600px] xl:h-[640px] lg:px-12 xl:px-16"
       >
-        {/* Centered Portrait Box LOCKED to native 3:4 aspect ratio (zero bottom crop, zero reticle drift!) */}
+        {/* Centered Portrait Box — Borderless seamless cutout directly on pure #FFFFFF */}
         <div
-          style={{
-            WebkitMaskImage:
-              'linear-gradient(to right, transparent 0%, black 16%, black 84%, transparent 100%)',
-            maskImage:
-              'linear-gradient(to right, transparent 0%, black 16%, black 84%, transparent 100%)',
-          }}
-          className="relative mx-auto aspect-[3/4] w-full max-w-[460px] overflow-hidden rounded-[12px] lg:h-full lg:w-auto lg:max-w-none lg:rounded-none"
+          className="relative mx-auto aspect-[3/4] w-full max-w-[460px] overflow-visible bg-transparent lg:h-full lg:w-auto lg:max-w-none"
         >
           <MediaRenderer
             src={LOOK_IMAGE}
@@ -643,7 +638,7 @@ export function CuratedLooksSection({
                     <path
                       d={line.d}
                       fill="none"
-                      stroke={isActive ? 'rgba(255, 255, 255, 0.95)' : lineColor}
+                      stroke={isActive ? '#003049' : lineColor}
                       strokeWidth={isActive ? 1.5 : lineWidth}
                       strokeOpacity={isActive ? 1 : isDimmed ? 0.14 : 0.42}
                       className="transition-[stroke-opacity,stroke-width,stroke] duration-300"
@@ -652,7 +647,7 @@ export function CuratedLooksSection({
                       cx={line.x1}
                       cy={line.y1}
                       r={isActive ? 3 : 2}
-                      fill={isActive ? '#FFFFFF' : lineColor}
+                      fill={isActive ? '#003049' : lineColor}
                       fillOpacity={isActive ? 1 : isDimmed ? 0.14 : 0.72}
                     />
                   </g>

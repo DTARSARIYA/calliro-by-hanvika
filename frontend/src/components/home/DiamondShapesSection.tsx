@@ -85,7 +85,6 @@ export function DiamondShapesSection({
   };
 
   const playbackMode = cfg.playbackMode || 'visible';
-  const blendMode = cfg.blendMode || 'multiply';
   const tileFit = cfg.tileFit || 'contain';
   const sizeScale = cfg.sizeScale || 'balanced';
   const gridLayout = cfg.gridLayout || 'carousel';
@@ -392,11 +391,11 @@ export function DiamondShapesSection({
         disabled={isDisabled}
         onClick={() => scrollByDirection(direction)}
         style={{
-          backgroundColor: 'color-mix(in srgb, var(--color-secondary) 94%, transparent)',
-          borderColor: 'color-mix(in srgb, var(--color-primary) 18%, transparent)',
-          boxShadow: '0 6px 18px color-mix(in srgb, var(--color-primary) 12%, transparent)',
+          backgroundColor: 'rgba(255, 255, 255, 0.1)',
+          borderColor: 'rgba(255, 255, 255, 0.28)',
+          boxShadow: '0 6px 18px rgba(0, 18, 28, 0.28)',
         }}
-        className={`flex shrink-0 items-center justify-center rounded-full border text-[var(--color-primary)] transition-colors duration-300 hover:!border-[var(--color-primary)] hover:!bg-[var(--color-primary)] hover:!text-[var(--color-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
+        className={`flex shrink-0 items-center justify-center rounded-full border text-white transition-colors duration-300 hover:!border-white hover:!bg-white hover:!text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
           compact ? 'h-8 w-8' : 'h-10 w-10 md:h-11 md:w-11'
         } ${
           isDisabled
@@ -453,11 +452,12 @@ export function DiamondShapesSection({
           }}
           className="group flex w-full flex-col items-center gap-3 text-center focus-visible:outline-none"
         >
-          {/* Outer wrapper carries mix-blend-multiply (no transform here -> zero white box on hover!) */}
+          {/* Video wrapper on primary #003049 background (no multiply on dark surface!) */}
           <div
+            style={{ backgroundColor: 'var(--color-primary, #003049)' }}
             className={`flex aspect-square w-full items-center justify-center overflow-hidden ${
               isCarousel ? '' : sizeClass
-            } ${blendMode === 'multiply' ? 'mix-blend-multiply' : ''}`}
+            }`}
           >
             <video
               ref={(el) => {
@@ -488,7 +488,7 @@ export function DiamondShapesSection({
             />
           </div>
           {showLabels && (
-            <span className="whitespace-nowrap border-b border-transparent pb-0.5 font-sans text-[10.5px] font-semibold uppercase leading-none tracking-[0.1em] text-[var(--color-primary)] transition-colors duration-300 group-hover:border-[var(--color-primary)] sm:text-[11px] sm:tracking-[0.14em]">
+            <span className="whitespace-nowrap border-b border-transparent pb-0.5 font-sans text-[10.5px] font-semibold uppercase leading-none tracking-[0.1em] text-white transition-colors duration-300 group-hover:border-white sm:text-[11px] sm:tracking-[0.14em]">
               {s.name}
             </span>
           )}
@@ -503,14 +503,15 @@ export function DiamondShapesSection({
       data-section-id={themeSection?.id || 'sec-shapes'}
       data-section-type="diamond_shapes"
       data-section-label="Diamond Shapes & Cuts"
-      className="overflow-x-clip bg-[var(--color-secondary)] py-14 sm:py-16"
+      style={{ backgroundColor: 'var(--color-primary, #003049)' }}
+      className="overflow-x-clip py-14 text-white sm:py-16"
     >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 md:px-10">
         <div className="mb-9 text-center sm:mb-11">
-          <h2 className="font-display text-[30px] font-normal leading-tight tracking-[-0.01em] text-[var(--color-primary-ink)] sm:text-[38px]">
+          <h2 className="font-display text-[30px] font-normal leading-tight tracking-[-0.01em] text-white sm:text-[38px]">
             {heading}
           </h2>
-          <p className="mt-2 font-sans text-sm text-[var(--color-primary-muted)]">{subtitle}</p>
+          <p className="mt-2 font-sans text-sm text-white/78">{subtitle}</p>
         </div>
       </div>
 
@@ -573,12 +574,12 @@ export function DiamondShapesSection({
                         onClick={() => scrollToIndex(stopIdx)}
                         style={{
                           backgroundColor: isActive
-                            ? 'var(--color-primary)'
-                            : 'color-mix(in srgb, var(--color-primary) 20%, transparent)',
+                            ? '#FFFFFF'
+                            : 'rgba(255, 255, 255, 0.28)',
                           transition:
                             'width 300ms cubic-bezier(0.22, 1, 0.36, 1), background-color 300ms ease',
                         }}
-                        className={`h-2 cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2 ${
+                        className={`h-2 cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-primary)] ${
                           isActive ? 'w-7' : 'w-2 hover:opacity-80'
                         }`}
                       />

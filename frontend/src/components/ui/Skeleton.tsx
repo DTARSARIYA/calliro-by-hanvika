@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 export type SkeletonRadius = 'none' | 'sm' | 'md' | 'full';
 
@@ -57,10 +57,11 @@ export function SkeletonButton({
 }
 
 /**
- * Smooth 280ms opacity crossfade when switching from skeleton to real content.
- * IMPORTANT: When `loading` is false, children render directly without any
- * persistent transform, filter, or overflow:hidden wrapper so `position: sticky`
- * and `position: fixed` descendants continue working seamlessly.
+ * Smooth 440ms opacity cross-fade with anti-flicker minimum dwell (~280ms)
+ * when switching from skeleton to real content.
+ * IMPORTANT: When settled, children render without any persistent transform,
+ * filter, or overflow:hidden wrapper so `position: sticky` and `position: fixed`
+ * descendants continue working seamlessly.
  */
 export function ContentCrossfade({
   loading,
@@ -75,7 +76,26 @@ export function ContentCrossfade({
   className?: string;
   label?: string;
 }) {
-  if (loading) {
+  const [showSkeleton, setShowSkeleton] = useState(loading);
+  const [shownAt, setShownAt] = useState<number | null>(loading ? Date.now() : null);
+
+  useEffect(() => {
+    if (loading) {
+      setShowSkeleton(true);
+      setShownAt((prev) => prev ?? Date.now());
+      return;
+    }
+    if (!showSkeleton) return;
+    const elapsed = shownAt ? Date.now() - shownAt : 300;
+    const remaining = Math.max(0, 280 - elapsed);
+    const t = window.setTimeout(() => {
+      setShowSkeleton(false);
+      setShownAt(null);
+    }, remaining);
+    return () => window.clearTimeout(t);
+  }, [loading, showSkeleton, shownAt]);
+
+  if (showSkeleton) {
     return (
       <div
         role="status"
@@ -89,7 +109,10 @@ export function ContentCrossfade({
   }
 
   return (
-    <div className={`anim-fade-in ${className}`} style={{ animationDuration: '280ms' }}>
+    <div
+      className={`anim-fade-in ${className}`}
+      style={{ animationDuration: '440ms', animationTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)' }}
+    >
       {children}
     </div>
   );
