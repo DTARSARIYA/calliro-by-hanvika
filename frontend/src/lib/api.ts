@@ -1,7 +1,9 @@
 import type { ApiEnvelope } from '@/types';
 
-const API_BASE =
-  (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:5000/api/v1';
+export const API_BASE =
+  ((import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:5000/api/v1').replace(/\/+$/, '');
+
+export const API_ORIGIN = API_BASE.replace(/\/api\/v1$/, '');
 
 export async function apiFetch<T>(
   path: string,
