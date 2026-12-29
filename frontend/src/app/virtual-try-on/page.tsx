@@ -12,7 +12,6 @@ export default function VirtualTryOnPage() {
       <main className="flex-1 py-16">
         <Container className="max-w-2xl">
           <div className="rounded-sm border border-hairline bg-surface p-8 text-center sm:p-10">
-            <Badge tone="amber" className="mb-4">IN-10 • Readiness Only</Badge>
             <h1 className="font-display text-4xl font-medium text-ink">Virtual Try-On (WebAR)</h1>
             <p className="mt-4 text-sm leading-relaxed text-stone">
               Browser-camera AR try-on for rings and necklaces requires client-supplied 3D assets

@@ -7,6 +7,7 @@ import { CartDrawer } from '@/components/checkout/CartDrawer';
 import { SolitairesMegaMenu } from '@/components/layout/SolitairesMegaMenu';
 import { EarringsMegaMenu } from '@/components/layout/EarringsMegaMenu';
 import { NecklacesMegaMenu } from '@/components/layout/NecklacesMegaMenu';
+import { AuthModal } from '@/components/layout/AuthModal';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useCmsBootstrap } from '@/context/CmsBootstrapContext';
@@ -38,6 +39,7 @@ export function Header({ minimal = false }: { minimal?: boolean } = {}) {
   const [tickerPaused, setTickerPaused] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeMega, setActiveMega] = useState<'all' | 'solitaires' | 'earrings' | 'necklaces' | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const { customer } = useAuth();
   const { cart, drawerOpen, openCartDrawer, closeCartDrawer } = useCart();
   const { menus, globalTemplate } = useCmsBootstrap();
@@ -150,13 +152,24 @@ export function Header({ minimal = false }: { minimal?: boolean } = {}) {
                 Book a Visit
               </Link>
             </div>
-            <Link
-              href={customer ? '/account' : '/login'}
-              aria-label="Account"
-              className="p-1 text-ink hover:text-heritage"
-            >
-              <User className="h-[19px] w-[19px] stroke-[1.6]" />
-            </Link>
+            {customer ? (
+              <Link
+                href="/account"
+                aria-label="Account"
+                className="p-1 text-ink hover:text-heritage"
+              >
+                <User className="h-[19px] w-[19px] stroke-[1.6]" />
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(true)}
+                aria-label="Login or Register"
+                className="p-1 text-ink hover:text-heritage"
+              >
+                <User className="h-[19px] w-[19px] stroke-[1.6]" />
+              </button>
+            )}
             <Link
               href="/account/wishlist"
               aria-label="Wishlist"
@@ -317,6 +330,7 @@ export function Header({ minimal = false }: { minimal?: boolean } = {}) {
       )}
 
       <CartDrawer open={drawerOpen} onClose={closeCartDrawer} />
+      <AuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />
     </header>
   );
 }

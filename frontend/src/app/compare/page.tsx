@@ -52,7 +52,6 @@ export default function ComparePage() {
       <main className="flex-1 py-12">
         <Container className="max-w-5xl space-y-6">
           <div>
-            <Badge tone="gold" className="mb-2">IN-09 • Compare</Badge>
             <h1 className="font-display text-4xl font-medium text-ink">Compare Up to 4 Pieces</h1>
           </div>
 
