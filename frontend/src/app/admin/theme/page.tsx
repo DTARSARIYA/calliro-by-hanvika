@@ -7,6 +7,7 @@ import {
   Copy,
   Eye,
   EyeOff,
+  History,
   Monitor,
   MoreHorizontal,
   MousePointerClick,
@@ -33,6 +34,7 @@ import {
   ThemeAssignResourcesModal,
   ThemeSectionLibraryModal,
 } from '@/components/admin/ThemeSectionLibraryModal';
+import { ThemeVersionHistoryModal } from '@/components/admin/ThemeVersionHistoryModal';
 import { useAdminAuth } from '@/context/AdminAuthContext';
 import { apiFetch } from '@/lib/api';
 import {
@@ -102,6 +104,7 @@ export default function ThemeCustomizerPage() {
   const [resetMenuOpen, setResetMenuOpen] = useState(false);
   const [resetConfirm, setResetConfirm] = useState<null | 'section' | 'settings' | 'all'>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [versionHistoryOpen, setVersionHistoryOpen] = useState(false);
   const [mediaTarget, setMediaTarget] = useState<null | { kind: 'desktop' | 'mobile' | 'section' | 'logo' }>(null);
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
@@ -233,10 +236,52 @@ export default function ThemeCustomizerPage() {
       if (e.data?.type === 'EDITOR_SET_SLIDE' && typeof e.data.index === 'number') {
         setActiveSlideIdx(e.data.index);
       }
+      if (e.data?.type === 'EDITOR_INSERT_AFTER' && e.data.sectionId) {
+        setSelectedId(e.data.sectionId);
+        setAddOpen(true);
+      }
+      if (e.data?.type === 'EDITOR_SECTION_ACTION' && e.data.sectionId && e.data.action) {
+        const sid = e.data.sectionId as string;
+        const target = sections.find((s) => s.id === sid);
+        if (!target) return;
+        if (e.data.action === 'toggle_hide') {
+          pushHistory(sections, themeSettings);
+          setSections((prev) =>
+            prev.map((s) => (s.id === sid ? { ...s, visible: !s.visible } : s))
+          );
+          setDirty(true);
+        } else if (e.data.action === 'duplicate') {
+          pushHistory(sections, themeSettings);
+          const copy: ThemeSection = {
+            ...JSON.parse(JSON.stringify(target)),
+            id: `${target.type}-${Date.now().toString(36)}`,
+            label: `${target.label} (Copy)`,
+          };
+          setSections((prev) => {
+            const idx = prev.findIndex((s) => s.id === sid);
+            const next = [...prev];
+            next.splice(idx >= 0 ? idx + 1 : prev.length, 0, copy);
+            return next;
+          });
+          setSelectedId(copy.id);
+          setDirty(true);
+        } else if (e.data.action === 'delete' && sections.length > 1) {
+          pushHistory(sections, themeSettings);
+          setSections((prev) => prev.filter((s) => s.id !== sid));
+          setDirty(true);
+        }
+      }
     };
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
   }, [sections, themeSettings, activeSlideIdx, pushPreview]);
+
+  useEffect(() => {
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: 'EDITOR_SET_SELECTED', sectionId: selectedId },
+      window.location.origin
+    );
+  }, [selectedId]);
 
   const selected = sections.find((s) => s.id === selectedId) || sections[0] || null;
   const activeSlides = selected?.type === 'hero' ? selected.slides || [] : [];
@@ -898,6 +943,15 @@ export default function ThemeCustomizerPage() {
               <div className="absolute right-0 top-9 z-40 w-56 rounded-xl border border-[#E3E3E3] bg-white p-1.5 text-[12px] text-[#1A1A1A] shadow-xl">
                 <button
                   type="button"
+                  disabled={!activeTemplate?.id}
+                  onClick={() => { setResetMenuOpen(false); setVersionHistoryOpen(true); }}
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left hover:bg-[#F6F6F7] disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <History className="h-3.5 w-3.5 text-[#003049]" />
+                  <span>Version History / Rollback</span>
+                </button>
+                <button
+                  type="button"
                   disabled={!dirty && !hasDraftChanges}
                   onClick={() => { setResetMenuOpen(false); discardChanges(); }}
                   className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left hover:bg-[#F6F6F7] disabled:cursor-not-allowed disabled:opacity-45"
@@ -1442,6 +1496,38 @@ export default function ThemeCustomizerPage() {
                           className="w-full accent-[#003049]"
                         />
                       </label>
+                      <label className="flex cursor-pointer items-center justify-between">
+                        <span>Auto-Rotate Collections</span>
+                        <input
+                          type="checkbox"
+                          checked={selected.config?.autoCycle ?? true}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), autoCycle: e.target.checked },
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block">Rotation Interval</span>
+                        <select
+                          value={String(selected.config?.autoCycleSeconds ?? 3.5)}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: {
+                                ...(selected.config || {}),
+                                autoCycleSeconds: Number(e.target.value),
+                              },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="3">3 seconds</option>
+                          <option value="3.5">3.5 seconds (Default)</option>
+                          <option value="4">4 seconds</option>
+                          <option value="5">5 seconds</option>
+                        </select>
+                      </label>
                       <label className="block">
                         <div className="mb-1 flex justify-between">
                           <span>Outer Grayscale</span>
@@ -1509,8 +1595,114 @@ export default function ThemeCustomizerPage() {
                   {selected.type === 'featured_products' && (
                     <div className="space-y-3 border-t border-[#EFEFEF] pt-3">
                       <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#003049]">
-                        Horizontal Scroller
+                        Editorial Collage &amp; Scroller
                       </p>
+                      <label className="block">
+                        <span className="mb-1 block">Layout Style</span>
+                        <select
+                          value={selected.config?.layoutStyle || 'editorial_collage'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), layoutStyle: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="editorial_collage">Editorial Collage (Default)</option>
+                          <option value="classic_carousel">Classic Product Cards</option>
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block">Tile Radius (Editorial Collage)</span>
+                        <select
+                          value={selected.config?.tileRadius || 'sharp'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), tileRadius: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="sharp">Sharp (2px)</option>
+                          <option value="soft">Soft (8px)</option>
+                        </select>
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-between">
+                        <span>Show Category Tabs</span>
+                        <input
+                          type="checkbox"
+                          checked={selected.config?.showCategoryTabs !== false}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), showCategoryTabs: e.target.checked },
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-between">
+                        <span>Enable Staggered Parallax</span>
+                        <input
+                          type="checkbox"
+                          checked={selected.config?.enableParallax !== false}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), enableParallax: e.target.checked },
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block">Side Editorial Image URL</span>
+                        <input
+                          type="text"
+                          value={selected.config?.sideImageUrl || '/images/calliro/cat-engagement-rings.avif'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), sideImageUrl: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] px-2.5 py-1.5 text-[12px]"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block">Scatter Intensity</span>
+                        <select
+                          value={selected.config?.scatterIntensity || 'bold'}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), scatterIntensity: e.target.value },
+                            })
+                          }
+                          className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1.5"
+                        >
+                          <option value="bold">Bold (Default)</option>
+                          <option value="subtle">Subtle</option>
+                        </select>
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-between">
+                        <span>Show Background Watermark</span>
+                        <input
+                          type="checkbox"
+                          checked={selected.config?.showWatermark !== false}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), showWatermark: e.target.checked },
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-between">
+                        <span>Hover Spotlight Effect</span>
+                        <input
+                          type="checkbox"
+                          checked={selected.config?.hoverSpotlight !== false}
+                          onChange={(e) =>
+                            updateSection(selected.id, {
+                              config: { ...(selected.config || {}), hoverSpotlight: e.target.checked },
+                            })
+                          }
+                        />
+                      </label>
                       <label className="block">
                         <span className="mb-1 block">Layout Mode</span>
                         <select
@@ -1930,6 +2122,20 @@ export default function ThemeCustomizerPage() {
         open={addOpen}
         onClose={() => setAddOpen(false)}
         onPick={addSectionFromLibrary}
+      />
+
+      <ThemeVersionHistoryModal
+        open={versionHistoryOpen}
+        onClose={() => setVersionHistoryOpen(false)}
+        templateId={activeTemplate?.id ?? null}
+        templateName={activeTemplate?.name || 'Home page'}
+        token={token}
+        onRestored={async () => {
+          if (activeTemplate) {
+            await loadTemplateById(activeTemplate);
+            notify('Snapshot restored to Draft. Preview & click Publish when ready.');
+          }
+        }}
       />
 
       {activeTemplate &&

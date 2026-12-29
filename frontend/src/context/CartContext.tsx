@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { Check, X } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 
@@ -41,11 +43,27 @@ export interface CartState {
   canProceedToPayment: boolean;
 }
 
+export interface BatchCartItemInput {
+  productId: number;
+  variantId: number;
+  quantity?: number;
+}
+
+export interface BatchCartResult {
+  addedCount: number;
+  failedCount: number;
+}
+
 interface CartContextValue {
   cart: CartState;
   loading: boolean;
+  drawerOpen: boolean;
+  openCartDrawer: () => void;
+  closeCartDrawer: () => void;
+  showCartToast: (message: string) => void;
   refreshCart: () => Promise<void>;
   addItem: (productId: number, variantId: number, quantity?: number) => Promise<void>;
+  addMultipleToCart: (items: BatchCartItemInput[]) => Promise<BatchCartResult>;
   addCustomItem: (item: {
     title: string;
     metalPurity: string;
@@ -92,6 +110,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartState>(EMPTY_CART);
   const [customItems, setCustomItems] = useState<CartItemView[]>(() => readCustomItems());
   const [loading, setLoading] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const openCartDrawer = useCallback(() => {
+    setToastMsg(null);
+    setDrawerOpen(true);
+  }, []);
+  const closeCartDrawer = useCallback(() => setDrawerOpen(false), []);
+  const showCartToast = useCallback((message: string) => {
+    setToastMsg(message);
+    window.setTimeout(() => {
+      setToastMsg((curr) => (curr === message ? null : curr));
+    }, 4500);
+  }, []);
 
   const buildHeaders = useCallback((): HeadersInit => {
     const headers: Record<string, string> = {};
@@ -148,6 +180,55 @@ export function CartProvider({ children }: { children: ReactNode }) {
       body: JSON.stringify({ productId, variantId, quantity }),
     });
     applyResponse(res.data);
+  }
+
+  /**
+   * Adds multiple items sequentially using the live guest token so
+   * zero items are lost to race conditions or stale React closures.
+   */
+  async function addMultipleToCart(items: BatchCartItemInput[]): Promise<BatchCartResult> {
+    let addedCount = 0;
+    let failedCount = 0;
+    let activeGuestToken =
+      !token && typeof window !== 'undefined' ? localStorage.getItem(GUEST_TOKEN_KEY) : null;
+    let latestState: CartState | null = null;
+
+    for (const item of items) {
+      const headers: Record<string, string> = {};
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      } else if (activeGuestToken) {
+        headers['x-cart-token'] = activeGuestToken;
+      }
+
+      try {
+        const res = await apiFetch<CartState>('/cart/items', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            productId: item.productId,
+            variantId: item.variantId,
+            quantity: item.quantity ?? 1,
+          }),
+        });
+        latestState = res.data;
+        if (!token && res.data.guestToken) {
+          activeGuestToken = res.data.guestToken;
+          if (typeof window !== 'undefined') {
+            localStorage.setItem(GUEST_TOKEN_KEY, res.data.guestToken);
+          }
+        }
+        addedCount += 1;
+      } catch {
+        failedCount += 1;
+      }
+    }
+
+    if (latestState) {
+      setCart(latestState);
+    }
+
+    return { addedCount, failedCount };
   }
 
   const addCustomItem = useCallback(
@@ -265,8 +346,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       value={{
         cart: mergedCart,
         loading,
+        drawerOpen,
+        openCartDrawer,
+        closeCartDrawer,
+        showCartToast,
         refreshCart,
         addItem,
+        addMultipleToCart,
         addCustomItem,
         updateQuantity,
         removeItem,
@@ -275,6 +361,38 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
+      {toastMsg &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed bottom-5 left-1/2 z-[160] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-full border border-[#003049]/15 bg-[#003049] px-4 py-2.5 text-[#FFFFFF] shadow-xl"
+          >
+            <div className="flex min-w-0 items-center gap-2 text-xs font-medium">
+              <Check className="h-4 w-4 shrink-0" />
+              <span className="truncate">{toastMsg}</span>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={openCartDrawer}
+                className="cursor-pointer rounded-full bg-[#FFFFFF] px-3 py-1 text-[11px] font-semibold text-[#003049] hover:opacity-90"
+              >
+                View Bag
+              </button>
+              <button
+                type="button"
+                onClick={() => setToastMsg(null)}
+                aria-label="Dismiss notification"
+                className="cursor-pointer text-white/80 hover:text-white"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
     </CartContext.Provider>
   );
 }

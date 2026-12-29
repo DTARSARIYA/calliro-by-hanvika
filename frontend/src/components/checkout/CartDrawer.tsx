@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Link from '@/compat/link';
-import { Trash2, X } from 'lucide-react';
+import { Minus, Plus, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { formatInrFromPaise, formatMetalType } from '@/lib/format';
@@ -7,27 +9,63 @@ import { buttonClasses } from '@/components/ui/Button';
 
 export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { customer } = useAuth();
-  const { cart, removeItem } = useCart();
-  if (!open) return null;
+  const { cart, updateQuantity, removeItem } = useCart();
 
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="anim-backdrop flex-1 bg-ink/45" onClick={onClose} />
-      <aside className="anim-drawer-right flex h-full w-full max-w-md flex-col bg-surface shadow-2xl">
-        <div className="flex items-center justify-between border-b border-hairline px-6 py-4">
-          <p className="font-display text-2xl font-normal text-ink">
-            Shopping Bag ({cart.itemCount})
+  // Close cleanly on Escape key & lock body scroll while drawer is open
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, onClose]);
+
+  if (!open || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Shopping bag"
+      className="fixed inset-0 z-[150] flex justify-end"
+    >
+      {/* Dimmed Backdrop */}
+      <div
+        aria-hidden="true"
+        onClick={onClose}
+        className="anim-backdrop fixed inset-0 bg-[#002235]/45 backdrop-blur-[1px]"
+      />
+
+      {/* Drawer Panel (always viewport-fixed via portal — never clipped by Header) */}
+      <aside className="anim-drawer-right relative z-10 flex h-full w-full max-w-md flex-col bg-[#FFFFFF] text-[#000000] shadow-2xl">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-[var(--color-hairline)] bg-[#FFFFFF] px-6 py-4">
+          <p className="font-display text-2xl font-normal text-[#003049]">
+            Shopping Bag <span className="tabular-nums">({cart.itemCount})</span>
           </p>
-          <button type="button" onClick={onClose} aria-label="Close bag" className="text-stone hover:text-ink">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close shopping bag"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#003049] transition-colors hover:bg-[var(--color-surface-soft)]"
+          >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-5">
+        {/* Scrollable Line Items */}
+        <div className="flex-1 overflow-y-auto px-6 py-4">
           {cart.items.length === 0 ? (
             <div className="py-16 text-center">
-              <p className="font-display text-2xl text-ink">Your bag is empty</p>
-              <p className="mt-2 text-xs text-stone">
+              <p className="font-display text-2xl text-[#003049]">Your bag is empty</p>
+              <p className="mt-2 font-sans text-xs text-[#527283]">
                 Explore Calliro&apos;s lab-grown diamond categories to begin.
               </p>
               <Link
@@ -39,26 +77,59 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
               </Link>
             </div>
           ) : (
-            <ul className="divide-y divide-hairline">
+            <ul className="divide-y divide-[var(--color-hairline)]">
               {cart.items.map((item) => (
                 <li key={item.cartItemId} className="flex items-start justify-between gap-3 py-4">
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <Link
                       href={`/products/${item.slug}`}
                       onClick={onClose}
-                      className="font-display text-lg text-ink hover:text-heritage"
+                      className="line-clamp-2 font-sans text-sm font-semibold leading-snug text-[#000000] transition-colors hover:text-[#003049]"
                     >
                       {item.title}
                     </Link>
-                    <p className="mt-0.5 text-[11px] text-stone">
-                      {item.metalPurity} {formatMetalType(item.metalType)} • Qty {item.quantity}
+                    <p className="mt-0.5 font-sans text-[11.5px] text-[#527283]">
+                      {item.metalPurity} {formatMetalType(item.metalType)}
+                      {item.ringSize ? ` · Size ${item.ringSize}` : ''}
                     </p>
+
+                    <div className="mt-2.5 flex items-center justify-between gap-3">
+                      {/* Quantity − / + */}
+                      <div className="inline-flex items-center rounded-full border border-[var(--color-hairline)] bg-[var(--color-surface-soft)]">
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)}
+                          aria-label={`Decrease quantity of ${item.title}`}
+                          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#003049] hover:bg-white"
+                        >
+                          <Minus className="h-3 w-3" />
+                        </button>
+                        <span className="tabular-nums w-6 text-center font-sans text-xs font-semibold text-[#000000]">
+                          {item.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)}
+                          aria-label={`Increase quantity of ${item.title}`}
+                          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#003049] hover:bg-white"
+                        >
+                          <Plus className="h-3 w-3" />
+                        </button>
+                      </div>
+
+                      <span className="tabular-nums font-sans text-sm font-bold text-[#000000]">
+                        {item.lineTotalPaise && item.lineTotalPaise > 0
+                          ? formatInrFromPaise(item.lineTotalPaise)
+                          : 'Price on request'}
+                      </span>
+                    </div>
                   </div>
+
                   <button
                     type="button"
                     onClick={() => removeItem(item.cartItemId)}
-                    aria-label="Remove item"
-                    className="text-stone hover:text-crimson"
+                    aria-label={`Remove ${item.title}`}
+                    className="mt-0.5 cursor-pointer rounded-full p-1 text-[#527283] transition-colors hover:bg-[#8C2F39]/10 hover:text-[#8C2F39]"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -68,11 +139,12 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
           )}
         </div>
 
+        {/* Sticky Subtotal & Actions Footer */}
         {cart.items.length > 0 && (
-          <div className="space-y-3 border-t border-hairline bg-ivory p-6">
-            <div className="flex justify-between text-sm font-medium text-ink">
+          <div className="space-y-3 border-t border-[var(--color-hairline)] bg-[var(--color-surface-soft)] p-6">
+            <div className="flex items-center justify-between font-sans text-sm font-semibold text-[#000000]">
               <span>Estimated Total (INR ₹)</span>
-              <span className="tabular-nums">
+              <span className="tabular-nums text-base font-bold">
                 {formatInrFromPaise(cart.totals?.finalTotalPaise)}
               </span>
             </div>
@@ -95,6 +167,7 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
           </div>
         )}
       </aside>
-    </div>
+    </div>,
+    document.body
   );
 }

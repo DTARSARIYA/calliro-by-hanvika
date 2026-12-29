@@ -5,6 +5,8 @@ import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { apiFetch } from '@/lib/api';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
+import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
+import { useThemeTemplate } from '@/lib/useThemeTemplate';
 
 interface PublicPost {
   id: number;
@@ -22,6 +24,7 @@ export default function StyleGuideIndexPage() {
   useDocumentMeta('Style Guide | Calliro by Hanvika');
   const [posts, setPosts] = useState<PublicPost[]>([]);
   const [category, setCategory] = useState('All');
+  const { sections: templateSections } = useThemeTemplate('blog');
 
   useEffect(() => {
     apiFetch<PublicPost[]>('/cms/blog')
@@ -105,6 +108,7 @@ export default function StyleGuideIndexPage() {
             </div>
           )}
         </Container>
+        <TemplateRenderer sections={templateSections} excludeTypes={['style_guide']} />
       </main>
       <Footer />
     </div>

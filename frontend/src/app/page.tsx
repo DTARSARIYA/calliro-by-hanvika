@@ -139,6 +139,9 @@ export default function HomePage() {
   const [cmsSections, setCmsSections] = useState<CmsHeroInput[]>([]);
   const [activeTab, setActiveTab] = useState('all');
   const [products, setProducts] = useState<ProductListItem[]>([]);
+  const [productsLoading, setProductsLoading] = useState(true);
+  const [productsError, setProductsError] = useState<string | null>(null);
+  const [productsRetryKey, setProductsRetryKey] = useState(0);
   const [email, setEmail] = useState('');
   const [nlStatus, setNlStatus] = useState<string | null>(null);
   const [themeSections, setThemeSections] = useState<ThemeSection[] | null>(null);
@@ -203,11 +206,27 @@ export default function HomePage() {
   const heroVisible = heroSection ? heroSection.visible !== false : true;
 
   useEffect(() => {
+    let cancelled = false;
+    setProductsLoading(true);
+    setProductsError(null);
     const query = activeTab === 'all' ? '?limit=8' : `?category=${encodeURIComponent(activeTab)}&limit=8`;
     apiFetch<ProductListItem[]>(`/products${query}`)
-      .then((res) => setProducts(res.data))
-      .catch(() => setProducts([]));
-  }, [activeTab]);
+      .then((res) => {
+        if (cancelled) return;
+        setProducts(Array.isArray(res.data) ? res.data : []);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setProducts([]);
+        setProductsError(err instanceof Error ? err.message : 'Unable to load products right now.');
+      })
+      .finally(() => {
+        if (!cancelled) setProductsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, productsRetryKey]);
 
   async function subscribe(e: React.FormEvent) {
     e.preventDefault();
@@ -363,6 +382,9 @@ export default function HomePage() {
           activeTab={activeTab}
           onTabChange={setActiveTab}
           themeSection={themeSections?.find((s) => s.type === 'featured_products') || null}
+          loading={productsLoading}
+          error={productsError}
+          onRetry={() => setProductsRetryKey((k) => k + 1)}
         />
 
         {/* S6: Diamond by Shapes and Cuts — 8-Col Video/Cutout Showcase */}

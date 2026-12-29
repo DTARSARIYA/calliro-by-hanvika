@@ -1,37 +1,52 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import Link from '@/compat/link';
-import { Minus, Plus } from 'lucide-react';
+import { ArrowRight, Minus, Plus } from 'lucide-react';
 import { CollectionsCoverflow } from '@/components/home/CollectionsCoverflow';
 import { MediaRenderer } from '@/components/ui/MediaRenderer';
-import { ScrollReveal } from '@/components/ui/ScrollReveal';
 import { getCategoryImage } from '@/lib/assets';
 import { formatInrFromPaise } from '@/lib/format';
 import type { Category, ProductListItem } from '@/types';
 import type { ThemeSection } from '@/types/theme';
 
 /**
- * Default Spotlight Accordion settings — easy to tweak here or via /admin/theme.
+ * Default Signature Collections Split settings — editable via /admin/theme.
  */
 export const DEFAULT_SPOTLIGHT_SETTINGS = {
-  insetHorizontalPct: 19,
-  insetVerticalPct: 19,
-  mobileInsetHorizontalPct: 14,
-  mobileInsetVerticalPct: 15,
+  insetTopPct: 11,
+  insetRightPct: 8,
+  insetBottomPct: 17,
+  insetLeftPct: 8,
+  insetHorizontalPct: 8,
+  insetVerticalPct: 11,
+  mobileInsetHorizontalPct: 7,
+  mobileInsetVerticalPct: 11,
   grayscalePct: 100,
-  brightnessPct: 84,
-  focalPoint: '50% 42%',
+  brightnessPct: 66,
+  focalPoint: '50% 45%',
   showFrameBorder: true,
   frameBorderColor: 'rgba(255, 255, 255, 0.25)',
   leftBgColor: '#FFFFFF',
-  headingColor: '#002235',
-  activeTextColor: '#002235',
-  mutedTextColor: '#527283',
+  headingColor: '#003049',
+  activeTextColor: '#003049',
+  mutedTextColor: 'rgba(0, 48, 73, 0.62)',
   layoutMode: 'split_accordion' as 'split_accordion' | 'carousel' | 'grid',
   mediaSide: 'right' as 'right' | 'left',
   headingCase: 'uppercase' as 'uppercase' | 'title',
   triggerMode: 'click' as 'click' | 'hover_click',
-  autoCycle: false,
-  autoCycleSeconds: 6,
+  autoCycle: true,
+  autoCycleSeconds: 3.5,
+};
+
+const COLLECTION_SPOTLIGHT_OVERRIDES: Record<
+  string,
+  { top: number; right: number; bottom: number; left: number; focalPoint?: string }
+> = {
+  solitaires: { top: 11, right: 8, bottom: 17, left: 8, focalPoint: '50% 48%' },
+  'engagement-rings': { top: 11, right: 8, bottom: 17, left: 8, focalPoint: '50% 48%' },
+  mangalsutras: { top: 11, right: 7, bottom: 18, left: 7, focalPoint: '50% 45%' },
+  earrings: { top: 11, right: 6, bottom: 18, left: 6, focalPoint: '50% 48%' },
+  bracelets: { top: 11, right: 7, bottom: 18, left: 7, focalPoint: '50% 50%' },
+  necklaces: { top: 11, right: 8, bottom: 18, left: 8, focalPoint: '50% 42%' },
 };
 
 function cleanProductTitle(name: string): string {
@@ -56,23 +71,39 @@ export function SignatureCollectionsSplit({
   const mediaSide = cfg.mediaSide || DEFAULT_SPOTLIGHT_SETTINGS.mediaSide;
   const headingCase = cfg.headingCase || DEFAULT_SPOTLIGHT_SETTINGS.headingCase;
   const triggerMode = cfg.triggerMode || DEFAULT_SPOTLIGHT_SETTINGS.triggerMode;
-  const insetH = typeof cfg.insetHorizontalPct === 'number' ? cfg.insetHorizontalPct : DEFAULT_SPOTLIGHT_SETTINGS.insetHorizontalPct;
-  const insetV = typeof cfg.insetVerticalPct === 'number' ? cfg.insetVerticalPct : DEFAULT_SPOTLIGHT_SETTINGS.insetVerticalPct;
-  const grayscalePct = typeof cfg.grayscalePct === 'number' ? cfg.grayscalePct : DEFAULT_SPOTLIGHT_SETTINGS.grayscalePct;
-  const brightnessPct = typeof cfg.brightnessPct === 'number' ? cfg.brightnessPct : DEFAULT_SPOTLIGHT_SETTINGS.brightnessPct;
+  const grayscalePct =
+    typeof cfg.grayscalePct === 'number'
+      ? cfg.grayscalePct
+      : DEFAULT_SPOTLIGHT_SETTINGS.grayscalePct;
+  const brightnessPct =
+    typeof cfg.brightnessPct === 'number'
+      ? cfg.brightnessPct
+      : DEFAULT_SPOTLIGHT_SETTINGS.brightnessPct;
   const focalPoint = cfg.focalPoint || DEFAULT_SPOTLIGHT_SETTINGS.focalPoint;
   const showFrameBorder = cfg.showFrameBorder !== false;
-  const leftBgColor = themeSection?.style?.backgroundColor || cfg.leftBgColor || DEFAULT_SPOTLIGHT_SETTINGS.leftBgColor;
-  const headingColor = themeSection?.style?.headingColor || cfg.headingColor || DEFAULT_SPOTLIGHT_SETTINGS.headingColor;
+  const frameBorderColor =
+    cfg.frameBorderColor || DEFAULT_SPOTLIGHT_SETTINGS.frameBorderColor;
+  const leftBgColor =
+    themeSection?.style?.backgroundColor ||
+    cfg.leftBgColor ||
+    DEFAULT_SPOTLIGHT_SETTINGS.leftBgColor;
+  const headingColor =
+    themeSection?.style?.headingColor ||
+    cfg.headingColor ||
+    DEFAULT_SPOTLIGHT_SETTINGS.headingColor;
   const activeTextColor = cfg.activeTextColor || DEFAULT_SPOTLIGHT_SETTINGS.activeTextColor;
   const mutedTextColor = cfg.mutedTextColor || DEFAULT_SPOTLIGHT_SETTINGS.mutedTextColor;
-  const autoCycle = Boolean(cfg.autoCycle);
-  const autoCycleMs = Math.max(3000, (cfg.autoCycleSeconds || DEFAULT_SPOTLIGHT_SETTINGS.autoCycleSeconds) * 1000);
+  const autoCycle = cfg.autoCycle ?? DEFAULT_SPOTLIGHT_SETTINGS.autoCycle;
+  const autoCycleMs = Math.max(
+    2500,
+    Math.round((Number(cfg.autoCycleSeconds) || DEFAULT_SPOTLIGHT_SETTINGS.autoCycleSeconds) * 1000)
+  );
 
   const heading = themeSection?.heading || 'Signature Collections';
-  const eyebrow = themeSection?.eyebrow || '';
+  const subtitle =
+    themeSection?.body ||
+    'Six curated silhouettes crafted for daily brilliance and heirloom moments.';
 
-  // Merge live DB piece counts + featured product links per collection slug
   const enriched = useMemo(() => {
     const catBySlug = new Map(liveCategories.map((c) => [c.slug, c]));
     return collections.map((col) => {
@@ -97,7 +128,14 @@ export function SignatureCollectionsSplit({
   }, [collections, liveCategories, liveProducts]);
 
   const [activeIdx, setActiveIdx] = useState(0);
+  const [cycleKey, setCycleKey] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
+  const [isTabHidden, setIsTabHidden] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  const isPreviewDraft =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('preview') === 'draft';
 
   useEffect(() => {
     const update = () => setIsMobile(window.innerWidth < 1024);
@@ -107,31 +145,58 @@ export function SignatureCollectionsSplit({
   }, []);
 
   useEffect(() => {
-    if (!autoCycle || enriched.length <= 1) return;
+    const onVis = () => setIsTabHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () =>
+      setReducedMotion(
+        mq.matches || document.documentElement.dataset.animations === 'off'
+      );
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
+
+  const canAutoRotate =
+    autoCycle && enriched.length > 1 && !reducedMotion && !isPreviewDraft;
+  const isPaused = isTabHidden;
+
+  useEffect(() => {
+    if (!canAutoRotate || isPaused) return;
     const timer = window.setInterval(() => {
       setActiveIdx((i) => (i + 1) % enriched.length);
+      setCycleKey((k) => k + 1);
     }, autoCycleMs);
     return () => window.clearInterval(timer);
-  }, [autoCycle, autoCycleMs, enriched.length]);
+  }, [canAutoRotate, isPaused, autoCycleMs, enriched.length, cycleKey]);
+
+  const selectCollection = (idx: number) => {
+    setActiveIdx(idx);
+    setCycleKey((k) => k + 1);
+  };
 
   if (enriched.length === 0) return null;
 
-  // Alternate layouts selectable in Theme Customizer
   if (layoutMode === 'carousel') {
     return (
       <CollectionsCoverflow
         categories={collections}
         title={heading}
-        subtitle={themeSection?.body || 'Discover signature silhouettes crafted for everyday wear and lasting milestones.'}
+        subtitle={subtitle}
       />
     );
   }
 
   if (layoutMode === 'grid') {
     return (
-      <section className="bg-[#FFFFFF] py-16">
+      <section className="relative isolate overflow-hidden bg-[#FFFFFF] py-16">
         <div className="mx-auto max-w-[1360px] px-5 sm:px-8">
-          <h2 className="mb-10 text-center font-display text-3xl font-normal text-[#002235] sm:text-4xl">
+          <h2 className="mb-10 text-center font-display text-3xl font-normal text-[#003049] sm:text-4xl">
             {heading}
           </h2>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-6">
@@ -139,7 +204,7 @@ export function SignatureCollectionsSplit({
               <Link
                 key={item.id}
                 href={`/jewelry/${item.slug}`}
-                className="group relative aspect-[4/5] overflow-hidden rounded-[6px] bg-[#1E1C1B]"
+                className="group relative aspect-[4/5] overflow-hidden rounded-[12px] bg-[var(--color-surface-soft)]"
               >
                 {item.mediaUrl && (
                   <MediaRenderer
@@ -148,7 +213,7 @@ export function SignatureCollectionsSplit({
                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
                   />
                 )}
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[rgba(0,20,32,0.72)] via-[rgba(0,20,32,0.2)] to-transparent" />
                 <div className="absolute bottom-0 left-0 right-0 p-5 text-white">
                   <p className="font-display text-2xl">{item.name}</p>
                   <span className="mt-1 inline-block border-b border-white/60 pb-0.5 text-[11px] uppercase tracking-[0.12em]">
@@ -163,90 +228,122 @@ export function SignatureCollectionsSplit({
     );
   }
 
-  const active = enriched[activeIdx % enriched.length];
-  const effInsetH = isMobile ? DEFAULT_SPOTLIGHT_SETTINGS.mobileInsetHorizontalPct : insetH;
-  const effInsetV = isMobile ? DEFAULT_SPOTLIGHT_SETTINGS.mobileInsetVerticalPct : insetV;
-  const clipValue = `inset(${effInsetV}% ${effInsetH}% ${effInsetV}% ${effInsetH}%)`;
+  const safeIdx = activeIdx % enriched.length;
+  const active = enriched[safeIdx];
+  const getSlideSpotlight = (slug: string) => {
+    const override = COLLECTION_SPOTLIGHT_OVERRIDES[slug];
+    if (override) {
+      return {
+        top: override.top,
+        right: override.right,
+        bottom: override.bottom,
+        left: override.left,
+        focalPoint: override.focalPoint || focalPoint,
+      };
+    }
+    const baseH = isMobile
+      ? typeof cfg.mobileInsetHorizontalPct === 'number'
+        ? cfg.mobileInsetHorizontalPct
+        : DEFAULT_SPOTLIGHT_SETTINGS.mobileInsetHorizontalPct
+      : typeof cfg.insetHorizontalPct === 'number'
+      ? cfg.insetHorizontalPct
+      : DEFAULT_SPOTLIGHT_SETTINGS.insetRightPct;
+    const baseV = isMobile
+      ? typeof cfg.mobileInsetVerticalPct === 'number'
+        ? cfg.mobileInsetVerticalPct
+        : DEFAULT_SPOTLIGHT_SETTINGS.mobileInsetVerticalPct
+      : typeof cfg.insetVerticalPct === 'number'
+      ? cfg.insetVerticalPct
+      : DEFAULT_SPOTLIGHT_SETTINGS.insetTopPct;
+    return {
+      top: baseV,
+      right: baseH,
+      bottom: isMobile ? Math.max(baseV, 18) : DEFAULT_SPOTLIGHT_SETTINGS.insetBottomPct,
+      left: baseH,
+      focalPoint,
+    };
+  };
+  const activeSpot = getSlideSpotlight(active.slug);
 
   function handleKeyNav(e: KeyboardEvent<HTMLButtonElement>, idx: number) {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActiveIdx((idx + 1) % enriched.length);
+      selectCollection((idx + 1) % enriched.length);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setActiveIdx((idx - 1 + enriched.length) % enriched.length);
+      selectCollection((idx - 1 + enriched.length) % enriched.length);
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      setActiveIdx(idx);
+      selectCollection(idx);
     }
   }
 
   return (
     <section
-      className="w-full overflow-x-clip bg-[#FFFFFF]"
+      className="relative isolate w-full overflow-x-clip bg-[#FFFFFF]"
       data-section-id={themeSection?.id || 'sec-collections'}
       data-section-type="collections"
       data-section-label="Signature Collections"
     >
-      <div className="mx-auto grid w-full max-w-[1600px] grid-cols-1 lg:min-h-[660px] lg:grid-cols-2">
-        {/* LEFT COLUMN (Mobile: below image; Desktop: left or right per config) */}
+      <div className="grid min-h-[560px] w-full grid-cols-1 items-stretch lg:min-h-[clamp(620px,calc(100vh-80px),780px)] lg:grid-cols-2">
+        {/* LEFT COLUMN: Editorial Accordion List */}
         <div
           style={{ backgroundColor: leftBgColor }}
-          className={`order-2 flex flex-col justify-center px-7 py-14 sm:px-12 md:px-14 lg:px-20 lg:py-20 ${
+          className={`order-2 flex flex-col justify-center px-6 py-12 lg:pl-14 lg:pr-12 xl:pl-20 xl:pr-16 ${
             mediaSide === 'left' ? 'lg:order-2' : 'lg:order-1'
           }`}
         >
-          <ScrollReveal variant="fade-up" className="w-full max-w-md">
-            {eyebrow && (
-              <p className="mb-2 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[#527283]">
-                {eyebrow}
-              </p>
-            )}
+          <div className="w-full max-w-md">
             <h2
               style={{ color: headingColor }}
-              className={`font-display text-[30px] font-normal leading-[1.08] sm:text-[38px] lg:text-[42px] ${
+              className={`font-display text-[32px] font-normal leading-[1.06] sm:text-[40px] lg:text-[44px] ${
                 headingCase === 'uppercase'
-                  ? 'uppercase tracking-[0.06em]'
+                  ? 'uppercase tracking-[0.04em]'
                   : 'tracking-[-0.01em]'
               }`}
             >
               {heading}
             </h2>
+            {subtitle && (
+              <p className="mt-3 font-sans text-[13.5px] leading-relaxed text-[#003049]/72">
+                {subtitle}
+              </p>
+            )}
 
-            {/* Interactive Minimal Accordion */}
-            <div className="mt-9 divide-y divide-[#DBE2E6]/80 border-t border-[#DBE2E6]/80">
+            {/* Minimal Accordion with stable min-height & synced 1.5px progress hairline */}
+            <div className="mt-8 min-h-[400px] divide-y divide-[var(--color-hairline)] border-t border-[var(--color-hairline)]">
               {enriched.map((item, idx) => {
-                const isOpen = idx === activeIdx;
+                const isOpen = idx === safeIdx;
                 return (
                   <div
                     key={item.id}
                     data-block-id={`col-${item.slug}`}
                     data-block-label={item.name}
-                    className="py-4"
+                    className="relative py-4 md:py-[18px]"
                   >
                     <button
                       type="button"
                       aria-expanded={isOpen}
-                      onClick={() => setActiveIdx(idx)}
+                      onClick={() => selectCollection(idx)}
                       onMouseEnter={() => {
                         if (triggerMode === 'hover_click' && !isMobile) {
-                          setActiveIdx(idx);
+                          selectCollection(idx);
                         }
                       }}
                       onKeyDown={(e) => handleKeyNav(e, idx)}
                       style={{ color: isOpen ? activeTextColor : mutedTextColor }}
-                      className="group flex w-full cursor-pointer items-center gap-4 text-left transition-colors duration-300 hover:text-[#002235] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003049]"
+                      className="group flex w-full cursor-pointer items-center gap-3.5 text-left transition-colors duration-300 hover:text-[#003049] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003049]"
                     >
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center">
                         {isOpen ? (
-                          <Minus className="h-4 w-4 stroke-[1.4]" />
+                          <Minus className="h-4 w-4 stroke-[1.6]" />
                         ) : (
-                          <Plus className="h-4 w-4 stroke-[1.4] transition-transform duration-300 group-hover:rotate-90" />
+                          <Plus className="h-4 w-4 stroke-[1.5] transition-transform duration-300 group-hover:rotate-90" />
                         )}
                       </span>
                       <span
-                        className={`font-sans text-[19px] leading-snug sm:text-[21px] ${
-                          isOpen ? 'font-normal' : 'font-light'
+                        className={`font-sans text-[18px] leading-snug sm:text-[20px] ${
+                          isOpen ? 'font-medium' : 'font-normal'
                         }`}
                       >
                         {item.name}
@@ -259,128 +356,211 @@ export function SignatureCollectionsSplit({
                         gridTemplateRows: isOpen ? '1fr' : '0fr',
                         opacity: isOpen ? 1 : 0,
                         transition:
-                          'grid-template-rows 400ms cubic-bezier(0.22, 1, 0.36, 1), opacity 350ms cubic-bezier(0.22, 1, 0.36, 1)',
+                          'grid-template-rows 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 350ms cubic-bezier(0.22, 1, 0.36, 1)',
                       }}
                       className="grid"
                     >
                       <div className="overflow-hidden">
-                        <div className="pl-9 pt-3">
-                          <p className="max-w-sm font-sans text-[13.5px] leading-relaxed text-[#527283]">
+                        <div className="pl-8.5 pt-2.5">
+                          <p className="max-w-sm font-sans text-[13.5px] leading-relaxed text-[#003049]/72">
                             {item.description}
                           </p>
-                          <Link
-                            href={`/jewelry/${item.slug}`}
-                            className="mt-4 inline-block border-b border-[#002235] pb-0.5 font-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-[#002235] transition-colors hover:border-[#003049] hover:text-[#003049]"
-                          >
-                            {item.liveCount > 0
-                              ? `${item.liveCount} ${item.liveCount === 1 ? 'Piece' : 'Pieces'}`
-                              : 'Explore Collection'}
-                          </Link>
+                          <div className="mt-3.5 flex flex-wrap items-center gap-3">
+                            <span className="rounded-full bg-[var(--color-surface-soft)] px-2.5 py-1 font-sans text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#003049]/80">
+                              {item.liveCount > 0
+                                ? `${item.liveCount} ${item.liveCount === 1 ? 'Piece' : 'Pieces'}`
+                                : 'Curated'}
+                            </span>
+                            <Link
+                              href={`/jewelry/${item.slug}`}
+                              className="inline-flex items-center gap-1 border-b border-[#003049] pb-0.5 font-sans text-[11px] font-semibold uppercase tracking-[0.12em] text-[#003049] transition-opacity hover:opacity-75"
+                            >
+                              Explore Collection <ArrowRight className="h-3 w-3" />
+                            </Link>
+                          </div>
                         </div>
+                      </div>
+                    </div>
+
+                    {/* 1.5px #003049 Progress Hairline synced to continuous 3.5s rotation */}
+                    {isOpen && canAutoRotate && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] overflow-hidden bg-[#003049]/12"
+                      >
+                        <div
+                          key={`prog-${safeIdx}-${cycleKey}`}
+                          style={{
+                            animationDuration: `${autoCycleMs}ms`,
+                            animationPlayState: isPaused ? 'paused' : 'running',
+                          }}
+                          className="calliro-spotlight-progress h-full w-full bg-[#003049]"
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN: Full-Height, Right-Flush Sharp-Cornered Monochrome-to-Color Spotlight */}
+        <div
+          className={`order-1 relative h-[420px] w-full overflow-hidden rounded-none bg-[#181818] sm:h-[500px] lg:h-full ${
+            mediaSide === 'left' ? 'lg:order-1' : 'lg:order-2'
+          }`}
+        >
+          <div className="relative h-full w-full overflow-hidden rounded-none bg-[#181818]">
+            <Link
+              href={
+                active.featuredProduct
+                  ? `/products/${active.featuredProduct.slug}`
+                  : `/jewelry/${active.slug}`
+              }
+              aria-label={
+                active.featuredProduct
+                  ? cleanProductTitle(active.featuredProduct.name)
+                  : active.name
+              }
+              className="group relative block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80"
+            >
+              {/* Stacked slides with synced cross-fade + subtle Ken Burns inside non-scaling spotlight window */}
+              {enriched.map((item, idx) => {
+                const isCurrent = idx === safeIdx;
+                if (!item.mediaUrl) return null;
+                const spot = getSlideSpotlight(item.slug);
+                const slideClip = `inset(${spot.top}% ${spot.right}% ${spot.bottom}% ${spot.left}%)`;
+                const kbStyle =
+                  isCurrent && !reducedMotion
+                    ? {
+                        animationDuration: `${autoCycleMs}ms`,
+                        animationPlayState: isPaused ? 'paused' : 'running',
+                      }
+                    : undefined;
+                const kbClass = `h-full w-full ${
+                  isCurrent && !reducedMotion ? 'calliro-spotlight-ken-burns' : ''
+                }`;
+                return (
+                  <div
+                    key={`${item.id}-${item.mediaUrl}`}
+                    aria-hidden={!isCurrent}
+                    style={{
+                      opacity: isCurrent ? 1 : 0,
+                      transition: 'opacity 600ms ease-out',
+                      zIndex: isCurrent ? 2 : 1,
+                    }}
+                    className="pointer-events-none absolute inset-0 h-full w-full overflow-hidden"
+                  >
+                    {/* Layer 1: Full-Bleed Monochrome Base */}
+                    <div className="absolute inset-0 h-full w-full overflow-hidden">
+                      <div
+                        key={isCurrent ? `kb-bg-${item.id}-${cycleKey}` : `idle-bg-${item.id}`}
+                        style={kbStyle}
+                        className={kbClass}
+                      >
+                        <MediaRenderer
+                          src={item.mediaUrl}
+                          alt={isCurrent ? item.name : ''}
+                          autoPlay={false}
+                          loop
+                          muted
+                          controls={false}
+                          isDecorative
+                          className="h-full w-full object-cover object-center transition-transform duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                          style={{
+                            objectPosition: spot.focalPoint,
+                            filter: `grayscale(${grayscalePct}%) brightness(${brightnessPct}%) contrast(0.96)`,
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Layer 2: Pixel-Locked Full-Color Spotlight Window */}
+                    <div
+                      style={{ clipPath: slideClip }}
+                      className="absolute inset-0 h-full w-full overflow-hidden"
+                    >
+                      <div
+                        key={isCurrent ? `kb-fg-${item.id}-${cycleKey}` : `idle-fg-${item.id}`}
+                        style={kbStyle}
+                        className={kbClass}
+                      >
+                        <MediaRenderer
+                          src={item.mediaUrl}
+                          alt=""
+                          autoPlay={isCurrent}
+                          loop
+                          muted
+                          controls={false}
+                          isDecorative
+                          className="h-full w-full object-cover object-center transition-transform duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                          style={{ objectPosition: spot.focalPoint }}
+                        />
                       </div>
                     </div>
                   </div>
                 );
               })}
-            </div>
-          </ScrollReveal>
-        </div>
 
-        {/* RIGHT COLUMN: Sub-Pixel Aligned Monochrome-to-Color Spotlight */}
-        <div
-          className={`order-1 relative aspect-[4/5] w-full overflow-hidden bg-[#1E1C1B] lg:aspect-auto lg:h-full lg:min-h-[660px] ${
-            mediaSide === 'left' ? 'lg:order-1' : 'lg:order-2'
-          }`}
-        >
-          <Link
-            href={
-              active.featuredProduct
-                ? `/products/${active.featuredProduct.slug}`
-                : `/jewelry/${active.slug}`
-            }
-            aria-label={active.featuredProduct ? cleanProductTitle(active.featuredProduct.name) : active.name}
-            className="group relative block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80"
-          >
-            {active.mediaUrl && (
+              {/* Razor-Sharp Hairline Spotlight Frame (synced to active slide's clip-path edges) */}
+              {showFrameBorder && (
+                <div
+                  aria-hidden="true"
+                  style={{
+                    top: `${activeSpot.top}%`,
+                    right: `${activeSpot.right}%`,
+                    bottom: `${activeSpot.bottom}%`,
+                    left: `${activeSpot.left}%`,
+                    borderColor: frameBorderColor,
+                  }}
+                  className="pointer-events-none absolute z-10 border transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                />
+              )}
+
+              {/* Smooth Bottom Vignette Gradient for crisp white caption contrast */}
               <div
-                key={`${active.id}-${active.mediaUrl}`}
-                className="relative h-full w-full transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                aria-hidden="true"
+                style={{
+                  background:
+                    'linear-gradient(to top, rgba(0, 18, 28, 0.80) 0%, rgba(0, 18, 28, 0.28) 38%, transparent 70%)',
+                }}
+                className="pointer-events-none absolute inset-0 z-10"
+              />
+
+              {/* Bottom-Left Editorial Caption Overlay (cleanly beneath spotlight window) */}
+              <div
+                key={`cap-${active.id}`}
+                className="calliro-caption-lift absolute inset-x-0 bottom-0 z-20 p-7 text-white lg:p-10"
               >
-                {/* Layer 1: Full-Bleed Monochrome Background */}
-                <MediaRenderer
-                  src={active.mediaUrl}
-                  alt={active.name}
-                  autoPlay={false}
-                  loop
-                  muted
-                  controls={false}
-                  isDecorative
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
-                  style={{
-                    objectPosition: focalPoint,
-                    filter: `grayscale(${grayscalePct}%) contrast(0.95) brightness(${brightnessPct}%)`,
-                  }}
-                />
-
-                {/* Layer 2: Exact Sub-Pixel Aligned Full-Color Spotlight Window */}
-                <MediaRenderer
-                  src={active.mediaUrl}
-                  alt=""
-                  autoPlay
-                  loop
-                  muted
-                  controls={false}
-                  isDecorative
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-[clip-path,transform] duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
-                  style={{
-                    objectPosition: focalPoint,
-                    clipPath: clipValue,
-                  }}
-                />
-
-                {/* Razor-Sharp Hairline Spotlight Frame */}
-                {showFrameBorder && (
-                  <div
-                    aria-hidden="true"
-                    style={{
-                      top: `${effInsetV}%`,
-                      right: `${effInsetH}%`,
-                      bottom: `${effInsetV}%`,
-                      left: `${effInsetH}%`,
-                      borderColor: cfg.frameBorderColor || DEFAULT_SPOTLIGHT_SETTINGS.frameBorderColor,
-                    }}
-                    className="pointer-events-none absolute border"
-                  />
+                <p className="font-sans text-[10px] font-medium uppercase tracking-[0.18em] text-white/80">
+                  Calliro by Hanvika
+                </p>
+                {active.featuredProduct ? (
+                  <>
+                    <p className="mt-1 truncate font-sans text-[15px] font-medium text-white sm:text-[17px]">
+                      {cleanProductTitle(active.featuredProduct.name)}
+                    </p>
+                    <div className="mt-0.5 flex items-center gap-3">
+                      {active.featuredProduct.displayPricePaise &&
+                        active.featuredProduct.displayPricePaise > 0 && (
+                          <p className="tabular-nums font-sans text-[15px] font-normal text-white/95 sm:text-[16px]">
+                            {formatInrFromPaise(active.featuredProduct.displayPricePaise)}
+                          </p>
+                        )}
+                      <span className="inline-flex items-center gap-1 font-sans text-[11.5px] font-medium text-white/90 transition-transform group-hover:translate-x-0.5">
+                        Explore <ArrowRight className="h-3 w-3" />
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <p className="mt-1 inline-flex items-center gap-1 font-sans text-[14px] font-medium text-white/95">
+                    Explore {active.name} <ArrowRight className="h-3.5 w-3.5" />
+                  </p>
                 )}
               </div>
-            )}
-
-            {/* Subtle Lower-Edge Gradient Only for Caption Contrast */}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/65 via-black/25 to-transparent" />
-
-            {/* Bottom-Left Editorial Caption Overlay */}
-            <div className="absolute bottom-6 left-6 right-6 z-10 text-white sm:bottom-8 sm:left-8">
-              <p className="font-sans text-[10px] font-medium uppercase tracking-[0.18em] text-white/80">
-                Calliro by Hanvika
-              </p>
-              {active.featuredProduct ? (
-                <>
-                  <p className="mt-1 truncate font-sans text-[14px] font-normal text-white sm:text-[15px]">
-                    {cleanProductTitle(active.featuredProduct.name)}
-                  </p>
-                  {active.featuredProduct.displayPricePaise && active.featuredProduct.displayPricePaise > 0 && (
-                    <p className="mt-0.5 tabular-nums font-sans text-[15px] font-light tracking-[0.02em] text-white/95 sm:text-[17px]">
-                      {formatInrFromPaise(active.featuredProduct.displayPricePaise)}
-                    </p>
-                  )}
-                </>
-              ) : (
-                <p className="mt-1 font-sans text-[13.5px] font-normal text-white/95">
-                  Explore {active.name} →
-                </p>
-              )}
-            </div>
-          </Link>
+            </Link>
+          </div>
         </div>
       </div>
     </section>

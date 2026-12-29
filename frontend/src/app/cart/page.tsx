@@ -8,10 +8,13 @@ import { BrandLogo } from '@/components/ui/BrandLogo';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { formatInrFromPaise, formatMetalType } from '@/lib/format';
+import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
+import { useThemeTemplate } from '@/lib/useThemeTemplate';
 
 export default function CartPage() {
   const { customer } = useAuth();
   const { cart, updateQuantity, removeItem, applyCoupon, removeCoupon } = useCart();
+  const { sections: templateSections } = useThemeTemplate('cart');
   const [couponInput, setCouponInput] = useState('');
   const [couponError, setCouponError] = useState<string | null>(null);
 
@@ -150,6 +153,7 @@ export default function CartPage() {
             </div>
           )}
         </Container>
+        <TemplateRenderer sections={templateSections} excludeTypes={['rich_text']} />
       </main>
       <div className="border-t border-hairline bg-[#faf9f7] py-4">
         <Container className="flex flex-wrap justify-center gap-x-8 gap-y-3 text-[9px] uppercase tracking-[0.07em] text-stone sm:text-[10px]">
