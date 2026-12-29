@@ -1012,9 +1012,11 @@ router.get('/admin/cms/theme/templates/:id', requireRole(...ALL_ROLES), (req, re
   const parse = (str) => {
     try {
       const p = JSON.parse(str || '{}');
-      return Array.isArray(p) ? { sections: p, settings: null } : { sections: p.sections || [], settings: p.settings || null };
+      return Array.isArray(p)
+        ? { sections: p, settings: null, seo: null }
+        : { sections: p.sections || [], settings: p.settings || null, seo: p.seo || null };
     } catch {
-      return { sections: [], settings: null };
+      return { sections: [], settings: null, seo: null };
     }
   };
   const draft = parse(row.draftJson);
@@ -1029,6 +1031,7 @@ router.get('/admin/cms/theme/templates/:id', requireRole(...ALL_ROLES), (req, re
     draft: draft.sections,
     published: published.sections,
     settings: draft.settings,
+    seo: draft.seo,
     assignedIds,
     hasDraftChanges: row.draftJson !== row.publishedJson,
     updatedAt: row.updatedAt,
@@ -1090,7 +1093,8 @@ router.put('/admin/cms/theme/templates/:id/draft', requireRole(...CONTENT_WRITE)
   if (!existing) return next(new AppError(404, 'TEMPLATE_NOT_FOUND', 'Theme template not found.'));
   const sections = Array.isArray(req.body?.sections) ? req.body.sections : [];
   const settings = req.body?.settings && typeof req.body.settings === 'object' ? req.body.settings : null;
-  const json = JSON.stringify({ sections, settings });
+  const seo = req.body?.seo && typeof req.body.seo === 'object' ? req.body.seo : null;
+  const json = JSON.stringify({ sections, settings, seo });
   runInTransaction(db, () => {
     db.prepare(
       "UPDATE theme_templates SET draft_json = ?, updated_by = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
@@ -1104,7 +1108,7 @@ router.put('/admin/cms/theme/templates/:id/draft', requireRole(...CONTENT_WRITE)
       ).run(json, req.admin.sub);
     }
   });
-  return sendSuccess(res, { id, saved: true, draft: sections, settings });
+  return sendSuccess(res, { id, saved: true, draft: sections, settings, seo });
 });
 
 /** POST /api/v1/admin/cms/theme/templates/:id/publish — Publish draft -> live (+ snapshot) */

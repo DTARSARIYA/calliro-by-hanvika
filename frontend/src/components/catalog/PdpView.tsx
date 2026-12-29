@@ -39,6 +39,7 @@ import { formatBpsAsPercent, formatInrFromPaise, formatMetalType } from '@/lib/f
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import type { PincodeResult, ProductDetail, ProductListItem } from '@/types';
+import type { ThemeSection } from '@/types/theme';
 
 const METAL_SWATCH: Record<string, string> = {
   yellow_gold: 'linear-gradient(135deg, #F0D998 0%, #C9A14C 100%)',
@@ -144,7 +145,33 @@ function cleanDisplayTitle(name: string): string {
   return name.replace(/\s*\(Sample\)\s*$/i, '').trim();
 }
 
-export function PdpView({ product }: { product: ProductDetail }) {
+export function PdpView({
+  product,
+  themeSection,
+}: {
+  product: ProductDetail;
+  themeSection?: ThemeSection | null;
+}) {
+  const pdpCfg = (themeSection?.config || {}) as {
+    addToBagLabel?: string;
+    buyNowLabel?: string;
+    taxNote?: string;
+    showBuyNow?: boolean;
+    showThumbnails?: boolean;
+    showZoom?: boolean;
+    showWishlist?: boolean;
+    showPincode?: boolean;
+    showTrustBadges?: boolean;
+  };
+  const addToBagLabel = pdpCfg.addToBagLabel?.trim() || 'Add to Bag';
+  const buyNowLabel = pdpCfg.buyNowLabel?.trim() || 'Buy Now';
+  const taxNote = pdpCfg.taxNote?.trim() || 'Inclusive of all taxes';
+  const showBuyNow = pdpCfg.showBuyNow !== false;
+  const showThumbnails = pdpCfg.showThumbnails !== false;
+  const showZoom = pdpCfg.showZoom !== false;
+  const showWishlist = pdpCfg.showWishlist !== false;
+  const showPincode = pdpCfg.showPincode !== false;
+  const showTrustBadges = pdpCfg.showTrustBadges !== false;
   const navigate = useNavigate();
   const { token, customer } = useAuth();
   const { addItem } = useCart();
@@ -538,7 +565,7 @@ export function PdpView({ product }: { product: ProductDetail }) {
             <>
               {/* Desktop: Vertical Thumbnail Rail + Sticky Primary Stage */}
               <div className="hidden gap-4 md:flex lg:sticky lg:top-[132px]">
-                {product.images.length > 1 && (
+                {showThumbnails && product.images.length > 1 && (
                   <div className="no-scrollbar flex max-h-[620px] w-20 shrink-0 flex-col gap-3 overflow-y-auto">
                     {product.images.map((img, idx) => {
                       const active = idx === activeImageIdx;
@@ -607,6 +634,7 @@ export function PdpView({ product }: { product: ProductDetail }) {
 
                   {/* Top-Right Gallery Actions: Wishlist & Share */}
                   <div className="absolute right-4 top-4 z-10 flex flex-col gap-2">
+                    {showWishlist && (
                     <button
                       type="button"
                       onClick={handleWishlist}
@@ -620,6 +648,7 @@ export function PdpView({ product }: { product: ProductDetail }) {
                     >
                       <Heart className={`h-4 w-4 stroke-[1.5] ${wishlisted ? 'fill-current' : ''}`} />
                     </button>
+                    )}
                     <button
                       type="button"
                       onClick={handleShare}
@@ -643,6 +672,7 @@ export function PdpView({ product }: { product: ProductDetail }) {
                     Virtual Try-On
                   </Link>
 
+                  {showZoom && (
                   <button
                     type="button"
                     onClick={() => setLightboxOpen(true)}
@@ -651,6 +681,7 @@ export function PdpView({ product }: { product: ProductDetail }) {
                   >
                     <Maximize2 className="h-3.5 w-3.5 stroke-[1.5]" /> Zoom
                   </button>
+                  )}
                 </div>
               </div>
 
@@ -717,7 +748,7 @@ export function PdpView({ product }: { product: ProductDetail }) {
                   <Camera className="h-3 w-3" /> Try-On
                 </Link>
 
-                {product.images.length > 1 && (
+                {showThumbnails && product.images.length > 1 && (
                   <div className="mt-3 flex justify-center gap-1.5">
                     {product.images.map((_, idx) => (
                       <span
@@ -798,7 +829,7 @@ export function PdpView({ product }: { product: ProductDetail }) {
                       )}
                     </div>
                     <p className="mt-1.5 font-sans text-[11px] text-[#527283]">
-                      Inclusive of all taxes
+                      {taxNote}
                     </p>
                   </div>
 
@@ -1008,9 +1039,10 @@ export function PdpView({ product }: { product: ProductDetail }) {
                         ? 'Adding…'
                         : addedFeedback
                           ? 'Added to Bag'
-                          : 'Add to Bag'}
+                          : addToBagLabel}
                   </Button>
 
+                  {showBuyNow && (
                   <Button
                     variant="primary"
                     size="lg"
@@ -1018,8 +1050,9 @@ export function PdpView({ product }: { product: ProductDetail }) {
                     disabled={!selectedVariant || adding || buyingNow || isOutOfStock}
                     onClick={handleBuyNow}
                   >
-                    {isOutOfStock ? 'Out of Stock' : buyingNow ? 'Starting…' : 'Buy Now'}
+                    {isOutOfStock ? 'Out of Stock' : buyingNow ? 'Starting…' : buyNowLabel}
                   </Button>
+                  )}
                 </div>
               )}
 
@@ -1064,7 +1097,12 @@ export function PdpView({ product }: { product: ProductDetail }) {
             )}
 
             {/* 4-Item Brand Trust Strip */}
-            <div className="grid grid-cols-2 gap-3 rounded-[6px] border border-[#DBE2E6]/70 bg-white p-4 font-sans text-[11px] text-[#002235]">
+            {showTrustBadges && (
+            <div
+              data-block-id="pdp-b-trust"
+              data-block-label="Trust Strip"
+              className="grid grid-cols-2 gap-3 rounded-[6px] border border-[#DBE2E6]/70 bg-white p-4 font-sans text-[11px] text-[#002235]"
+            >
               <div className="flex items-center gap-2">
                 <Truck className="h-4 w-4 shrink-0 stroke-[1.4] text-[#003049]" />
                 <span>Free &amp; Insured Shipping</span>
@@ -1082,9 +1120,15 @@ export function PdpView({ product }: { product: ProductDetail }) {
                 <span>15-Day Return &amp; Exchange</span>
               </div>
             </div>
+            )}
 
             {/* Pincode Delivery Check */}
-            <div className="border-t border-[#DBE2E6] pt-5">
+            {showPincode && (
+            <div
+              data-block-id="pdp-b-pincode"
+              data-block-label="Pincode Checker"
+              className="border-t border-[#DBE2E6] pt-5"
+            >
               <p className="mb-2 flex items-center gap-2 font-sans text-[11px] font-medium uppercase tracking-[0.12em] text-[#002235]">
                 <Truck className="h-4 w-4 stroke-[1.5] text-[#003049]" />
                 Check Delivery Pincode
@@ -1113,6 +1157,7 @@ export function PdpView({ product }: { product: ProductDetail }) {
                 </p>
               )}
             </div>
+            )}
           </div>
         </div>
       </section>
@@ -1628,16 +1673,18 @@ export function PdpView({ product }: { product: ProductDetail }) {
                 disabled={!selectedVariant || adding || buyingNow || isOutOfStock}
                 onClick={handleAddToBag}
               >
-                {addedFeedback ? 'Added' : 'Add to Bag'}
+                {addedFeedback ? 'Added' : addToBagLabel}
               </Button>
+              {showBuyNow && (
               <Button
                 variant="primary"
                 size="sm"
                 disabled={!selectedVariant || adding || buyingNow || isOutOfStock}
                 onClick={handleBuyNow}
               >
-                {isOutOfStock ? 'Sold Out' : buyingNow ? 'Starting…' : 'Buy Now'}
+                {isOutOfStock ? 'Sold Out' : buyingNow ? 'Starting…' : buyNowLabel}
               </Button>
+              )}
             </div>
           </div>
         </div>

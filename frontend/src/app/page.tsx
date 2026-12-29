@@ -18,8 +18,9 @@ import { ProductCard } from '@/components/catalog/ProductCard';
 import { apiFetch } from '@/lib/api';
 import { CALLIRO_ASSETS, getCategoryImage } from '@/lib/assets';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
+import { useThemeTemplate } from '@/lib/useThemeTemplate';
 import type { Category, ProductListItem } from '@/types';
-import { applyThemeTokensToDocument, type ThemeSection, type ThemeSettings } from '@/types/theme';
+import { applyThemeTokensToDocument, type ThemeSettings } from '@/types/theme';
 
 const OCCASIONS = [
   { name: 'Engagement', q: 'Bridal', note: 'Solitaires & promise rings' },
@@ -144,29 +145,28 @@ export default function HomePage() {
   const [productsRetryKey, setProductsRetryKey] = useState(0);
   const [email, setEmail] = useState('');
   const [nlStatus, setNlStatus] = useState<string | null>(null);
-  const [themeSections, setThemeSections] = useState<ThemeSection[] | null>(null);
+  const { sections: homeTemplateSections, seo: homeSeo } = useThemeTemplate('home');
   const [previewHeroSlideIdx, setPreviewHeroSlideIdx] = useState<number | undefined>(undefined);
+
+  useDocumentMeta(
+    homeSeo?.metaTitle || 'Lab-Grown Diamond Fine Jewellery',
+    homeSeo?.metaDescription ||
+      'Calliro by Hanvika — Contemporary Indian lab-grown diamond fine jewellery with transparent INR pricing.'
+  );
 
   useEffect(() => {
     Promise.all([
       apiFetch<Category[]>('/categories'),
       apiFetch<CmsHeroInput[]>('/cms/home'),
-      apiFetch<{ sections: ThemeSection[]; settings?: Partial<ThemeSettings> | null }>('/cms/theme/home').catch(() => ({ data: { sections: [], settings: null } })),
     ])
-      .then(([catRes, cmsRes, themeRes]) => {
+      .then(([catRes, cmsRes]) => {
         setCategories(catRes.data);
         setCmsSections(cmsRes.data);
-        if (themeRes.data?.sections && themeRes.data.sections.length > 0) {
-          setThemeSections(themeRes.data.sections);
-        }
-        if (themeRes.data?.settings) {
-          applyThemeTokensToDocument(themeRes.data.settings);
-        }
       })
       .catch(() => {});
   }, []);
 
-  // Real-time live preview sync from /admin/theme iframe parent
+  // Listen for active hero slide selection & theme token preview from /admin/theme iframe parent
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const isPreviewIframe =
@@ -179,11 +179,8 @@ export default function HomePage() {
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
       if (event.data?.type === 'CALLIRO_THEME_PREVIEW') {
-        if (Array.isArray(event.data.sections)) {
-          setThemeSections(event.data.sections);
-        }
         if (event.data.settings) {
-          applyThemeTokensToDocument(event.data.settings);
+          applyThemeTokensToDocument(event.data.settings as Partial<ThemeSettings>);
         }
         if (typeof event.data.activeHeroSlideIndex === 'number') {
           setPreviewHeroSlideIdx(event.data.activeHeroSlideIndex);
@@ -191,7 +188,6 @@ export default function HomePage() {
       }
     };
     window.addEventListener('message', onMessage);
-    // Tell parent customizer we are ready to receive live draft state
     if (window.parent && window.parent !== window) {
       window.parent.postMessage({ type: 'CALLIRO_PREVIEW_READY' }, window.location.origin);
     }
@@ -202,8 +198,21 @@ export default function HomePage() {
     };
   }, []);
 
+  const themeSections = homeTemplateSections.length > 0 ? homeTemplateSections : null;
   const heroSection = themeSections?.find((s) => s.type === 'hero');
   const heroVisible = heroSection ? heroSection.visible !== false : true;
+  const promisesSection = themeSections?.find((s) => s.type === 'brand_promises');
+  const promisesVisible = promisesSection ? promisesSection.visible !== false : true;
+  const categoriesSection = themeSections?.find((s) => s.type === 'categories');
+  const categoriesVisible = categoriesSection ? categoriesSection.visible !== false : true;
+  const collectionsSection = themeSections?.find((s) => s.type === 'collections');
+  const collectionsVisible = collectionsSection ? collectionsSection.visible !== false : true;
+  const featuredSection = themeSections?.find((s) => s.type === 'featured_products');
+  const featuredVisible = featuredSection ? featuredSection.visible !== false : true;
+  const shapesSection = themeSections?.find((s) => s.type === 'diamond_shapes');
+  const shapesVisible = shapesSection ? shapesSection.visible !== false : true;
+  const looksSection = themeSections?.find((s) => s.type === 'curated_looks');
+  const looksVisible = looksSection ? looksSection.visible !== false : true;
 
   useEffect(() => {
     let cancelled = false;
@@ -267,7 +276,8 @@ export default function HomePage() {
         )}
 
         {/* S2: 4-Col Trust Strip */}
-        <section data-section-id="sec-promises" data-section-type="brand_promises" data-section-label="Trust Promises Strip" className="border-b border-hairline bg-white">
+        {promisesVisible && (
+        <section data-section-id={promisesSection?.id || 'sec-promises'} data-section-type="brand_promises" data-section-label="Trust Promises Strip" className="border-b border-hairline bg-white">
           <Container className="grid min-h-[112px] grid-cols-2 items-center gap-6 py-7 md:grid-cols-4">
             <div className="flex items-center justify-center gap-3 text-[13.5px] font-medium text-ink sm:text-[14.5px]">
               <Gem className="h-6 w-6 shrink-0 stroke-[1.4] text-heritage" />
@@ -287,8 +297,10 @@ export default function HomePage() {
             </div>
           </Container>
         </section>
+        )}
 
         {/* S3: Shop Diamond Jewellery Online — Original Editorial 12-Col Grid */}
+<<<<<<< HEAD
         {(() => {
           const catSec = themeSections?.find((s) => s.id === 'sec-categories' || s.type === 'categories') || null;
           if (catSec && catSec.visible === false) return null;
@@ -312,6 +324,19 @@ export default function HomePage() {
                     {catSec?.body || 'Explore every Calliro silhouette crafted for everyday wear and lasting milestones.'}
                   </p>
                 </ScrollReveal>
+=======
+        {categoriesVisible && (
+        <section data-section-id={categoriesSection?.id || 'sec-categories'} data-section-type="categories" data-section-label="Category Showcase" className="bg-white py-16">
+          <Container>
+            <ScrollReveal variant="fade-up" className="mb-10 flex flex-col items-center text-center">
+              <h2 className="font-display text-[32px] font-normal leading-tight tracking-[-0.01em] text-ink sm:text-[40px]">
+                Shop Diamond Jewellery Online
+              </h2>
+              <p className="mt-2 max-w-md font-sans text-xs text-stone sm:text-sm">
+                Explore every Calliro silhouette crafted for everyday wear and lasting milestones.
+              </p>
+            </ScrollReveal>
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
 
             {(() => {
               const bySlug = new Map(categories.map((c) => [c.slug, c]));
@@ -379,38 +404,50 @@ export default function HomePage() {
             })()}
           </Container>
         </section>
+<<<<<<< HEAD
           );
         })()}
+=======
+        )}
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
 
         {/* S4: Signature Collections — 50/50 Split Editorial Accordion + Monochrome-to-Color Spotlight */}
-        <SignatureCollectionsSplit
-          collections={SIGNATURE_COLLECTIONS}
-          liveCategories={categories}
-          liveProducts={products}
-          themeSection={themeSections?.find((s) => s.type === 'collections') || null}
-        />
+        {collectionsVisible && (
+          <SignatureCollectionsSplit
+            collections={SIGNATURE_COLLECTIONS}
+            liveCategories={categories}
+            liveProducts={products}
+            themeSection={collectionsSection || null}
+          />
+        )}
 
         {/* S5: Featured Products — Sticky Pinned Horizontal Scroller (Desktop) / Swipe Carousel (Mobile) */}
-        <PinnedHorizontalProducts
-          products={products}
-          tabs={PRODUCT_TABS}
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-          themeSection={themeSections?.find((s) => s.type === 'featured_products') || null}
-          loading={productsLoading}
-          error={productsError}
-          onRetry={() => setProductsRetryKey((k) => k + 1)}
-        />
+        {featuredVisible && (
+          <PinnedHorizontalProducts
+            products={products}
+            tabs={PRODUCT_TABS}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            themeSection={featuredSection || null}
+            loading={productsLoading}
+            error={productsError}
+            onRetry={() => setProductsRetryKey((k) => k + 1)}
+          />
+        )}
 
         {/* S6: Diamond by Shapes and Cuts — 8-Col Video/Cutout Showcase */}
-        <DiamondShapesSection
-          themeSection={themeSections?.find((s) => s.type === 'diamond_shapes') || null}
-        />
+        {shapesVisible && (
+          <DiamondShapesSection
+            themeSection={shapesSection || null}
+          />
+        )}
 
         {/* S6.5: Curated Diamond Looks For You — Editorial Portrait + Floating Cards + SVG Connectors */}
-        <CuratedLooksSection
-          themeSection={themeSections?.find((s) => s.type === 'curated_looks') || null}
-        />
+        {looksVisible && (
+          <CuratedLooksSection
+            themeSection={looksSection || null}
+          />
+        )}
 
         {/* S7: Primary Marquee Strip (editable in Theme Customizer) */}
         {(() => {

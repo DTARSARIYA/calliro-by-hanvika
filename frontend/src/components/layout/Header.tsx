@@ -10,16 +10,17 @@ import { NecklacesMegaMenu } from '@/components/layout/NecklacesMegaMenu';
 import { AuthModal } from '@/components/layout/AuthModal';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
+import { useCmsBootstrap } from '@/context/CmsBootstrapContext';
 import { buttonClasses } from '@/components/ui/Button';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 
-const ANNOUNCEMENTS = [
-  'Calliro by Hanvika — Lab-Grown Diamond Fine Jewellery',
-  'Full INR price breakup shown on every eligible design',
-  'Book a private video appointment with our jewellery team',
+const FALLBACK_ANNOUNCEMENTS = [
+  { label: 'Calliro by Hanvika — Lab-Grown Diamond Fine Jewellery', href: '/jewelry' },
+  { label: 'Full INR price breakup shown on every eligible design', href: '/jewelry' },
+  { label: 'Book a private video appointment with our jewellery team', href: '/appointments' },
 ];
 
-const NAV_ITEMS = [
+const FALLBACK_NAV_ITEMS = [
   { label: 'All Jewellery', href: '/jewelry' },
   { label: 'Solitaires', href: '/jewelry/solitaires' },
   { label: 'Engagement Rings', href: '/jewelry/engagement-rings' },
@@ -41,30 +42,77 @@ export function Header({ minimal = false }: { minimal?: boolean } = {}) {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const { customer } = useAuth();
   const { cart, drawerOpen, openCartDrawer, closeCartDrawer } = useCart();
+  const { menus, globalTemplate } = useCmsBootstrap();
+
+  const announcementSection = globalTemplate?.sections?.find((s) => s.type === 'announcement_bar');
+  const headerSection = globalTemplate?.sections?.find((s) => s.type === 'header');
+  const showAnnouncement = !minimal && (announcementSection ? announcementSection.visible !== false : true);
+
+  const cmsAnnouncements = (menus.announcement_bar?.items || [])
+    .filter((item) => item.visible !== false && item.label)
+    .map((item) => ({ label: item.label, href: item.href || '' }));
+  const themeAnnouncements = (announcementSection?.announcements || [])
+    .filter((s) => typeof s === 'string' && s.trim())
+    .map((label) => ({ label: label.trim(), href: '' }));
+  const announcements =
+    themeAnnouncements.length > 0
+      ? themeAnnouncements
+      : cmsAnnouncements.length > 0
+        ? cmsAnnouncements
+        : FALLBACK_ANNOUNCEMENTS;
+
+  const cmsNavItems = (menus.main_header?.items || []).filter(
+    (item) => item.visible !== false && item.label && item.href
+  );
+  const navItems = cmsNavItems.length > 0 ? cmsNavItems : FALLBACK_NAV_ITEMS;
+  const safeTickerIdx = tickerIdx % Math.max(1, announcements.length);
+  const activeAnnouncement = announcements[safeTickerIdx];
+
+  const annBg = announcementSection?.style?.backgroundColor || '#000000';
+  const annColor = announcementSection?.style?.headingColor || '#FFFFFF';
+  const headerBg = headerSection?.style?.backgroundColor || undefined;
 
   useEffect(() => {
-    if (tickerPaused) return;
+    if (tickerPaused || announcements.length <= 1) return;
     const timer = setInterval(() => {
-      setTickerIdx((i) => (i + 1) % ANNOUNCEMENTS.length);
+      setTickerIdx((i) => (i + 1) % announcements.length);
     }, 4000);
     return () => clearInterval(timer);
-  }, [tickerPaused]);
+  }, [tickerPaused, announcements.length]);
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white" onMouseLeave={() => setActiveMega(null)}>
-      {/* Tier 1: 35px Solid Black Announcement Carousel (auto-rotates every 4s) */}
-      {!minimal && (
+    <header
+      className="sticky top-0 z-40 w-full bg-white"
+      style={headerBg ? { backgroundColor: headerBg } : undefined}
+      onMouseLeave={() => setActiveMega(null)}
+    >
+      {/* Tier 1: 35px Announcement Bar (CMS-driven from Global template & cms_navigation_menus) */}
+      {showAnnouncement && activeAnnouncement && (
         <div
-          className="flex h-[35px] items-center justify-center overflow-hidden bg-black px-4 text-white"
+          data-section-id="sec-announcement"
+          data-section-type="announcement_bar"
+          data-section-label="Announcement Bar"
+          style={{ backgroundColor: annBg, color: annColor }}
+          className="flex h-[35px] items-center justify-center overflow-hidden px-4"
           onMouseEnter={() => setTickerPaused(true)}
           onMouseLeave={() => setTickerPaused(false)}
         >
-          <p
-            key={tickerIdx}
-            className="animate-fade-down truncate text-center text-[12px] font-medium tracking-[0.02em]"
-          >
-            {ANNOUNCEMENTS[tickerIdx]}
-          </p>
+          {activeAnnouncement.href ? (
+            <Link
+              key={safeTickerIdx}
+              href={activeAnnouncement.href}
+              className="animate-fade-down truncate text-center text-[12px] font-medium tracking-[0.02em] hover:underline"
+            >
+              {activeAnnouncement.label}
+            </Link>
+          ) : (
+            <p
+              key={safeTickerIdx}
+              className="animate-fade-down truncate text-center text-[12px] font-medium tracking-[0.02em]"
+            >
+              {activeAnnouncement.label}
+            </p>
+          )}
         </div>
       )}
 
@@ -154,7 +202,7 @@ export function Header({ minimal = false }: { minimal?: boolean } = {}) {
         >
       <div className="flex h-[41px] items-center justify-center border-b border-hairline bg-white">
         <Container className="flex items-center justify-center gap-3.5 overflow-x-auto no-scrollbar xl:gap-5">
-          {NAV_ITEMS.slice(0, 9).map((item) => {
+          {navItems.slice(0, 9).map((item) => {
             const isSolitairesActive =
               activeMega === 'solitaires' && item.href === '/jewelry/solitaires';
             const isEarringsActive =
@@ -209,7 +257,7 @@ export function Header({ minimal = false }: { minimal?: boolean } = {}) {
                 All Categories
               </p>
               <div className="grid grid-cols-2 gap-x-6 gap-y-2.5 text-sm lg:grid-cols-3">
-                {NAV_ITEMS.map((cat) => (
+                {navItems.map((cat) => (
                   <Link
                     key={cat.href}
                     href={cat.href}
@@ -261,7 +309,7 @@ export function Header({ minimal = false }: { minimal?: boolean } = {}) {
       {mobileOpen && (
         <nav className="animate-fade-down max-h-[75vh] overflow-y-auto border-b border-hairline bg-white px-4 py-4 lg:hidden">
           <div className="grid grid-cols-2 gap-2 text-xs text-ink">
-            {NAV_ITEMS.map((item) => (
+            {navItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}

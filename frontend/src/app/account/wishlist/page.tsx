@@ -6,8 +6,11 @@ import { Container } from '@/components/ui/Container';
 import { Button } from '@/components/ui/Button';
 import { ProductGridSkeleton } from '@/components/ui/Skeletons';
 import { ProductCard } from '@/components/catalog/ProductCard';
+import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
+import { useDocumentMeta } from '@/lib/useDocumentMeta';
+import { useThemeTemplate } from '@/lib/useThemeTemplate';
 import type { ProductListItem } from '@/types';
 
 interface WishlistItem {
@@ -25,6 +28,11 @@ export default function WishlistPage() {
   const { token, customer, loading } = useAuth();
   const [items, setItems] = useState<WishlistItem[]>([]);
   const [removingId, setRemovingId] = useState<number | null>(null);
+  const { sections: templateSections, seo } = useThemeTemplate('account', 'wishlist');
+  useDocumentMeta(
+    seo?.metaTitle || 'Saved Wishlist | Calliro by Hanvika',
+    seo?.metaDescription || 'View your saved lab-grown diamond jewellery pieces.'
+  );
 
   const loadWishlist = useCallback(async () => {
     if (!token) return;
@@ -56,7 +64,12 @@ export default function WishlistPage() {
     <div className="flex min-h-screen flex-col">
       <Header />
       <main className="flex-1 py-12">
-        <Container className="max-w-5xl">
+        <Container
+          className="max-w-5xl"
+          data-section-id="account-wishlist"
+          data-section-type="product_grid"
+          data-section-label="Saved Wishlist"
+        >
           <h1 className="mb-8 font-display text-4xl font-normal text-ink">Saved Wishlist</h1>
           {loading ? (
             <ProductGridSkeleton count={4} />
@@ -107,6 +120,7 @@ export default function WishlistPage() {
             </div>
           )}
         </Container>
+        <TemplateRenderer sections={templateSections} excludeTypes={['product_grid']} />
       </main>
       <Footer />
     </div>

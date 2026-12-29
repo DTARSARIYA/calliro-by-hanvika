@@ -17,7 +17,7 @@ export default function ProductDetailPage() {
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
-  const { sections: templateSections } = useThemeTemplate('product', slug);
+  const { sections: templateSections, seo } = useThemeTemplate('product', slug);
 
   useEffect(() => {
     setLoading(true);
@@ -28,7 +28,10 @@ export default function ProductDetailPage() {
       .finally(() => setLoading(false));
   }, [slug]);
 
-  useDocumentMeta(product?.seo.title || product?.name || 'Product Details', product?.seo.description || undefined);
+  useDocumentMeta(
+    seo?.metaTitle || product?.seo.title || product?.name || 'Product Details',
+    seo?.metaDescription || product?.seo.description || undefined
+  );
 
   if (missing) return <NotFound />;
 
@@ -36,11 +39,19 @@ export default function ProductDetailPage() {
     <div className="flex min-h-screen flex-col bg-white">
       <Header />
       <main className="flex-1 py-6 sm:py-10">
-        <Container className="max-w-[1280px]">
+        <Container
+          className="max-w-[1280px]"
+          data-section-id="pdp-main"
+          data-section-type="product_information"
+          data-section-label="Main Product Info"
+        >
           {loading || !product ? (
             <ProductDetailSkeleton />
           ) : (
-            <PdpView product={product} />
+            <PdpView
+              product={product}
+              themeSection={templateSections.find((s) => s.type === 'product_information') || null}
+            />
           )}
         </Container>
         <TemplateRenderer

@@ -300,14 +300,15 @@ function parseTemplatePayload(jsonStr) {
   try {
     const parsed = JSON.parse(jsonStr || '{}');
     if (Array.isArray(parsed)) {
-      return { sections: parsed, settings: null };
+      return { sections: parsed, settings: null, seo: null };
     }
     return {
       sections: Array.isArray(parsed?.sections) ? parsed.sections : [],
       settings: parsed?.settings && typeof parsed.settings === 'object' ? parsed.settings : null,
+      seo: parsed?.seo && typeof parsed.seo === 'object' ? parsed.seo : null,
     };
   } catch {
-    return { sections: [], settings: null };
+    return { sections: [], settings: null, seo: null };
   }
 }
 
@@ -533,7 +534,7 @@ export function resolveTemplateForStorefront(db, resourceType, slug = null, prev
   }
 
   if (!templateRow) {
-    return { id: null, resourceType, handle: 'default', name: resourceType, sections: [], settings: null };
+    return { id: null, resourceType, handle: 'default', name: resourceType, sections: [], settings: null, seo: null };
   }
 
   const json = previewDraft ? templateRow.draft_json : templateRow.published_json;
@@ -546,6 +547,7 @@ export function resolveTemplateForStorefront(db, resourceType, slug = null, prev
     isDefault: templateRow.is_default === 1,
     sections: parsed.sections,
     settings: parsed.settings,
+    seo: parsed.seo,
     updatedAt: templateRow.updated_at,
   };
 }

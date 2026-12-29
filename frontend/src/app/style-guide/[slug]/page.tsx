@@ -7,8 +7,10 @@ import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { buttonClasses } from '@/components/ui/Button';
 import { ArticleDetailSkeleton } from '@/components/ui/Skeletons';
+import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
 import { apiFetch } from '@/lib/api';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
+import { useThemeTemplate } from '@/lib/useThemeTemplate';
 
 interface PublicPostDetail {
   slug: string;
@@ -28,8 +30,12 @@ export default function StyleGuideArticlePage() {
   const [post, setPost] = useState<PublicPostDetail | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [copied, setCopied] = useState(false);
+  const { sections: templateSections, seo } = useThemeTemplate('article', slug);
 
-  useDocumentMeta(post?.seoTitle || post?.title || 'Style Guide | Calliro by Hanvika');
+  useDocumentMeta(
+    seo?.metaTitle || post?.seoTitle || post?.title || 'Style Guide | Calliro by Hanvika',
+    seo?.metaDescription || post?.excerpt || undefined
+  );
 
   useEffect(() => {
     setNotFound(false);
@@ -48,7 +54,12 @@ export default function StyleGuideArticlePage() {
     <div className="flex min-h-screen flex-col bg-white">
       <Header />
       <main className="flex-1 py-14">
-        <Container className="max-w-3xl">
+        <Container
+          className="max-w-3xl"
+          data-section-id="article-main"
+          data-section-type="rich_text"
+          data-section-label="Article Content"
+        >
           <Link href="/style-guide" className="text-xs font-medium text-stone hover:text-ink">
             ← Back to Style Guide
           </Link>
@@ -112,6 +123,7 @@ export default function StyleGuideArticlePage() {
             </article>
           )}
         </Container>
+        <TemplateRenderer sections={templateSections} />
       </main>
       <Footer />
     </div>

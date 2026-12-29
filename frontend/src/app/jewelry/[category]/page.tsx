@@ -44,7 +44,7 @@ export default function CategoryPage() {
     <div className="flex min-h-screen flex-col bg-white">
       <Header />
       <main className="flex-1 py-8">
-        <Container>
+        <Container data-section-id="col-grid" data-section-type="product_grid" data-section-label="Collection Header & Grid">
           {!loaded ? (
             <CatalogPageSkeleton count={8} />
           ) : (
@@ -58,8 +58,12 @@ export default function CategoryPage() {
               initialMinPrice={minPrice}
               initialMaxPrice={maxPrice}
               initialSort={sort}
+<<<<<<< HEAD
               bannerSection={heroSection}
               gridSection={gridSection}
+=======
+              themeSection={templateSections.find((s) => s.type === 'product_grid') || null}
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
             />
           )}
         </Container>

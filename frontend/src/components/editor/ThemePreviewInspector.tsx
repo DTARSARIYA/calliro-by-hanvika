@@ -5,12 +5,15 @@ import { isPreviewDraftMode, resolveTemplateForRoute } from '@/lib/useThemeTempl
 
 interface OverlayRect {
   sectionId: string;
+  sectionType: string | null;
   blockId: string | null;
   top: number;
   left: number;
   width: number;
   height: number;
   label: string;
+  sectionLabel: string;
+  blockLabel: string | null;
   isBlock: boolean;
 }
 
@@ -47,6 +50,7 @@ export function ThemePreviewInspector() {
   const [inspectOn, setInspectOn] = useState(true);
   const [textEditOn, setTextEditOn] = useState(false);
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
+  const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [hoverRect, setHoverRect] = useState<OverlayRect | null>(null);
   const [selectedRect, setSelectedRect] = useState<OverlayRect | null>(null);
   const [textHoverRect, setTextHoverRect] = useState<TextEditTarget | null>(null);
@@ -74,6 +78,7 @@ export function ThemePreviewInspector() {
       }
       if (e.data?.type === 'EDITOR_SET_SELECTED') {
         setSelectedSectionId(e.data.sectionId || null);
+        setSelectedBlockId(e.data.blockId || null);
       }
       if (e.data?.type === 'EDITOR_SCROLL_TO_SECTION' && e.data.sectionId) {
         const el = document.querySelector(`[data-section-id="${e.data.sectionId}"]`);
@@ -115,26 +120,37 @@ export function ThemePreviewInspector() {
     }
 
     const measure = () => {
-      const el = document.querySelector(
+      const secEl = document.querySelector(
         `[data-section-id="${selectedSectionId}"]`
       ) as HTMLElement | null;
+      const blkEl = selectedBlockId
+        ? (document.querySelector(
+            `[data-block-id="${selectedBlockId}"]`
+          ) as HTMLElement | null)
+        : null;
+      const el = blkEl || secEl;
       if (!el) {
         setSelectedRect(null);
         return;
       }
       const rect = el.getBoundingClientRect();
+      const secLabel =
+        secEl?.getAttribute('data-section-label') ||
+        secEl?.getAttribute('data-section-type') ||
+        'Section';
+      const blkLabel = blkEl?.getAttribute('data-block-label') || null;
       setSelectedRect({
         sectionId: selectedSectionId,
-        blockId: null,
+        sectionType: secEl?.getAttribute('data-section-type') || null,
+        blockId: blkEl ? selectedBlockId : null,
         top: rect.top,
         left: rect.left,
         width: rect.width,
         height: rect.height,
-        label:
-          el.getAttribute('data-section-label') ||
-          el.getAttribute('data-section-type') ||
-          'Section',
-        isBlock: false,
+        label: blkLabel ? `${secLabel} › ${blkLabel}` : secLabel,
+        sectionLabel: secLabel,
+        blockLabel: blkLabel,
+        isBlock: Boolean(blkEl),
       });
     };
 
@@ -147,7 +163,7 @@ export function ThemePreviewInspector() {
       window.removeEventListener('resize', measure);
       window.clearInterval(timer);
     };
-  }, [isPreview, selectedSectionId]);
+  }, [isPreview, selectedSectionId, selectedBlockId]);
 
   // Inline "Edit ANY Text" mode (click any text when textEditOn is active, OR double-click any text anytime inside preview)
   useEffect(() => {
@@ -241,12 +257,15 @@ export function ThemePreviewInspector() {
       const rect = target.getBoundingClientRect();
       return {
         sectionId,
+        sectionType: sectionEl?.getAttribute('data-section-type') || null,
         blockId,
         top: rect.top,
         left: rect.left,
         width: rect.width,
         height: rect.height,
-        label: blkLabel ? `${secLabel} · ${blkLabel}` : secLabel,
+        label: blkLabel ? `${secLabel} › ${blkLabel}` : secLabel,
+        sectionLabel: secLabel,
+        blockLabel: blkLabel,
         isBlock: Boolean(blockEl),
       };
     };
@@ -268,10 +287,12 @@ export function ThemePreviewInspector() {
       );
 
       setSelectedSectionId(info.sectionId);
+      setSelectedBlockId(info.blockId);
       window.parent?.postMessage(
         {
           type: 'EDITOR_SELECT_NODE',
           sectionId: info.sectionId,
+          sectionType: info.sectionType,
           blockId: info.blockId,
         },
         window.location.origin
@@ -283,15 +304,22 @@ export function ThemePreviewInspector() {
       }
     };
 
+    const handleSubmit = (e: Event) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+
     const handleLeave = () => setHoverRect(null);
 
     document.addEventListener('mousemove', handleMove, true);
     document.addEventListener('click', handleClick, true);
+    document.addEventListener('submit', handleSubmit, true);
     document.addEventListener('mouseleave', handleLeave);
 
     return () => {
       document.removeEventListener('mousemove', handleMove, true);
       document.removeEventListener('click', handleClick, true);
+      document.removeEventListener('submit', handleSubmit, true);
       document.removeEventListener('mouseleave', handleLeave);
     };
   }, [isPreview, inspectOn, textEditOn]);

@@ -23,8 +23,12 @@ interface PendantsCollectionViewProps {
   initialMinPrice?: string;
   initialMaxPrice?: string;
   initialSort?: string;
+<<<<<<< HEAD
   bannerSection?: ThemeSection | null;
   gridSection?: ThemeSection | null;
+=======
+  themeSection?: ThemeSection | null;
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
 }
 
 interface FilterGroup {
@@ -175,11 +179,66 @@ export function PendantsCollectionView({
   initialPurity = '',
   initialShape = '',
   initialSort = 'featured',
+<<<<<<< HEAD
   bannerSection = null,
   gridSection = null,
+=======
+  themeSection,
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
 }: PendantsCollectionViewProps) {
+  const cfg = (themeSection?.config || {}) as {
+    showBanner?: boolean;
+    bannerImageUrl?: string;
+    bannerHeightPx?: number;
+    bannerOverlayOpacity?: number;
+    bannerHeadingOverride?: string;
+    bannerSubtitle?: string;
+    bannerTextAlign?: 'left' | 'center';
+    desktopCols?: 3 | 4;
+    mobileCols?: 1 | 2;
+    showCount?: boolean;
+    showSort?: boolean;
+    showFilters?: boolean;
+    showChips?: boolean;
+    showSeoDirectory?: boolean;
+    hiddenFilterIds?: string[];
+    emptyHeading?: string;
+    emptyCtaLabel?: string;
+  };
+  const showBanner = cfg.showBanner !== false;
+  const bannerImageUrl = cfg.bannerImageUrl || themeSection?.mediaUrl || '/images/calliro/pendants-discount-banner.png';
+  const bannerHeightPx =
+    typeof cfg.bannerHeightPx === 'number' && cfg.bannerHeightPx >= 140
+      ? Math.min(420, cfg.bannerHeightPx)
+      : 210;
+  const bannerOverlayOpacity =
+    typeof cfg.bannerOverlayOpacity === 'number'
+      ? Math.max(0, Math.min(80, cfg.bannerOverlayOpacity))
+      : 0;
+  const bannerAlignCenter = cfg.bannerTextAlign === 'center';
+  const desktopColsCls = cfg.desktopCols === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4';
+  const mobileColsCls = cfg.mobileCols === 1 ? 'grid-cols-1' : 'grid-cols-2';
+  const gridColsClass = `grid ${mobileColsCls} gap-x-4 gap-y-8 md:grid-cols-3 ${desktopColsCls} lg:gap-x-6 lg:gap-y-10`;
+  const showCount = cfg.showCount !== false;
+  const showSort = cfg.showSort !== false;
+  const showFilters = cfg.showFilters !== false;
+  const showChips = cfg.showChips !== false;
+  const showSeoDirectory = cfg.showSeoDirectory !== false;
+  const hiddenFilterSet = useMemo(
+    () => new Set(Array.isArray(cfg.hiddenFilterIds) ? cfg.hiddenFilterIds : []),
+    [cfg.hiddenFilterIds]
+  );
+  const visibleFilterGroups = useMemo(
+    () => FILTER_GROUPS.filter((g) => !hiddenFilterSet.has(g.id)),
+    [hiddenFilterSet]
+  );
+  const emptyHeading = cfg.emptyHeading || 'No pieces match those filters';
+  const emptyCtaLabel = cfg.emptyCtaLabel || 'Clear All Filters';
+
   const displayTitle =
-    categoryName || category.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    cfg.bannerHeadingOverride?.trim() ||
+    categoryName ||
+    category.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
   const [liveProducts, setLiveProducts] = useState<ProductListItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -387,6 +446,7 @@ export function PendantsCollectionView({
   const firstRowCards = filteredItems.slice(0, 4);
   const remainingCards = filteredItems.slice(4);
 
+<<<<<<< HEAD
   const bannerHeading = bannerSection?.heading?.trim() || displayTitle;
   const bannerBody = bannerSection?.body?.trim() || '';
   const bannerImage = bannerSection?.mediaUrl?.trim() || '/images/calliro/pendants-discount-banner.png';
@@ -449,6 +509,246 @@ export function PendantsCollectionView({
         const selected = selectedFilters[group.id] || [];
         return (
           <div key={group.id} className="py-3.5">
+=======
+  return (
+    <div className="overflow-x-clip bg-[#FFFFFF] font-sans text-[#003049]">
+      {/* 1. Split Collection Hero Banner */}
+      {showBanner && (
+      <section
+        data-block-id="col-banner"
+        data-block-label="Collection Banner"
+        className="mb-7 grid overflow-hidden rounded-[12px] border border-[color:var(--color-hairline)] bg-[var(--color-surface-soft)] md:grid-cols-[1.2fr_0.8fr]"
+      >
+        <div
+          className={`flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-10 ${
+            bannerAlignCenter ? 'items-center text-center' : ''
+          }`}
+        >
+          <h1 className="font-display text-[32px] font-normal leading-tight text-[#003049] sm:text-[40px]">
+            {displayTitle}
+          </h1>
+          {cfg.bannerSubtitle && (
+            <p className="mt-2 max-w-xl text-[13.5px] leading-relaxed text-[#003049]/75">
+              {cfg.bannerSubtitle}
+            </p>
+          )}
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-[12.5px] text-[#003049]">
+            <span className="inline-flex items-center gap-2">
+              <Truck className="h-4 w-4 text-[#003049]" />
+              Free &amp; secure shipping
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-[#003049]" />
+              100% value guarantee
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <Undo2 className="h-4 w-4 text-[#003049]" />
+              15-day Money Back Guarantee
+            </span>
+          </div>
+        </div>
+        <div
+          style={{ height: `${bannerHeightPx}px` }}
+          className="relative hidden overflow-hidden md:block"
+        >
+          <img
+            src={bannerImageUrl}
+            alt={`${displayTitle} Collection`}
+            className="h-full w-full object-cover object-center"
+          />
+          {bannerOverlayOpacity > 0 && (
+            <div
+              aria-hidden="true"
+              style={{ backgroundColor: `rgba(0, 48, 73, ${bannerOverlayOpacity / 100})` }}
+              className="pointer-events-none absolute inset-0"
+            />
+          )}
+        </div>
+      </section>
+      )}
+
+      {/* 2. Horizontal Dropdown Filter Bar */}
+      <div
+        ref={filterBarRef}
+        data-block-id="col-filters"
+        data-block-label="Filter & Sort Bar"
+        className="relative z-30 border-y border-[color:var(--color-hairline)] bg-[#FFFFFF] py-3.5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Mobile / Tablet (< 1024px): Filters Drawer Trigger */}
+          <div className="flex items-center gap-3 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(true)}
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-[color:var(--color-hairline)] bg-[#FFFFFF] px-4 text-[13.5px] font-medium text-[#003049] transition-colors hover:border-[#003049]"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>Filters</span>
+              {activeFilterCount > 0 && (
+                <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#003049] px-1.5 text-[11px] font-semibold tabular-nums text-[#FFFFFF]">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+          </div>
+
+          {/* Desktop (>= 1024px): Inline Dropdown Triggers */}
+          {showFilters ? (
+          <div className="hidden min-w-0 flex-1 flex-wrap items-center gap-2 lg:flex">
+            {visibleFilterGroups.map((group) => {
+              const selected = selectedFilters[group.id] || [];
+              const isOpen = openDropdownId === group.id;
+              const isRightAligned = alignRightId === group.id;
+              const hasActive = selected.length > 0;
+              return (
+                <div key={group.id} className="relative">
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={(e) => handleToggleDropdown(group.id, e.currentTarget)}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-[13.5px] font-medium transition-colors ${
+                      hasActive || isOpen
+                        ? 'border-[#003049] bg-[var(--color-surface-soft)] text-[#003049]'
+                        : 'border-[color:var(--color-hairline)] bg-[#FFFFFF] text-[#003049] hover:border-[#003049]/50'
+                    }`}
+                  >
+                    <span className="whitespace-nowrap">
+                      {group.label}
+                      {hasActive ? ` (${selected.length})` : ''}
+                    </span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {isOpen && (
+                    <div
+                      role="dialog"
+                      aria-label={`${group.label} filter options`}
+                      className={`absolute top-full z-40 mt-2 min-w-[240px] max-w-[320px] rounded-[12px] border border-[color:var(--color-hairline)] bg-[#FFFFFF] p-4 shadow-[0_14px_36px_rgba(0,48,73,0.12)] ${
+                        isRightAligned ? 'right-0' : 'left-0'
+                      }`}
+                    >
+                      <div className="max-h-[280px] space-y-2.5 overflow-y-auto pr-1">
+                        {group.options.map((opt) => {
+                          const checked = selected.includes(opt);
+                          return (
+                            <label
+                              key={opt}
+                              className="flex cursor-pointer items-center gap-2.5 text-[13.5px] text-[#000000] transition-colors hover:text-[#003049]"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleFilter(group.id, opt)}
+                                className="h-4 w-4 rounded-[3px] border-[color:var(--color-hairline)] accent-[#003049]"
+                              />
+                              <span className={checked ? 'font-medium text-[#003049]' : ''}>
+                                {opt}
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                      <div className="mt-3 flex items-center justify-between border-t border-[color:var(--color-hairline)] pt-2.5 text-[12px]">
+                        <button
+                          type="button"
+                          onClick={() => resetGroup(group.id)}
+                          disabled={!hasActive}
+                          className="cursor-pointer font-medium text-[#003049]/65 underline-offset-4 hover:text-[#003049] hover:underline disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          Reset
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setOpenDropdownId(null)}
+                          className="cursor-pointer font-semibold text-[#003049] underline-offset-4 hover:underline"
+                        >
+                          Done
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          ) : (
+            <div className="hidden flex-1 lg:block" />
+          )}
+
+          {/* Right Side: Total Results Count + Sort Dropdown */}
+          <div className="flex shrink-0 items-center gap-3">
+            {showCount && (
+              <span className="tabular-nums text-[13px] font-medium text-[#003049]/65">
+                {filteredItems.length} {filteredItems.length === 1 ? 'piece' : 'pieces'}
+              </span>
+            )}
+
+            {showSort && (
+            <div className="relative">
+              <button
+                type="button"
+                aria-expanded={openDropdownId === '__sort__'}
+                onClick={() =>
+                  setOpenDropdownId((prev) => (prev === '__sort__' ? null : '__sort__'))
+                }
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-[13.5px] font-medium transition-colors ${
+                  openDropdownId === '__sort__'
+                    ? 'border-[#003049] bg-[var(--color-surface-soft)] text-[#003049]'
+                    : 'border-[color:var(--color-hairline)] bg-[#FFFFFF] text-[#003049] hover:border-[#003049]/50'
+                }`}
+              >
+                <span className="whitespace-nowrap">Sort: {activeSortLabel}</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
+                    openDropdownId === '__sort__' ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {openDropdownId === '__sort__' && (
+                <div
+                  role="menu"
+                  aria-label="Sort products"
+                  className="absolute right-0 top-full z-40 mt-2 min-w-[230px] rounded-[12px] border border-[color:var(--color-hairline)] bg-[#FFFFFF] p-2 shadow-[0_14px_36px_rgba(0,48,73,0.12)]"
+                >
+                  {SORT_OPTIONS.map((opt) => {
+                    const selected = sortBy === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setSortBy(opt.value);
+                          setOpenDropdownId(null);
+                        }}
+                        className={`flex w-full cursor-pointer items-center justify-between rounded-[8px] px-3 py-2 text-left text-[13.5px] transition-colors ${
+                          selected
+                            ? 'bg-[var(--color-surface-soft)] font-semibold text-[#003049]'
+                            : 'font-normal text-[#000000] hover:bg-[var(--color-surface-soft)]'
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Active Filter Chips Row */}
+      {showChips && activeChips.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {activeChips.map((chip) => (
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
             <button
               type="button"
               onClick={() =>
@@ -516,6 +816,7 @@ export function PendantsCollectionView({
             {emptyButtonLabel}
           </button>
         </div>
+<<<<<<< HEAD
       ) : (
         <div className="space-y-10">
           <div className={gridColsClass}>
@@ -523,12 +824,49 @@ export function PendantsCollectionView({
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
+=======
+      )}
+
+      {/* 4. Full-Width Product Grid (sidebar width reclaimed!) */}
+      <div data-block-id="col-grid-items" data-block-label="Product Grid" className="mt-7">
+        {loading ? (
+          <ProductGridSkeleton count={8} />
+        ) : loadError ? (
+          <div className="rounded-[12px] border border-[color:var(--color-hairline)] bg-[var(--color-surface-soft)] px-6 py-16 text-center">
+            <p className="font-display text-2xl text-[#003049]">Unable to load pieces</p>
+            <p className="mx-auto mt-2 max-w-md text-sm text-[#003049]/70">{loadError}</p>
+          </div>
+        ) : filteredItems.length === 0 ? (
+          <div className="rounded-[12px] border border-dashed border-[color:var(--color-hairline)] px-6 py-16 text-center">
+            <p className="font-display text-2xl text-[#003049]">
+              {emptyHeading}
+            </p>
+            <button
+              type="button"
+              onClick={clearAllFilters}
+              className="mt-5 cursor-pointer rounded-full border border-[#003049] px-6 py-2.5 text-[12px] font-medium uppercase tracking-[0.08em] text-[#003049] transition-colors hover:bg-[#003049] hover:text-[#FFFFFF]"
+            >
+              {emptyCtaLabel}
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-10">
+            <div className={gridColsClass}>
+              {firstRowCards.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
 
           {showPromoBanner && (
             <div className="overflow-hidden rounded-[12px] border border-[color:var(--color-hairline)] bg-[var(--color-surface-soft)]">
               <Link href="/appointments" className="block">
                 <img
+<<<<<<< HEAD
                   src={promoBannerImage}
+=======
+                  src={bannerImageUrl}
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
                   alt="Special Collection Offer"
                   className="h-[180px] w-full object-cover object-center sm:h-[220px]"
                 />
@@ -536,6 +874,7 @@ export function PendantsCollectionView({
             </div>
           )}
 
+<<<<<<< HEAD
           {remainingCards.length > 0 && (
             <div className={gridColsClass}>
               {remainingCards.map((product) => (
@@ -626,6 +965,14 @@ export function PendantsCollectionView({
               <span className="tabular-nums text-[13.5px] font-medium text-[#002235]">
                 {filteredItems.length} {filteredItems.length === 1 ? 'item' : 'items'}
               </span>
+=======
+            {remainingCards.length > 0 && (
+              <div className={gridColsClass}>
+                {remainingCards.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
             )}
           </div>
 
@@ -761,6 +1108,7 @@ export function PendantsCollectionView({
 
       {/* 5. Bottom SEO / Collection Internal-Link Directory */}
       {showSeoDirectory && (
+<<<<<<< HEAD
         <section className="mt-16 border-t border-[color:var(--color-hairline)] pt-10">
           <div className="space-y-4">
             {SEO_DIRECTORY.map((group) => (
@@ -783,6 +1131,34 @@ export function PendantsCollectionView({
             ))}
           </div>
         </section>
+=======
+      <section
+        data-block-id="col-seo"
+        data-block-label="SEO Directory"
+        className="mt-16 border-t border-[color:var(--color-hairline)] pt-10"
+      >
+        <div className="space-y-4">
+          {SEO_DIRECTORY.map((group) => (
+            <div key={group.title} className="text-[12.5px] leading-relaxed">
+              <span className="font-semibold text-[#003049]">{group.title}: </span>
+              {group.links.map((link, idx) => (
+                <span key={link.label}>
+                  <Link
+                    href={link.href}
+                    className="text-[#003049]/65 transition-colors hover:text-[#003049]"
+                  >
+                    {link.label}
+                  </Link>
+                  {idx < group.links.length - 1 && (
+                    <span className="mx-2 text-[color:var(--color-hairline)]">|</span>
+                  )}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </section>
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
       )}
 
       {/* Mobile / Tablet Filter Drawer (no Store Pickup) */}

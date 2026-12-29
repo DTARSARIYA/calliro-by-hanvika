@@ -79,6 +79,7 @@
         .calliro-boot-bar { animation: none; transform: translate3d(0, 0, 0); opacity: 0.5; }
         #calliro-boot-loader { transition: none; }
       }
+<<<<<<< HEAD
     </style>
     <script type="module" crossorigin src="/assets/index-C9fsDG6f.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-CiLb0cFR.css">
@@ -104,3 +105,30 @@
     </script>
   </body>
 </html>
+=======
+    </style>
+    <script type="module" crossorigin src="/assets/index-B1JyJw1j.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-BSQDBrGL.css">
+  </head>
+  <body class="min-h-screen bg-ivory text-ink font-sans antialiased">
+    <!-- Instant App Shell Pre-loader: zero white flash, removed by React or 4000ms fail-safe -->
+    <div id="calliro-boot-loader" role="status" aria-label="Loading Calliro by Hanvika">
+      <div class="calliro-boot-wordmark">Calliro</div>
+      <div class="calliro-boot-sub">by Hanvika</div>
+      <div class="calliro-boot-track" aria-hidden="true">
+        <div class="calliro-boot-bar"></div>
+      </div>
+    </div>
+    <div id="root"></div>
+    <script>
+      // Safety fallback: never trap the visitor even if a script or non-critical API stalls
+      window.__calliroBootTimer = window.setTimeout(function () {
+        var el = document.getElementById('calliro-boot-loader');
+        if (!el) return;
+        el.classList.add('is-fading');
+        window.setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 380);
+      }, 4000);
+    </script>
+  </body>
+</html>
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb

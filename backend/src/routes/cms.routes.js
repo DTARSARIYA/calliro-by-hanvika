@@ -7,6 +7,70 @@ import { resolveTemplateForStorefront } from '../services/themeTemplatesService.
 
 const router = Router();
 
+const PUBLIC_SETTING_KEYS = [
+  'brand_instagram',
+  'contact_email',
+  'contact_phone',
+  'experience_center_addresses',
+  'free_shipping_threshold_paise',
+  'return_window_days',
+  'seller_legal_name',
+  'whatsapp_number',
+];
+
+/**
+ * GET /api/v1/cms/bootstrap
+ * Single cached public bootstrap payload returning global template, active navigation menus,
+ * and safe public store settings (zero secrets or admin-only values).
+ */
+router.get('/cms/bootstrap', (req, res) => {
+  const db = getDb();
+  const previewDraft = req.query.preview === 'draft';
+  const globalTemplate = resolveTemplateForStorefront(db, 'global', null, previewDraft);
+
+  const menuRows = db
+    .prepare(
+      'SELECT menu_key AS menuKey, title, items_json AS itemsJson FROM cms_navigation_menus WHERE is_active = 1 ORDER BY menu_key ASC'
+    )
+    .all();
+  const menus = {};
+  for (const row of menuRows) {
+    try {
+      const parsed = JSON.parse(row.itemsJson || '[]');
+      menus[row.menuKey] = {
+        menuKey: row.menuKey,
+        title: row.title,
+        items: Array.isArray(parsed) ? parsed : [],
+      };
+    } catch {
+      menus[row.menuKey] = { menuKey: row.menuKey, title: row.title, items: [] };
+    }
+  }
+
+  const placeholders = PUBLIC_SETTING_KEYS.map(() => '?').join(', ');
+  const settingRows = db
+    .prepare(`SELECT key, value_json AS valueJson FROM store_settings WHERE key IN (${placeholders})`)
+    .all(...PUBLIC_SETTING_KEYS);
+  const publicSettings = {};
+  for (const s of settingRows) {
+    if (!s.valueJson) continue;
+    try {
+      publicSettings[s.key] = JSON.parse(s.valueJson);
+    } catch {
+      publicSettings[s.key] = s.valueJson;
+    }
+  }
+
+  if (!previewDraft) {
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+  }
+  return sendSuccess(res, {
+    globalTemplate,
+    menus,
+    publicSettings,
+  });
+});
+
 /**
  * GET /api/v1/cms/home
  * Public endpoint returning active homepage CMS sections ordered by display_order.

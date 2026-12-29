@@ -1,27 +1,76 @@
 import Link from '@/compat/link';
 import { Container } from '@/components/ui/Container';
 import { BrandLogo } from '@/components/ui/BrandLogo';
+import { useCmsBootstrap } from '@/context/CmsBootstrapContext';
+
+const FALLBACK_COL_1 = [
+  { label: 'All Jewellery', href: '/jewelry' },
+  { label: 'Solitaires', href: '/jewelry/solitaires' },
+  { label: 'Engagement Rings', href: '/jewelry/engagement-rings' },
+  { label: 'Cocktail Rings', href: '/jewelry/cocktail-rings' },
+  { label: 'Earrings', href: '/jewelry/earrings' },
+  { label: 'Necklaces', href: '/jewelry/necklaces' },
+  { label: 'Bracelets', href: '/jewelry/bracelets' },
+];
+
+const FALLBACK_COL_2 = [
+  { label: 'Our Story', href: '/about' },
+  { label: 'Style Guide Quiz', href: '/style-quiz' },
+  { label: 'FAQs', href: '/faqs' },
+  { label: 'Contact Us', href: '/contact' },
+];
 
 export function Footer() {
+  const { menus, globalTemplate, publicSettings } = useCmsBootstrap();
+  const footerSection = globalTemplate?.sections?.find((s) => s.type === 'footer');
+  if (footerSection && footerSection.visible === false) return null;
+
+  const col1Title = menus.footer_col_1?.title || 'Shop All';
+  const col1Items = (menus.footer_col_1?.items || []).filter((i) => i.visible !== false && i.label && i.href);
+  const resolvedCol1 = col1Items.length > 0 ? col1Items : FALLBACK_COL_1;
+
+  const col2Title = menus.footer_col_2?.title || 'About Calliro';
+  const col2Items = (menus.footer_col_2?.items || []).filter((i) => i.visible !== false && i.label && i.href);
+  const resolvedCol2 = col2Items.length > 0 ? col2Items : FALLBACK_COL_2;
+
+  const tagline =
+    footerSection?.body || 'Contemporary Indian Fine Jewellery';
+  const bg = footerSection?.style?.backgroundColor || undefined;
+  const textColor = footerSection?.style?.headingColor || undefined;
+  const brandName =
+    (typeof publicSettings.seller_legal_name === 'string' && publicSettings.seller_legal_name.trim()) ||
+    'Calliro by Hanvika (India)';
+  const copyrightText =
+    footerSection?.eyebrow || `Copyright © ${new Date().getFullYear()} ${brandName}`;
+
   return (
-    <footer className="bg-heritage text-white">
+    <footer
+      data-section-id="sec-footer"
+      data-section-type="footer"
+      data-section-label="Footer"
+      style={{
+        ...(bg ? { backgroundColor: bg } : undefined),
+        ...(textColor ? { color: textColor } : undefined),
+      }}
+      className="bg-heritage text-white"
+    >
       <Container className="py-10 sm:py-14">
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-3 lg:grid-cols-6">
           <div className="col-span-2 md:col-span-3 lg:col-span-1">
             <BrandLogo href="/" tone="ivory" size="md" />
-            <p className="mt-2.5 text-[11px] text-white/65">Contemporary Indian Fine Jewellery</p>
+            <p className="mt-2.5 text-[11px] text-white/65">{tagline}</p>
           </div>
 
           <div>
-            <h4 className="mb-3 font-display text-[15px] font-semibold">Shop All</h4>
+            <h4 className="mb-3 font-display text-[15px] font-semibold">{col1Title}</h4>
             <ul className="space-y-2 text-xs text-white/75">
-              <li><Link href="/jewelry" className="hover:text-white">All Jewellery</Link></li>
-              <li><Link href="/jewelry/solitaires" className="hover:text-white">Solitaires</Link></li>
-              <li><Link href="/jewelry/engagement-rings" className="hover:text-white">Engagement Rings</Link></li>
-              <li><Link href="/jewelry/cocktail-rings" className="hover:text-white">Cocktail Rings</Link></li>
-              <li><Link href="/jewelry/earrings" className="hover:text-white">Earrings</Link></li>
-              <li><Link href="/jewelry/necklaces" className="hover:text-white">Necklaces</Link></li>
-              <li><Link href="/jewelry/bracelets" className="hover:text-white">Bracelets</Link></li>
+              {resolvedCol1.map((item) => (
+                <li key={`${item.href}-${item.label}`}>
+                  <Link href={item.href} className="hover:text-white">
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -37,12 +86,15 @@ export function Footer() {
           </div>
 
           <div>
-            <h4 className="mb-3 font-display text-[15px] font-semibold">About Calliro</h4>
+            <h4 className="mb-3 font-display text-[15px] font-semibold">{col2Title}</h4>
             <ul className="space-y-2 text-xs text-white/75">
-              <li><Link href="/about" className="hover:text-white">Our Story</Link></li>
-              <li><Link href="/style-quiz" className="hover:text-white">Style Guide Quiz</Link></li>
-              <li><Link href="/faqs" className="hover:text-white">FAQs</Link></li>
-              <li><Link href="/contact" className="hover:text-white">Contact Us</Link></li>
+              {resolvedCol2.map((item) => (
+                <li key={`${item.href}-${item.label}`}>
+                  <Link href={item.href} className="hover:text-white">
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -71,7 +123,7 @@ export function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/15 pt-6 text-[11px] text-white/65 sm:flex-row">
-          <p>Copyright © {new Date().getFullYear()} Calliro by Hanvika (India)</p>
+          <p>{copyrightText}</p>
           <div className="flex gap-4">
             <Link href="/policies/privacy" className="hover:text-white">Privacy Policy</Link>
             <Link href="/policies/terms" className="hover:text-white">Terms of Service</Link>
