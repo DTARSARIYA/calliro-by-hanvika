@@ -3,8 +3,11 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
+<<<<<<< HEAD
+=======
 import { apiFetch } from '@/lib/api';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
 import { useThemeTemplate } from '@/lib/useThemeTemplate';
 
 interface CmsFaqItem {
@@ -34,6 +37,11 @@ const FALLBACK_FAQS = [
 ];
 
 export default function FaqsPage() {
+<<<<<<< HEAD
+  const { sections: templateSections } = useThemeTemplate('page', 'faqs');
+  const mainSection =
+    templateSections.find((s) => s.id === 'page-content' || s.type === 'rich_text') || null;
+=======
   const { sections: templateSections, seo } = useThemeTemplate('page', 'faqs');
   const [cmsFaqs, setCmsFaqs] = useState<CmsFaqItem[]>([]);
   const [activeCategory, setActiveCategory] = useState<string>('All');
@@ -63,10 +71,31 @@ export default function FaqsPage() {
         .map((f) => ({ q: f.question, a: f.answer }))
     : FALLBACK_FAQS;
 
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
       <main className="flex-1 py-20">
+<<<<<<< HEAD
+        <Container className="max-w-3xl">
+          <div
+            data-section-id={mainSection?.id || 'page-content'}
+            data-section-type={mainSection?.type || 'rich_text'}
+            data-section-label={mainSection?.label || 'Page Content'}
+          >
+            <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.1em] text-champagne-dark">
+              {mainSection?.eyebrow || 'Guidance'}
+            </p>
+            <h1 className="font-display text-3xl font-normal text-ink sm:text-5xl">
+              {mainSection?.heading || 'FAQs'}
+            </h1>
+            {mainSection?.body && (
+              <p className="mt-3 text-sm leading-relaxed text-stone">{mainSection.body}</p>
+            )}
+          </div>
+          <div className="mt-12 divide-y divide-hairline border-y border-hairline">
+            {FAQS.map((item) => (
+=======
         <Container
           className="max-w-3xl"
           data-section-id="page-faqs"
@@ -99,6 +128,7 @@ export default function FaqsPage() {
 
           <div className="mt-10 divide-y divide-hairline border-y border-hairline">
             {visibleFaqs.map((item) => (
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
               <div key={item.q} className="py-6">
                 <h2 className="font-display text-2xl font-normal text-ink">{item.q}</h2>
                 <p className="mt-2 text-sm leading-relaxed text-stone">{item.a}</p>
@@ -106,7 +136,14 @@ export default function FaqsPage() {
             ))}
           </div>
         </Container>
+<<<<<<< HEAD
+        <TemplateRenderer
+          sections={templateSections}
+          excludeTypes={mainSection ? ['rich_text'] : []}
+        />
+=======
         <TemplateRenderer sections={templateSections} />
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
       </main>
       <Footer />
     </div>

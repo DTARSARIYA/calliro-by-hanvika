@@ -5,6 +5,8 @@ import { Container } from '@/components/ui/Container';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ProductCard } from '@/components/catalog/ProductCard';
+import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
+import { useThemeTemplate } from '@/lib/useThemeTemplate';
 import { apiFetch } from '@/lib/api';
 import type { ProductListItem } from '@/types';
 
@@ -20,6 +22,9 @@ interface RecItem {
 }
 
 export default function StyleQuizPage() {
+  const { sections: templateSections } = useThemeTemplate('page', 'style-quiz');
+  const mainSection =
+    templateSections.find((s) => s.id === 'page-content' || s.type === 'rich_text') || null;
   const [occasion, setOccasion] = useState('Everyday Luxury');
   const [preferredPurity, setPreferredPurity] = useState('18K');
   const [preferredShape, setPreferredShape] = useState('');
@@ -43,10 +48,18 @@ export default function StyleQuizPage() {
       <Header />
       <main className="flex-1 py-14">
         <Container className="max-w-4xl space-y-6">
-          <div className="rounded-sm border border-hairline bg-surface p-8">
-            <h1 className="font-display text-4xl font-medium text-ink">Guided Style &amp; Occasion Quiz</h1>
+          <div
+            data-section-id={mainSection?.id || 'page-content'}
+            data-section-type={mainSection?.type || 'rich_text'}
+            data-section-label={mainSection?.label || 'Page Content'}
+            className="rounded-sm border border-hairline bg-surface p-8"
+          >
+            <h1 className="font-display text-4xl font-medium text-ink">
+              {mainSection?.heading || 'Guided Style & Occasion Quiz'}
+            </h1>
             <p className="mt-2 text-xs text-stone">
-              Matches real Calliro catalog records directly from SQLite. External AI LLM integration is not active.
+              {mainSection?.body ||
+                'Matches real Calliro catalog records directly from SQLite. External AI LLM integration is not active.'}
             </p>
             <form onSubmit={runQuiz} className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
               <select value={occasion} onChange={(e) => setOccasion(e.target.value)} className="rounded-sm border border-hairline bg-ivory px-3 py-2.5 text-xs">
@@ -104,6 +117,10 @@ export default function StyleQuizPage() {
             </div>
           )}
         </Container>
+        <TemplateRenderer
+          sections={templateSections}
+          excludeTypes={mainSection ? ['rich_text'] : []}
+        />
       </main>
       <Footer />
     </div>

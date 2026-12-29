@@ -20,6 +20,7 @@ import {
   Smartphone,
   Tablet,
   Trash2,
+  Type,
   Undo2,
 } from 'lucide-react';
 import { AdminShell } from '@/components/admin/AdminShell';
@@ -38,6 +39,7 @@ import {
 import { ThemeVersionHistoryModal } from '@/components/admin/ThemeVersionHistoryModal';
 import { useAdminAuth } from '@/context/AdminAuthContext';
 import { apiFetch } from '@/lib/api';
+import { PREVIEW_IFRAME_NAME, type ThemeResourceType } from '@/lib/useThemeTemplate';
 import {
   BODY_FONT_OPTIONS,
   cloneDefaultSectionByIdOrType,
@@ -88,6 +90,7 @@ export default function ThemeCustomizerPage() {
   const [expandedSectionIds, setExpandedSectionIds] = useState<Record<string, boolean>>({ 'sec-hero': true });
   const [activeSlideIdx, setActiveSlideIdx] = useState(0);
   const [inspectMode, setInspectMode] = useState(true);
+  const [textEditMode, setTextEditMode] = useState(false);
 
   // Panel & viewport controls (starts as sleek 60px icon rail on /admin/theme)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
@@ -112,13 +115,32 @@ export default function ThemeCustomizerPage() {
   const [resetConfirm, setResetConfirm] = useState<null | 'section' | 'settings' | 'all'>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [versionHistoryOpen, setVersionHistoryOpen] = useState(false);
+<<<<<<< HEAD
+  const [mediaTarget, setMediaTarget] = useState<
+    | null
+    | { kind: 'desktop' | 'mobile' | 'section' | 'logo' }
+    | { kind: 'card_item'; itemIndex: number }
+  >(null);
+=======
   const [mediaTarget, setMediaTarget] = useState<null | { kind: 'desktop' | 'mobile' | 'section' | 'logo' | 'og' }>(null);
   const [dragSectionId, setDragSectionId] = useState<string | null>(null);
   const [dragOverSectionId, setDragOverSectionId] = useState<string | null>(null);
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const canvasRef = useRef<HTMLDivElement | null>(null);
+  const templatesDataRef = useRef<TemplatesPayload | null>(null);
+  const activeTemplateRef = useRef<ThemeTemplateSummary | null>(null);
+  const [iframeSrc, setIframeSrc] = useState<string>('/?preview=draft');
   const [canvasSize, setCanvasSize] = useState({ width: 720, height: 640 });
+
+  useEffect(() => {
+    templatesDataRef.current = templatesData;
+  }, [templatesData]);
+
+  useEffect(() => {
+    activeTemplateRef.current = activeTemplate;
+  }, [activeTemplate]);
 
   useEffect(() => {
     const el = canvasRef.current;
@@ -151,17 +173,68 @@ export default function ThemeCustomizerPage() {
         if (res.data.settings) {
           setThemeSettings({ ...DEFAULT_THEME_SETTINGS, ...res.data.settings });
         }
+<<<<<<< HEAD
+        let loadedSections =
+=======
         setTemplateSeo({
           metaTitle: res.data.seo?.metaTitle || '',
           metaDescription: res.data.seo?.metaDescription || '',
           ogImage: res.data.seo?.ogImage || '',
         });
         const loadedSections =
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
           res.data.draft && res.data.draft.length > 0
             ? res.data.draft
             : tmpl.resourceType === 'home'
               ? DEFAULT_HOMEPAGE_SECTIONS
               : [];
+        if (tmpl.resourceType === 'home') {
+          const existingIds = new Set(loadedSections.map((s) => s.id));
+          const missing = DEFAULT_HOMEPAGE_SECTIONS.filter(
+            (def) =>
+              !existingIds.has(def.id) &&
+              ['sec-marquee', 'sec-occasions', 'sec-services', 'sec-faq', 'sec-newsletter'].includes(
+                def.id
+              )
+          );
+          if (missing.length > 0) {
+            const footerIdx = loadedSections.findIndex((s) => s.group === 'footer');
+            if (footerIdx >= 0) {
+              loadedSections = [
+                ...loadedSections.slice(0, footerIdx),
+                ...missing,
+                ...loadedSections.slice(footerIdx),
+              ];
+            } else {
+              loadedSections = [...loadedSections, ...missing];
+            }
+          }
+        }
+        if (
+          (tmpl.resourceType === 'collection' || tmpl.resourceType === 'search') &&
+          !loadedSections.some((s) => s.type === 'product_grid')
+        ) {
+          loadedSections = [
+            ...loadedSections,
+            {
+              id: tmpl.resourceType === 'search' ? 'search-grid' : 'col-grid',
+              type: 'product_grid',
+              label: 'Filters & Product Grid',
+              group: 'body',
+              visible: true,
+              blocks: [],
+              config: {
+                filterLayout: 'horizontal',
+                gridColumns: 4,
+                showFilters: true,
+                showSort: true,
+                showItemCount: true,
+                showPromoBanner: true,
+                showSeoDirectory: true,
+              },
+            },
+          ];
+        }
         setSections(loadedSections);
         if (loadedSections[0]) setSelectedId(loadedSections[0].id);
         setHasDraftChanges(res.data.hasDraftChanges);
@@ -199,14 +272,16 @@ export default function ThemeCustomizerPage() {
     loadTheme();
   }, [loadTheme]);
 
-  // Real-time push to preview iframe
+  // Real-time push to preview iframe (supports both HomePage & all secondary templates)
   const pushPreview = useCallback(
     (nextSections: ThemeSection[], nextSettings: ThemeSettings, slideIdx: number) => {
       const win = iframeRef.current?.contentWindow;
       if (!win) return;
+      const resourceType = activeTemplateRef.current?.resourceType || 'home';
       win.postMessage(
         {
           type: 'CALLIRO_THEME_PREVIEW',
+          resourceType,
           sections: nextSections,
           settings: nextSettings,
           seo: templateSeo,
@@ -215,11 +290,28 @@ export default function ThemeCustomizerPage() {
         window.location.origin
       );
       win.postMessage(
+        {
+          type: 'THEME_LIVE_UPDATE',
+          resourceType,
+          sections: nextSections,
+          settings: nextSettings,
+        },
+        window.location.origin
+      );
+      win.postMessage(
         { type: 'EDITOR_SET_INSPECT', enabled: inspectMode },
         window.location.origin
       );
+      win.postMessage(
+        { type: 'EDITOR_SET_TEXT_EDIT', enabled: textEditMode },
+        window.location.origin
+      );
     },
+<<<<<<< HEAD
+    [inspectMode, textEditMode]
+=======
     [inspectMode, templateSeo]
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
   );
 
   useEffect(() => {
@@ -231,7 +323,7 @@ export default function ThemeCustomizerPage() {
         window.location.origin
       );
     }
-  }, [sections, themeSettings, activeSlideIdx, inspectMode, pushPreview]);
+  }, [sections, themeSettings, activeSlideIdx, inspectMode, textEditMode, pushPreview]);
 
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
@@ -239,10 +331,31 @@ export default function ThemeCustomizerPage() {
       if (e.data?.type === 'CALLIRO_PREVIEW_READY') {
         pushPreview(sections, themeSettings, activeSlideIdx);
       }
+<<<<<<< HEAD
+      if (e.data?.type === 'PREVIEW_ROUTE_CHANGED' && e.data.resourceType) {
+        const resType = e.data.resourceType as ThemeResourceType;
+        const routeSlug = typeof e.data.slug === 'string' ? e.data.slug : '';
+        const list = templatesDataRef.current?.grouped?.[resType] || [];
+        const matched =
+          (routeSlug ? list.find((t) => t.handle === routeSlug) : null) ||
+          list.find((t) => t.isDefault) ||
+          list[0] ||
+          null;
+        if (matched && matched.id !== activeTemplateRef.current?.id) {
+          setPreviewResourceSlug(routeSlug);
+          void loadTemplateById(matched);
+        } else if (routeSlug) {
+          setPreviewResourceSlug(routeSlug);
+        }
+      }
+      if (e.data?.type === 'EDITOR_SELECT_NODE' && e.data.sectionId) {
+        const match = sections.find((s) => s.id === e.data.sectionId);
+=======
       if (e.data?.type === 'EDITOR_SELECT_NODE' && (e.data.sectionId || e.data.sectionType)) {
         const match =
           sections.find((s) => s.id === e.data.sectionId) ||
           (e.data.sectionType ? sections.find((s) => s.type === e.data.sectionType) : undefined);
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
         if (match) {
           setSelectedId(match.id);
           setSelectedBlockId(e.data.blockId || null);
@@ -250,6 +363,30 @@ export default function ThemeCustomizerPage() {
           setRightOpen(true);
           setInspectorTab('content');
         }
+      }
+      if (e.data?.type === 'EDITOR_SET_TEXT_OVERRIDE' && typeof e.data.originalText === 'string') {
+        const key = e.data.originalText.trim();
+        const val = String(e.data.newText ?? '');
+        if (!key) return;
+        pushHistory(sections, themeSettings);
+        setThemeSettings((prev) => ({
+          ...prev,
+          textOverrides: { ...(prev.textOverrides || {}), [key]: val },
+        }));
+        setDirty(true);
+        notify('Text updated — Save Draft or Publish to persist.');
+      }
+      if (e.data?.type === 'EDITOR_DELETE_TEXT_OVERRIDE' && typeof e.data.originalText === 'string') {
+        const key = e.data.originalText.trim();
+        if (!key) return;
+        pushHistory(sections, themeSettings);
+        setThemeSettings((prev) => {
+          const next = { ...(prev.textOverrides || {}) };
+          delete next[key];
+          return { ...prev, textOverrides: next };
+        });
+        setDirty(true);
+        notify('Text restored to default.');
       }
       if (e.data?.type === 'EDITOR_SET_SLIDE' && typeof e.data.index === 'number') {
         setActiveSlideIdx(e.data.index);
@@ -292,7 +429,7 @@ export default function ThemeCustomizerPage() {
     };
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
-  }, [sections, themeSettings, activeSlideIdx, pushPreview]);
+  }, [sections, themeSettings, activeSlideIdx, pushPreview, loadTemplateById]);
 
   useEffect(() => {
     iframeRef.current?.contentWindow?.postMessage(
@@ -527,12 +664,51 @@ export default function ThemeCustomizerPage() {
     }
   }
 
+  function computePreviewUrl(
+    tmpl: ThemeTemplateSummary | null,
+    explicitSlug: string,
+    data: TemplatesPayload | null
+  ): string {
+    if (!tmpl || tmpl.resourceType === 'home' || tmpl.resourceType === 'global') {
+      return '/?preview=draft';
+    }
+    const opts =
+      tmpl.resourceType === 'product' ||
+      tmpl.resourceType === 'collection' ||
+      tmpl.resourceType === 'page' ||
+      tmpl.resourceType === 'article'
+        ? data?.resources?.[tmpl.resourceType] || []
+        : [];
+    const slug = explicitSlug || opts[0]?.slug || '';
+    if (tmpl.resourceType === 'product') {
+      return slug ? `/products/${slug}?preview=draft` : '/jewelry?preview=draft';
+    }
+    if (tmpl.resourceType === 'collection') {
+      return slug ? `/jewelry/${slug}?preview=draft` : '/jewelry?preview=draft';
+    }
+    if (tmpl.resourceType === 'page') {
+      return slug ? `/pages/${slug}?preview=draft` : '/about?preview=draft';
+    }
+    if (tmpl.resourceType === 'blog') return '/style-guide?preview=draft';
+    if (tmpl.resourceType === 'article') {
+      return slug ? `/style-guide/${slug}?preview=draft` : '/style-guide?preview=draft';
+    }
+    if (tmpl.resourceType === 'cart') return '/cart?preview=draft';
+    if (tmpl.resourceType === 'search') return '/search?preview=draft';
+    if (tmpl.resourceType === 'checkout') return '/checkout?preview=draft';
+    if (tmpl.resourceType === 'auth') return '/login?preview=draft';
+    if (tmpl.resourceType === 'account') return '/account?preview=draft';
+    if (tmpl.resourceType === 'not_found') return '/__calliro_404_preview__?preview=draft';
+    return '/?preview=draft';
+  }
+
   async function handleSelectTemplate(tmpl: ThemeTemplateSummary) {
     if (dirty && !window.confirm('You have unsaved draft changes. Switch templates anyway?')) {
       return;
     }
     setPreviewResourceSlug('');
     await loadTemplateById(tmpl);
+    setIframeSrc(computePreviewUrl(tmpl, '', templatesData));
   }
 
   async function handleCreateTemplate(
@@ -732,28 +908,6 @@ export default function ThemeCustomizerPage() {
       activeTemplate.resourceType === 'article')
       ? templatesData?.resources?.[activeTemplate.resourceType] || []
       : [];
-
-  const computedPreviewSrc = (() => {
-    const slug = previewResourceSlug || previewOptions[0]?.slug || '';
-    if (!activeTemplate || activeTemplate.resourceType === 'home' || activeTemplate.resourceType === 'global')
-      return '/?preview=draft';
-    if (activeTemplate.resourceType === 'product')
-      return slug ? `/products/${slug}?preview=draft` : '/jewelry?preview=draft';
-    if (activeTemplate.resourceType === 'collection')
-      return slug ? `/jewelry/${slug}?preview=draft` : '/jewelry?preview=draft';
-    if (activeTemplate.resourceType === 'page')
-      return slug ? `/pages/${slug}?preview=draft` : '/about?preview=draft';
-    if (activeTemplate.resourceType === 'blog') return '/style-guide?preview=draft';
-    if (activeTemplate.resourceType === 'article')
-      return slug ? `/style-guide/${slug}?preview=draft` : '/style-guide?preview=draft';
-    if (activeTemplate.resourceType === 'cart') return '/cart?preview=draft';
-    if (activeTemplate.resourceType === 'search') return '/search?preview=draft';
-    if (activeTemplate.resourceType === 'checkout') return '/checkout?preview=draft';
-    if (activeTemplate.resourceType === 'auth') return '/login?preview=draft';
-    if (activeTemplate.resourceType === 'account') return '/account?preview=draft';
-    if (activeTemplate.resourceType === 'not_found') return '/__calliro_404_preview__?preview=draft';
-    return '/?preview=draft';
-  })();
 
   const selectedBlock =
     selected && selectedBlockId
@@ -1060,14 +1214,29 @@ export default function ThemeCustomizerPage() {
           <button
             type="button"
             title="Toggle click-to-edit inside live preview"
-            onClick={() => setInspectMode((v) => !v)}
+            onClick={() => {
+              setInspectMode((v) => !v);
+              setTextEditMode(false);
+            }}
             className={`inline-flex cursor-pointer items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium ${
-              inspectMode
+              inspectMode && !textEditMode
                 ? 'border-[#003049] bg-[#FFFFFF] text-[#003049]'
                 : 'border-[#D4D4D4] bg-white text-[#616161]'
             }`}
           >
             <MousePointerClick className="h-3.5 w-3.5" /> Inspect
+          </button>
+          <button
+            type="button"
+            title="Click any text (even 2 letters) inside preview to edit directly"
+            onClick={() => setTextEditMode((v) => !v)}
+            className={`inline-flex cursor-pointer items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium ${
+              textEditMode
+                ? 'border-[#059669] bg-[#ECFDF5] text-[#059669]'
+                : 'border-[#D4D4D4] bg-white text-[#616161]'
+            }`}
+          >
+            <Type className="h-3.5 w-3.5" /> Edit Text
           </button>
         </div>
 
@@ -1129,7 +1298,11 @@ export default function ThemeCustomizerPage() {
             <span className="font-medium text-[#6D7175]">Previewing:</span>
             <select
               value={previewResourceSlug || previewOptions[0]?.slug || ''}
-              onChange={(e) => setPreviewResourceSlug(e.target.value)}
+              onChange={(e) => {
+                const nextSlug = e.target.value;
+                setPreviewResourceSlug(nextSlug);
+                setIframeSrc(computePreviewUrl(activeTemplate, nextSlug, templatesData));
+              }}
               className="max-w-[260px] rounded border border-[#D4D4D4] bg-white px-2 py-1 text-[11.5px] text-[#202223]"
             >
               {previewOptions.length === 0 ? (
@@ -1382,6 +1555,55 @@ export default function ThemeCustomizerPage() {
                   </label>
                 </div>
 
+                <div className="space-y-2 border-t border-[#EFEFEF] pt-3">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#616161]">
+                      Text &amp; Micro-Copy ({Object.keys(themeSettings.textOverrides || {}).length})
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setTextEditMode(true)}
+                      className="cursor-pointer text-[10.5px] font-semibold text-[#059669] hover:underline"
+                    >
+                      Pick in preview
+                    </button>
+                  </div>
+                  <p className="text-[10.5px] text-[#616161]">
+                    Click <strong>Edit Text</strong> above (or double-click any word in the preview) to change any label, button, or word across the site.
+                  </p>
+                  {Object.entries(themeSettings.textOverrides || {}).map(([orig, val]) => (
+                    <div key={orig} className="space-y-1 rounded border border-[#E3E3E3] bg-[#FAFAFA] p-2">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="truncate text-[10px] font-medium text-[#616161]" title={orig}>
+                          Original: {orig}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = { ...(themeSettings.textOverrides || {}) };
+                            delete next[orig];
+                            updateThemeToken('textOverrides', next);
+                          }}
+                          className="cursor-pointer text-[#616161] hover:text-[#C5283D]"
+                          title="Reset to original text"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                      <input
+                        value={val}
+                        onChange={(e) =>
+                          updateThemeToken('textOverrides', {
+                            ...(themeSettings.textOverrides || {}),
+                            [orig]: e.target.value,
+                          })
+                        }
+                        className="w-full rounded border border-[#D4D4D4] bg-white px-2 py-1 text-[11px]"
+                      />
+                    </div>
+                  ))}
+                </div>
+
                 <div className="space-y-1.5 border-t border-[#EFEFEF] pt-3">
                   <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#616161]">Global Custom CSS</p>
                   <textarea
@@ -1419,8 +1641,9 @@ export default function ThemeCustomizerPage() {
           >
             <iframe
               ref={iframeRef}
+              name={PREVIEW_IFRAME_NAME}
               title="Calliro Live Storefront Preview"
-              src={computedPreviewSrc}
+              src={iframeSrc}
               style={{
                 width: `${targetWidth}px`,
                 height: `${frameHeight}px`,
@@ -2349,6 +2572,18 @@ export default function ThemeCustomizerPage() {
           else if (mediaTarget?.kind === 'logo' && selected) updateSection(selected.id, { config: { ...(selected.config || {}), logoUrl: url } });
           else if (mediaTarget?.kind === 'og') { setTemplateSeo((prev) => ({ ...prev, ogImage: url })); setDirty(true); }
           else if (mediaTarget?.kind === 'section' && selected) updateSection(selected.id, { mediaUrl: url });
+          else if (mediaTarget?.kind === 'card_item' && selected) {
+            const currItems = Array.isArray(selected.config?.items) ? [...selected.config.items] : [];
+            if (currItems[mediaTarget.itemIndex]) {
+              currItems[mediaTarget.itemIndex] = {
+                ...currItems[mediaTarget.itemIndex],
+                image: url,
+              };
+              updateSection(selected.id, {
+                config: { ...(selected.config || {}), items: currItems },
+              });
+            }
+          }
         }}
       />
     </AdminShell>

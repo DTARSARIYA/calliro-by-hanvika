@@ -56,7 +56,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full text-ink transition-colors hover:bg-neutral-100"
+          className="absolute right-4 top-4 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-ink transition-colors hover:bg-neutral-100"
         >
           <X className="h-5 w-5" />
         </button>
@@ -138,7 +138,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
 
             <button
               type="submit"
-              className="flex h-[44px] w-full items-center justify-center rounded-[6px] bg-heritage text-[12.5px] font-semibold uppercase tracking-[0.08em] text-white transition-opacity hover:opacity-90"
+              className="flex h-[44px] w-full cursor-pointer items-center justify-center rounded-[6px] bg-heritage text-[12.5px] font-semibold uppercase tracking-[0.08em] text-white transition-opacity hover:opacity-90"
             >
               {mode === 'login' ? 'LOGIN' : 'REGISTER'}
             </button>
@@ -159,7 +159,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
                     setMode('register');
                     setStatus(null);
                   }}
-                  className="font-semibold text-ink underline underline-offset-2 hover:text-heritage"
+                  className="cursor-pointer font-semibold text-ink underline underline-offset-2 hover:text-heritage"
                 >
                   Register
                 </button>
@@ -173,7 +173,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
                     setMode('login');
                     setStatus(null);
                   }}
-                  className="font-semibold text-ink underline underline-offset-2 hover:text-heritage"
+                  className="cursor-pointer font-semibold text-ink underline underline-offset-2 hover:text-heritage"
                 >
                   Login
                 </button>

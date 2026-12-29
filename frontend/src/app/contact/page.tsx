@@ -20,6 +20,11 @@ interface CmsPagePayload {
 }
 
 export default function ContactPage() {
+<<<<<<< HEAD
+  const { sections: templateSections } = useThemeTemplate('page', 'contact');
+  const mainSection =
+    templateSections.find((s) => s.id === 'page-content' || s.type === 'rich_text') || null;
+=======
   const { sections: templateSections, seo } = useThemeTemplate('page', 'contact');
   const { publicSettings } = useCmsBootstrap();
   const [cmsPage, setCmsPage] = useState<CmsPagePayload | null>(null);
@@ -46,10 +51,63 @@ export default function ContactPage() {
       : [];
   const hasContactDetails = Boolean(contactEmail || contactPhone || whatsapp || addresses.length > 0);
 
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
       <main className="flex-1 py-20">
+<<<<<<< HEAD
+        {mainSection?.visible !== false && (
+          <Container className="max-w-3xl space-y-8">
+            <div
+              data-section-id={mainSection?.id || 'page-content'}
+              data-section-type={mainSection?.type || 'rich_text'}
+              data-section-label={mainSection?.label || 'Page Content'}
+              style={
+                mainSection?.style?.backgroundColor
+                  ? { backgroundColor: mainSection.style.backgroundColor }
+                  : undefined
+              }
+              className="space-y-8"
+            >
+              <div>
+                <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.1em] text-champagne-dark">
+                  {mainSection?.eyebrow || 'Concierge'}
+                </p>
+                <h1
+                  style={
+                    mainSection?.style?.headingColor
+                      ? { color: mainSection.style.headingColor }
+                      : undefined
+                  }
+                  className="font-display text-3xl font-normal text-ink sm:text-5xl"
+                >
+                  {mainSection?.heading || 'Contact Us'}
+                </h1>
+              </div>
+              <div className="border border-hairline bg-surface p-8 space-y-4">
+                <p className="text-sm leading-relaxed text-stone">
+                  {mainSection?.body ||
+                    'Official India support email, phone number, WhatsApp Business line, and Experience Center addresses are pending client confirmation and are intentionally not listed with placeholder details.'}
+                </p>
+                <p className="text-sm leading-relaxed text-stone">
+                  You may submit a consultation request directly through our booking desk.
+                </p>
+                <Link
+                  href={mainSection?.ctaHref || '/appointments'}
+                  className={buttonClasses('primary', 'md')}
+                >
+                  {mainSection?.ctaLabel || 'Book Consultation'}
+                </Link>
+              </div>
+            </div>
+          </Container>
+        )}
+        <TemplateRenderer
+          sections={templateSections}
+          excludeTypes={mainSection ? ['rich_text'] : []}
+        />
+=======
         <Container
           className="max-w-3xl space-y-8"
           data-section-id="page-contact"
@@ -123,6 +181,7 @@ export default function ContactPage() {
           </div>
         </Container>
         <TemplateRenderer sections={templateSections} />
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
       </main>
       <Footer />
     </div>

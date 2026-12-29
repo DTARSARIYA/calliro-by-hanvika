@@ -4,6 +4,8 @@ import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
+import { useThemeTemplate } from '@/lib/useThemeTemplate';
 import { apiFetch } from '@/lib/api';
 import { formatInrFromPaise } from '@/lib/format';
 import type { ProductListItem } from '@/types';
@@ -21,6 +23,9 @@ interface CompareItem {
 }
 
 export default function ComparePage() {
+  const { sections: templateSections } = useThemeTemplate('page', 'compare');
+  const mainSection =
+    templateSections.find((s) => s.id === 'page-content' || s.type === 'rich_text') || null;
   const [catalog, setCatalog] = useState<ProductListItem[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [compared, setCompared] = useState<CompareItem[]>([]);
@@ -51,8 +56,17 @@ export default function ComparePage() {
       <Header />
       <main className="flex-1 py-12">
         <Container className="max-w-5xl space-y-6">
-          <div>
-            <h1 className="font-display text-4xl font-medium text-ink">Compare Up to 4 Pieces</h1>
+          <div
+            data-section-id={mainSection?.id || 'page-content'}
+            data-section-type={mainSection?.type || 'rich_text'}
+            data-section-label={mainSection?.label || 'Page Content'}
+          >
+            <h1 className="font-display text-4xl font-medium text-ink">
+              {mainSection?.heading || 'Compare Up to 4 Pieces'}
+            </h1>
+            {mainSection?.body && (
+              <p className="mt-2 text-xs text-stone">{mainSection.body}</p>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -93,6 +107,10 @@ export default function ComparePage() {
             </div>
           )}
         </Container>
+        <TemplateRenderer
+          sections={templateSections}
+          excludeTypes={mainSection ? ['rich_text'] : []}
+        />
       </main>
       <Footer />
     </div>

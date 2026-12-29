@@ -17,6 +17,11 @@ interface CmsPagePayload {
 }
 
 export default function AboutPage() {
+<<<<<<< HEAD
+  const { sections: templateSections } = useThemeTemplate('page', 'about');
+  const mainSection =
+    templateSections.find((s) => s.id === 'page-content' || s.type === 'rich_text') || null;
+=======
   const { sections: templateSections, seo } = useThemeTemplate('page', 'about');
   const [cmsPage, setCmsPage] = useState<CmsPagePayload | null>(null);
 
@@ -31,10 +36,27 @@ export default function AboutPage() {
     seo?.metaDescription || cmsPage?.seoDescription || undefined
   );
 
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
       <main className="flex-1 py-20">
+<<<<<<< HEAD
+        {mainSection?.visible !== false && (
+          <Container
+            className="max-w-3xl space-y-8"
+          >
+            <div
+              data-section-id={mainSection?.id || 'page-content'}
+              data-section-type={mainSection?.type || 'rich_text'}
+              data-section-label={mainSection?.label || 'Page Content'}
+              style={
+                mainSection?.style?.backgroundColor
+                  ? { backgroundColor: mainSection.style.backgroundColor }
+                  : undefined
+              }
+              className="space-y-8"
+=======
         <Container
           className="max-w-3xl space-y-8"
           data-section-id="page-about"
@@ -76,12 +98,46 @@ export default function AboutPage() {
             <Link
               href="/appointments"
               className="inline-flex border-b border-heritage pb-1 text-[13px] font-medium text-heritage hover:border-champagne hover:text-champagne-dark"
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
             >
-              Request a Private Consultation →
-            </Link>
-          </div>
-        </Container>
-        <TemplateRenderer sections={templateSections} />
+              <div>
+                <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.1em] text-champagne-dark">
+                  {mainSection?.eyebrow || 'The Maison'}
+                </p>
+                <h1
+                  style={
+                    mainSection?.style?.headingColor
+                      ? { color: mainSection.style.headingColor }
+                      : undefined
+                  }
+                  className="font-display text-3xl font-normal text-ink sm:text-5xl"
+                >
+                  {mainSection?.heading || 'Calliro by Hanvika'}
+                </h1>
+              </div>
+              <p className="text-base leading-relaxed text-stone">
+                {mainSection?.body ||
+                  'Calliro by Hanvika is an independent, India-focused lab-grown diamond fine jewellery house built on quiet craftsmanship, contemporary silhouettes, and complete pricing transparency.'}
+              </p>
+              <p className="text-sm leading-relaxed text-stone">
+                Detailed brand story copy, founder notes, and Experience Center locations will be
+                published here once finalized and approved by the Calliro team.
+              </p>
+              <div className="border-t border-hairline pt-8">
+                <Link
+                  href={mainSection?.ctaHref || '/appointments'}
+                  className="inline-flex border-b border-heritage pb-1 text-[13px] font-medium text-heritage hover:border-champagne hover:text-champagne-dark"
+                >
+                  {mainSection?.ctaLabel || 'Request a Private Consultation →'}
+                </Link>
+              </div>
+            </div>
+          </Container>
+        )}
+        <TemplateRenderer
+          sections={templateSections}
+          excludeTypes={mainSection ? ['rich_text'] : []}
+        />
       </main>
       <Footer />
     </div>

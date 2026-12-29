@@ -60,7 +60,11 @@ export function ThemeSectionContentInspector({
   addSlide: () => void;
   duplicateSlide: (idx: number) => void;
   deleteSlide: (idx: number) => void;
-  onPickMedia: (target: { kind: 'desktop' | 'mobile' | 'section' | 'logo' }) => void;
+  onPickMedia: (
+    target:
+      | { kind: 'desktop' | 'mobile' | 'section' | 'logo' }
+      | { kind: 'card_item'; itemIndex: number }
+  ) => void;
 }) {
   const cfg = section.config || {};
   const setCfg = (patch: Record<string, any>) =>
@@ -544,6 +548,37 @@ export function ThemeSectionContentInspector({
         </div>
       );
 
+<<<<<<< HEAD
+    /* 10B. PRODUCT GRID & FILTERS */
+    case 'product_grid':
+      return (
+        <div className="space-y-3">
+          <div className="rounded-lg border border-[#E3E3E3] bg-[#F7F9FB] p-2.5">
+            <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#003049]">
+              Filter Bar Layout
+            </span>
+            <div className="grid grid-cols-2 gap-1.5">
+              {(
+                [
+                  { id: 'horizontal', label: 'Horizontal' },
+                  { id: 'vertical', label: 'Vertical Sidebar' },
+                ] as const
+              ).map((opt) => {
+                const active = (cfg.filterLayout || 'horizontal') === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setCfg({ filterLayout: opt.id })}
+                    className={`cursor-pointer rounded-md border px-2 py-2 text-[11.5px] font-semibold transition-colors ${
+                      active
+                        ? 'border-[#003049] bg-[#003049] text-white'
+                        : 'border-[#D4D4D4] bg-white text-[#202223] hover:border-[#003049]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+=======
     /* 11. MAIN COLLECTION PAGE (Banner + Horizontal Filter Bar + Grid) */
     case 'product_grid': {
       const COLLECTION_FILTER_IDS = [
@@ -728,11 +763,263 @@ export function ThemeSectionContentInspector({
                     <span className={visible ? 'text-[#303030]' : 'text-[#8A8A8A] line-through'}>{fg.label}</span>
                     <input type="checkbox" checked={visible} onChange={() => toggleFilterVis(fg.id)} />
                   </label>
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
                 );
               })}
             </div>
           </div>
 
+<<<<<<< HEAD
+          <label className="block">
+            <span className={labelCls}>Desktop Product Columns</span>
+            <select
+              value={cfg.gridColumns ?? 4}
+              onChange={(e) => setCfg({ gridColumns: Number(e.target.value) })}
+              className={inputCls}
+            >
+              <option value={2}>2 Columns</option>
+              <option value={3}>3 Columns</option>
+              <option value={4}>4 Columns</option>
+            </select>
+          </label>
+
+          <div className="space-y-1.5 border-t border-[#EFEFEF] pt-3">
+            <p className="font-semibold">Visibility Toggles</p>
+            <label className="flex cursor-pointer items-center justify-between">
+              <span>Show Filter Bar</span>
+              <input type="checkbox" checked={cfg.showFilters ?? true} onChange={(e) => setCfg({ showFilters: e.target.checked })} />
+            </label>
+            <label className="flex cursor-pointer items-center justify-between">
+              <span>Show Sort Dropdown</span>
+              <input type="checkbox" checked={cfg.showSort ?? true} onChange={(e) => setCfg({ showSort: e.target.checked })} />
+            </label>
+            <label className="flex cursor-pointer items-center justify-between">
+              <span>Show Item Count</span>
+              <input type="checkbox" checked={cfg.showItemCount ?? true} onChange={(e) => setCfg({ showItemCount: e.target.checked })} />
+            </label>
+            <label className="flex cursor-pointer items-center justify-between">
+              <span>Show In-Between Promo Banner</span>
+              <input type="checkbox" checked={cfg.showPromoBanner ?? true} onChange={(e) => setCfg({ showPromoBanner: e.target.checked })} />
+            </label>
+            <label className="flex cursor-pointer items-center justify-between">
+              <span>Show Bottom Links Directory</span>
+              <input type="checkbox" checked={cfg.showSeoDirectory ?? true} onChange={(e) => setCfg({ showSeoDirectory: e.target.checked })} />
+            </label>
+          </div>
+
+          <div className="space-y-2 border-t border-[#EFEFEF] pt-3">
+            <p className="font-semibold">Labels &amp; Micro-Copy</p>
+            <label className="block"><span className={labelCls}>Section Heading</span><input value={section.heading || ''} onChange={(e) => updateSection(section.id, { heading: e.target.value })} placeholder="Optional heading above grid" className={inputCls} /></label>
+            <label className="block"><span className={labelCls}>Filter Label</span><input value={cfg.filterLabel ?? 'Filters:'} onChange={(e) => setCfg({ filterLabel: e.target.value })} className={inputCls} /></label>
+            <label className="block"><span className={labelCls}>Clear All Label</span><input value={cfg.clearAllLabel ?? 'CLEAR ALL'} onChange={(e) => setCfg({ clearAllLabel: e.target.value })} className={inputCls} /></label>
+            <label className="block"><span className={labelCls}>Sort Label</span><input value={cfg.sortLabel ?? 'Sort by:'} onChange={(e) => setCfg({ sortLabel: e.target.value })} className={inputCls} /></label>
+            <label className="block"><span className={labelCls}>Empty State Title</span><input value={cfg.emptyHeading ?? 'No pieces match those filters'} onChange={(e) => setCfg({ emptyHeading: e.target.value })} className={inputCls} /></label>
+            <label className="block"><span className={labelCls}>Empty State Button</span><input value={cfg.emptyButtonLabel ?? 'Clear All Filters'} onChange={(e) => setCfg({ emptyButtonLabel: e.target.value })} className={inputCls} /></label>
+          </div>
+
+          <div className="border-t border-[#EFEFEF] pt-3">
+            <span className={labelCls}>In-Between Promo Banner Image</span>
+            <div className="overflow-hidden rounded-lg border border-[#E3E3E3] bg-[#F7F5F2]">
+              {section.mediaUrl ? (
+                <img src={section.mediaUrl} alt="" className="h-20 w-full object-cover" />
+              ) : (
+                <div className="flex h-14 items-center justify-center text-[#8A8A8A]"><ImageIcon className="h-5 w-5" /></div>
+              )}
+              <div className="flex gap-1 border-t border-[#E3E3E3] bg-white p-1">
+                <PolarisButton size="sm" variant="secondary" className="flex-1" onClick={() => onPickMedia({ kind: 'section' })}>
+                  {section.mediaUrl ? 'Replace' : 'Upload / Pick'}
+                </PolarisButton>
+                {section.mediaUrl && (
+                  <button type="button" onClick={() => updateSection(section.id, { mediaUrl: '' })} className="cursor-pointer rounded border border-[#E3E3E3] p-1 hover:text-[#C5283D]">
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+
+    /* 10C. MARQUEE TICKER STRIP */
+    case 'marquee': {
+      const items: string[] = Array.isArray(cfg.items)
+        ? cfg.items
+        : [
+            'Lab-Grown Diamond Jewellery',
+            'Clear INR Pricing',
+            'Video Appointments',
+            'Verified Certificates Only',
+          ];
+      return (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold">Ticker Messages ({items.length})</span>
+            <PolarisButton
+              size="sm"
+              variant="secondary"
+              onClick={() => setCfg({ items: [...items, 'New Announcement'] })}
+            >
+              <Plus className="h-3 w-3" /> Add
+            </PolarisButton>
+          </div>
+          {items.map((txt, i) => (
+            <div key={i} className="flex items-center gap-1.5">
+              <input
+                value={txt}
+                onChange={(e) =>
+                  setCfg({ items: items.map((x, idx) => (idx === i ? e.target.value : x)) })
+                }
+                className={`${inputCls} flex-1`}
+              />
+              <button
+                type="button"
+                onClick={() => setCfg({ items: items.filter((_, idx) => idx !== i) })}
+                className="cursor-pointer rounded p-1 text-[#616161] hover:text-[#C5283D]"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    /* 10D. DIAMOND JEWELLERY BY OCCASION */
+    case 'occasions': {
+      const items: Array<{ id: string; name: string; note: string; href: string; image: string }> =
+        Array.isArray(cfg.items)
+          ? cfg.items
+          : [
+              { id: 'occ-1', name: 'Engagement', note: 'Solitaires & promise rings', href: '/search?q=Bridal', image: '/images/calliro/occ-engagement.jpg' },
+              { id: 'occ-2', name: 'Wedding', note: 'Heritage & bridal creations', href: '/search?q=Bridal', image: '/images/calliro/occ-wedding.jpg' },
+              { id: 'occ-3', name: 'Anniversary', note: 'Timeless milestone gifts', href: '/search?q=Gifting', image: '/images/calliro/occ-anniversary.jpg' },
+              { id: 'occ-4', name: 'Everyday', note: 'Refined daily diamond wear', href: '/search?q=Everyday+Luxury', image: '/images/calliro/occ-everyday.jpg' },
+            ];
+      return (
+        <div className="space-y-3">
+          <label className="block">
+            <span className={labelCls}>Section Heading</span>
+            <input
+              value={section.heading || ''}
+              onChange={(e) => updateSection(section.id, { heading: e.target.value })}
+              className={inputCls}
+            />
+          </label>
+          <label className="block">
+            <span className={labelCls}>Desktop Columns</span>
+            <select
+              value={cfg.columns ?? 4}
+              onChange={(e) => setCfg({ columns: Number(e.target.value) })}
+              className={inputCls}
+            >
+              <option value={2}>2 Columns</option>
+              <option value={3}>3 Columns</option>
+              <option value={4}>4 Columns</option>
+            </select>
+          </label>
+          <div className="space-y-2.5 border-t border-[#EFEFEF] pt-3">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold">Occasion Cards ({items.length})</span>
+              <PolarisButton
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  setCfg({
+                    items: [
+                      ...items,
+                      {
+                        id: `occ-${Date.now()}`,
+                        name: 'New Occasion',
+                        note: 'Short subtitle',
+                        href: '/jewelry',
+                        image: '/images/calliro/occ-everyday.jpg',
+                      },
+                    ],
+                  })
+                }
+              >
+                <Plus className="h-3 w-3" /> Add
+              </PolarisButton>
+            </div>
+            {items.map((item, i) => (
+              <div key={item.id} className="space-y-2 rounded-lg border border-[#E3E3E3] bg-[#FAFAFA] p-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-[#003049]">
+                    Card {i + 1}: {item.name}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCfg({ items: items.filter((_, idx) => idx !== i) })}
+                    className="cursor-pointer rounded p-1 text-[#616161] hover:text-[#C5283D]"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </div>
+                <div className="overflow-hidden rounded border border-[#E3E3E3] bg-white">
+                  {item.image ? (
+                    <img src={item.image} alt={item.name} className="h-24 w-full object-cover" />
+                  ) : (
+                    <div className="flex h-16 items-center justify-center text-[#8A8A8A]">
+                      <ImageIcon className="h-5 w-5" />
+                    </div>
+                  )}
+                  <div className="flex gap-1 border-t border-[#E3E3E3] bg-white p-1">
+                    <PolarisButton
+                      size="sm"
+                      variant="secondary"
+                      className="flex-1"
+                      onClick={() => onPickMedia({ kind: 'card_item', itemIndex: i })}
+                    >
+                      {item.image ? 'Replace Image' : 'Upload / Pick'}
+                    </PolarisButton>
+                    {item.image && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCfg({
+                            items: items.map((x, idx) => (idx === i ? { ...x, image: '' } : x)),
+                          })
+                        }
+                        className="cursor-pointer rounded border border-[#E3E3E3] p-1 hover:text-[#C5283D]"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <input
+                  value={item.name}
+                  onChange={(e) =>
+                    setCfg({
+                      items: items.map((x, idx) => (idx === i ? { ...x, name: e.target.value } : x)),
+                    })
+                  }
+                  placeholder="Title (e.g. Everyday)"
+                  className={inputCls}
+                />
+                <input
+                  value={item.note}
+                  onChange={(e) =>
+                    setCfg({
+                      items: items.map((x, idx) => (idx === i ? { ...x, note: e.target.value } : x)),
+                    })
+                  }
+                  placeholder="Subtitle"
+                  className={inputCls}
+                />
+                <input
+                  value={item.href}
+                  onChange={(e) =>
+                    setCfg({
+                      items: items.map((x, idx) => (idx === i ? { ...x, href: e.target.value } : x)),
+                    })
+                  }
+                  placeholder="Link URL (e.g. /search?q=Everyday+Luxury)"
+                  className={inputCls}
+                />
+              </div>
+            ))}
+=======
           {/* Empty State */}
           <div className="space-y-2 border-t border-[#EFEFEF] pt-3">
             <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#616161]">Empty State</p>
@@ -754,11 +1041,265 @@ export function ThemeSectionContentInspector({
                 className={inputCls}
               />
             </label>
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
           </div>
         </div>
       );
     }
 
+<<<<<<< HEAD
+    /* 10E. PERSONALISED SERVICES */
+    case 'services': {
+      const items: Array<{ id: string; title: string; desc: string; cta: string; href: string; image: string }> =
+        Array.isArray(cfg.items)
+          ? cfg.items
+          : [
+              { id: 'srv-1', title: 'Virtual Consultation', desc: 'Connect with a Calliro specialist via video call before selecting your piece.', cta: 'Schedule a call', href: '/appointments', image: '/images/calliro/exp-video.jpg' },
+              { id: 'srv-2', title: 'Custom Ring Studio', desc: 'Choose your setting, metal purity, diamond shape, carat, and engraving.', cta: 'Start designing', href: '/custom-ring-builder', image: '/images/calliro/occ-engagement.jpg' },
+              { id: 'srv-3', title: 'Style Guide Quiz', desc: 'Match your occasion and preference against live Calliro catalogue records.', cta: 'Take the quiz', href: '/style-quiz', image: '/images/calliro/sig-mangalsutras.jpg' },
+            ];
+      return (
+        <div className="space-y-3">
+          <label className="block">
+            <span className={labelCls}>Section Heading</span>
+            <input
+              value={section.heading || ''}
+              onChange={(e) => updateSection(section.id, { heading: e.target.value })}
+              className={inputCls}
+            />
+          </label>
+          <div className="space-y-2.5 border-t border-[#EFEFEF] pt-3">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold">Service Cards ({items.length})</span>
+              <PolarisButton
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  setCfg({
+                    items: [
+                      ...items,
+                      {
+                        id: `srv-${Date.now()}`,
+                        title: 'New Service',
+                        desc: 'Short description.',
+                        cta: 'Learn more',
+                        href: '/appointments',
+                        image: '/images/calliro/exp-video.jpg',
+                      },
+                    ],
+                  })
+                }
+              >
+                <Plus className="h-3 w-3" /> Add
+              </PolarisButton>
+            </div>
+            {items.map((item, i) => (
+              <div key={item.id} className="space-y-2 rounded-lg border border-[#E3E3E3] bg-[#FAFAFA] p-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-[#003049]">
+                    Card {i + 1}: {item.title}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCfg({ items: items.filter((_, idx) => idx !== i) })}
+                    className="cursor-pointer rounded p-1 text-[#616161] hover:text-[#C5283D]"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </div>
+                <div className="overflow-hidden rounded border border-[#E3E3E3] bg-white">
+                  {item.image ? (
+                    <img src={item.image} alt={item.title} className="h-20 w-full object-cover" />
+                  ) : (
+                    <div className="flex h-14 items-center justify-center text-[#8A8A8A]">
+                      <ImageIcon className="h-5 w-5" />
+                    </div>
+                  )}
+                  <div className="flex gap-1 border-t border-[#E3E3E3] bg-white p-1">
+                    <PolarisButton
+                      size="sm"
+                      variant="secondary"
+                      className="flex-1"
+                      onClick={() => onPickMedia({ kind: 'card_item', itemIndex: i })}
+                    >
+                      {item.image ? 'Replace Image' : 'Upload / Pick'}
+                    </PolarisButton>
+                  </div>
+                </div>
+                <input
+                  value={item.title}
+                  onChange={(e) =>
+                    setCfg({
+                      items: items.map((x, idx) => (idx === i ? { ...x, title: e.target.value } : x)),
+                    })
+                  }
+                  placeholder="Title"
+                  className={inputCls}
+                />
+                <textarea
+                  rows={2}
+                  value={item.desc}
+                  onChange={(e) =>
+                    setCfg({
+                      items: items.map((x, idx) => (idx === i ? { ...x, desc: e.target.value } : x)),
+                    })
+                  }
+                  placeholder="Description"
+                  className={inputCls}
+                />
+                <div className="grid grid-cols-2 gap-1.5">
+                  <input
+                    value={item.cta}
+                    onChange={(e) =>
+                      setCfg({
+                        items: items.map((x, idx) => (idx === i ? { ...x, cta: e.target.value } : x)),
+                      })
+                    }
+                    placeholder="Link Text"
+                    className={inputCls}
+                  />
+                  <input
+                    value={item.href}
+                    onChange={(e) =>
+                      setCfg({
+                        items: items.map((x, idx) => (idx === i ? { ...x, href: e.target.value } : x)),
+                      })
+                    }
+                    placeholder="Link URL"
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    /* 10F. NEWSLETTER SIGNUP */
+    case 'newsletter':
+      return (
+        <div className="space-y-3">
+          <label className="block">
+            <span className={labelCls}>Heading</span>
+            <input
+              value={section.heading || ''}
+              onChange={(e) => updateSection(section.id, { heading: e.target.value })}
+              className={inputCls}
+            />
+          </label>
+          <label className="block">
+            <span className={labelCls}>Description</span>
+            <textarea
+              rows={2}
+              value={section.body || ''}
+              onChange={(e) => updateSection(section.id, { body: e.target.value })}
+              className={inputCls}
+            />
+          </label>
+          <label className="block">
+            <span className={labelCls}>Email Input Placeholder</span>
+            <input
+              value={cfg.placeholder ?? 'Enter your email address'}
+              onChange={(e) => setCfg({ placeholder: e.target.value })}
+              className={inputCls}
+            />
+          </label>
+          <label className="block">
+            <span className={labelCls}>Button Label</span>
+            <input
+              value={section.ctaLabel || 'Subscribe'}
+              onChange={(e) => updateSection(section.id, { ctaLabel: e.target.value })}
+              className={inputCls}
+            />
+          </label>
+        </div>
+      );
+
+    /* 10G. FAQ ACCORDION */
+    case 'faq_accordion': {
+      const items: Array<{ q: string; a: string }> = Array.isArray(cfg.items)
+        ? cfg.items
+        : [
+            { q: 'How is jewellery priced at Calliro by Hanvika?', a: 'Every eligible product displays a transparent INR (₹) breakup covering metal value, diamond value, making charges, and applicable GST.' },
+            { q: 'When are IGI, SGL, and BIS hallmark badges shown?', a: 'Certification and hallmark badges are displayed strictly on pieces linked to verified laboratory or hallmark records in our database.' },
+            { q: 'Can I request a custom engagement ring?', a: 'Yes. Use our Custom Ring Builder to choose setting style, metal purity, diamond shape, carat weight, and ring size.' },
+            { q: 'What are the return, exchange, and buyback terms?', a: 'Exact return windows, lifetime exchange formulas, and buyback percentages are published inside our Policies section.' },
+          ];
+      return (
+        <div className="space-y-3">
+          <label className="block">
+            <span className={labelCls}>Section Heading</span>
+            <input
+              value={section.heading || ''}
+              onChange={(e) => updateSection(section.id, { heading: e.target.value })}
+              className={inputCls}
+            />
+          </label>
+          <label className="block">
+            <span className={labelCls}>Subtitle</span>
+            <textarea
+              rows={2}
+              value={section.body || ''}
+              onChange={(e) => updateSection(section.id, { body: e.target.value })}
+              className={inputCls}
+            />
+          </label>
+          <div className="space-y-2 border-t border-[#EFEFEF] pt-3">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold">Questions ({items.length})</span>
+              <PolarisButton
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  setCfg({ items: [...items, { q: 'New question?', a: 'Answer here.' }] })
+                }
+              >
+                <Plus className="h-3 w-3" /> Add
+              </PolarisButton>
+            </div>
+            {items.map((item, i) => (
+              <div key={i} className="space-y-1.5 rounded-lg border border-[#E3E3E3] bg-[#FAFAFA] p-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10.5px] font-semibold text-[#003049]">FAQ {i + 1}</span>
+                  <button
+                    type="button"
+                    onClick={() => setCfg({ items: items.filter((_, idx) => idx !== i) })}
+                    className="cursor-pointer rounded p-1 text-[#616161] hover:text-[#C5283D]"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </div>
+                <input
+                  value={item.q}
+                  onChange={(e) =>
+                    setCfg({
+                      items: items.map((x, idx) => (idx === i ? { ...x, q: e.target.value } : x)),
+                    })
+                  }
+                  placeholder="Question"
+                  className={inputCls}
+                />
+                <textarea
+                  rows={2}
+                  value={item.a}
+                  onChange={(e) =>
+                    setCfg({
+                      items: items.map((x, idx) => (idx === i ? { ...x, a: e.target.value } : x)),
+                    })
+                  }
+                  placeholder="Answer"
+                  className={inputCls}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    /* 11. EDITORIAL / SPOTLIGHT / NEWSLETTER / STYLE GUIDE */
+=======
     /* 12. PRODUCT DETAIL PAGE (Main Product Info) */
     case 'product_information':
       return (
@@ -835,6 +1376,7 @@ export function ThemeSectionContentInspector({
       );
 
     /* 13. EDITORIAL / SPOTLIGHT / NEWSLETTER / STYLE GUIDE */
+>>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
     default:
       return (
         <div className="space-y-3">
