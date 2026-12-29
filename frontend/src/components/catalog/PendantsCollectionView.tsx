@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from '@/compat/link';
 import {
   ChevronDown,
@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { ProductCard } from '@/components/catalog/ProductCard';
+import { ProductGridSkeleton } from '@/components/ui/Skeletons';
 import type { ProductListItem } from '@/types';
 
 interface PendantsCollectionViewProps {
@@ -108,6 +109,17 @@ const FILTER_GROUPS: FilterGroup[] = [
   },
 ];
 
+const SORT_OPTIONS = [
+  { value: 'featured', label: 'Featured' },
+  { value: 'best_selling', label: 'Best selling' },
+  { value: 'discount_desc', label: 'Discount: High to Low' },
+  { value: 'newest', label: 'Date: New to Old' },
+  { value: 'oldest', label: 'Date: Old to New' },
+  { value: 'price_asc', label: 'Price: Low to High' },
+  { value: 'price_desc', label: 'Price: High to Low' },
+  { value: 'alpha_asc', label: 'Alphabetically: A-Z' },
+];
+
 const SEO_DIRECTORY = [
   {
     title: 'Rings',
@@ -161,30 +173,28 @@ export function PendantsCollectionView({
   initialShape = '',
   initialSort = 'featured',
 }: PendantsCollectionViewProps) {
-  const displayTitle = categoryName || category.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  const displayTitle =
+    categoryName || category.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
   const [liveProducts, setLiveProducts] = useState<ProductListItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedFilters, setSelectedFilters] = useState<Record<string, string[]>>(() => ({
-    productCategory: displayTitle ? [displayTitle] : [],
+    ...(displayTitle ? { productCategory: [displayTitle] } : {}),
     ...(initialPurity ? { metalPurity: [initialPurity.toUpperCase()] } : {}),
     ...(initialShape ? { diamondShapes: [initialShape] } : {}),
   }));
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
-    materialType: true,
-    shopFor: false,
-    price: false,
-    productCategory: true,
-    subCategory: false,
-    weight: false,
-    caratRange: false,
-    diamondShapes: !!initialShape,
-    gemstoneShapes: false,
+  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
+  const [alignRightId, setAlignRightId] = useState<string | null>(null);
+  const [openMobileGroups, setOpenMobileGroups] = useState<Record<string, boolean>>({
+    price: true,
     metalPurity: !!initialPurity,
-    designType: false,
-    finishing: false,
+    diamondShapes: !!initialShape,
   });
-  const [storePickupOnly, setStorePickupOnly] = useState(false);
   const [sortBy, setSortBy] = useState(initialSort || 'featured');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  const filterBarRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setSelectedFilters((prev) => ({
@@ -194,20 +204,85 @@ export function PendantsCollectionView({
   }, [displayTitle]);
 
   useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setLoadError(null);
     const params = new URLSearchParams();
     if (category) params.set('category', category);
     if (initialQuery) params.set('q', initialQuery);
     params.set('limit', '24');
     apiFetch<ProductListItem[]>(`/products?${params.toString()}`)
-      .then((res) => setLiveProducts(res.data || []))
-      .catch(() => setLiveProducts([]));
+      .then((res) => {
+        if (!cancelled) setLiveProducts(Array.isArray(res.data) ? res.data : []);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setLiveProducts([]);
+          setLoadError(err instanceof Error ? err.message : 'Unable to load pieces right now.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [category, initialQuery]);
+
+  // Keep URL query params synced for purity, shape & sort
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    const purities = selectedFilters.metalPurity || [];
+    const shapes = selectedFilters.diamondShapes || [];
+    if (purities.length > 0) url.searchParams.set('purity', purities.join(','));
+    else url.searchParams.delete('purity');
+    if (shapes.length > 0) url.searchParams.set('shape', shapes.join(','));
+    else url.searchParams.delete('shape');
+    if (sortBy && sortBy !== 'featured') url.searchParams.set('sort', sortBy);
+    else url.searchParams.delete('sort');
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+  }, [selectedFilters.metalPurity, selectedFilters.diamondShapes, sortBy]);
+
+  // Close open dropdown on outside click or Escape
+  useEffect(() => {
+    if (!openDropdownId) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (filterBarRef.current && !filterBarRef.current.contains(e.target as Node)) {
+        setOpenDropdownId(null);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenDropdownId(null);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [openDropdownId]);
+
+  function handleToggleDropdown(id: string, buttonEl: HTMLButtonElement | null) {
+    if (openDropdownId === id) {
+      setOpenDropdownId(null);
+      return;
+    }
+    if (buttonEl && filterBarRef.current) {
+      const btnRect = buttonEl.getBoundingClientRect();
+      const barRect = filterBarRef.current.getBoundingClientRect();
+      // Flip popover right-aligned if opening near the right edge of the bar
+      if (barRect.right - btnRect.left < 300) {
+        setAlignRightId(id);
+      } else {
+        setAlignRightId(null);
+      }
+    }
+    setOpenDropdownId(id);
+  }
 
   const filteredItems = useMemo(() => {
     let list = [...liveProducts];
-    if (storePickupOnly) {
-      list = list.filter((p) => p.isReadyToShip);
-    }
 
     const sf = selectedFilters.shopFor || [];
     if (sf.length > 0) {
@@ -269,7 +344,7 @@ export function PendantsCollectionView({
       list.sort((a, b) => discountRatio(b) - discountRatio(a));
     }
     return list;
-  }, [liveProducts, selectedFilters, storePickupOnly, sortBy]);
+  }, [liveProducts, selectedFilters, sortBy]);
 
   function toggleFilter(groupId: string, option: string) {
     setSelectedFilters((prev) => {
@@ -281,87 +356,38 @@ export function PendantsCollectionView({
     });
   }
 
-  function clearAllFilters() {
-    setSelectedFilters({});
-    setStorePickupOnly(false);
+  function resetGroup(groupId: string) {
+    setSelectedFilters((prev) => ({ ...prev, [groupId]: [] }));
   }
 
-  const activeFilterCount = Object.values(selectedFilters).reduce(
-    (sum, arr) => sum + arr.length,
-    0
-  );
+  function clearAllFilters() {
+    setSelectedFilters({});
+    setOpenDropdownId(null);
+  }
 
-  const filterSidebarContent = (
-    <div className="divide-y divide-[#DBE2E6]">
-      <div className="flex items-center justify-between pb-3.5">
-        <span className="text-[15px] font-medium text-[#002235]">Filters</span>
-        <button
-          type="button"
-          onClick={clearAllFilters}
-          className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#003049] underline-offset-4 hover:underline"
-        >
-          CLEAR ALL
-        </button>
-      </div>
+  const activeChips = useMemo(() => {
+    const chips: { groupId: string; groupLabel: string; value: string }[] = [];
+    for (const group of FILTER_GROUPS) {
+      const values = selectedFilters[group.id] || [];
+      for (const value of values) {
+        chips.push({ groupId: group.id, groupLabel: group.label, value });
+      }
+    }
+    return chips;
+  }, [selectedFilters]);
 
-      {FILTER_GROUPS.map((group) => {
-        const isOpen = !!openGroups[group.id];
-        const selected = selectedFilters[group.id] || [];
-        return (
-          <div key={group.id} className="py-3.5">
-            <button
-              type="button"
-              onClick={() =>
-                setOpenGroups((prev) => ({ ...prev, [group.id]: !prev[group.id] }))
-              }
-              className="flex w-full items-center justify-between text-left text-[13.5px] font-medium text-[#002235]"
-            >
-              <span>
-                {group.label}
-                {selected.length > 0 ? ` (${selected.length})` : ''}
-              </span>
-              <ChevronDown
-                className={`h-4 w-4 text-[#527283] transition-transform duration-200 ${
-                  isOpen ? 'rotate-180' : ''
-                }`}
-              />
-            </button>
-            {isOpen && (
-              <div className="mt-3 space-y-2.5">
-                {group.options.map((opt) => {
-                  const checked = selected.includes(opt);
-                  return (
-                    <label
-                      key={opt}
-                      className="flex cursor-pointer items-center gap-2.5 text-[13px] text-[#003049] hover:text-[#002235]"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleFilter(group.id, opt)}
-                        className="h-3.5 w-3.5 rounded-[2px] border-[#DBE2E6] accent-[#003049]"
-                      />
-                      <span>{opt}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
+  const activeFilterCount = activeChips.length;
+  const activeSortLabel = SORT_OPTIONS.find((s) => s.value === sortBy)?.label || 'Featured';
 
-  const firstRowCards = filteredItems.slice(0, 3);
-  const remainingCards = filteredItems.slice(3);
+  const firstRowCards = filteredItems.slice(0, 4);
+  const remainingCards = filteredItems.slice(4);
 
   return (
-    <div className="bg-white font-sans text-[#002235]">
+    <div className="overflow-x-clip bg-[#FFFFFF] font-sans text-[#003049]">
       {/* 1. Split Collection Hero Banner */}
-      <section className="mb-7 grid overflow-hidden rounded-[8px] border border-[#DBE2E6] bg-[#FFFFFF] md:grid-cols-[1.2fr_0.8fr]">
+      <section className="mb-7 grid overflow-hidden rounded-[12px] border border-[color:var(--color-hairline)] bg-[var(--color-surface-soft)] md:grid-cols-[1.2fr_0.8fr]">
         <div className="flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-10">
-          <h1 className="font-display text-[32px] font-normal leading-tight text-[#002235] sm:text-[40px]">
+          <h1 className="font-display text-[32px] font-normal leading-tight text-[#003049] sm:text-[40px]">
             {displayTitle}
           </h1>
           <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-[12.5px] text-[#003049]">
@@ -382,136 +408,271 @@ export function PendantsCollectionView({
         <div className="relative hidden h-[210px] overflow-hidden md:block">
           <img
             src="/images/calliro/pendants-discount-banner.png"
-            alt="Solitaire Pendants Collection Offer"
+            alt={`${displayTitle} Collection`}
             className="h-full w-full object-cover object-center"
           />
         </div>
       </section>
 
-      {/* 2. Top Toolbar */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#DBE2E6] pb-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setMobileFiltersOpen(true)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#DBE2E6] bg-white px-3 text-[12px] font-medium text-[#002235] lg:hidden"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-            Filters {activeFilterCount > 0 ? `(${activeFilterCount})` : ''}
-          </button>
+      {/* 2. Horizontal Dropdown Filter Bar */}
+      <div
+        ref={filterBarRef}
+        className="relative z-30 border-y border-[color:var(--color-hairline)] bg-[#FFFFFF] py-3.5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Mobile / Tablet (< 1024px): Filters Drawer Trigger */}
+          <div className="flex items-center gap-3 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(true)}
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-[color:var(--color-hairline)] bg-[#FFFFFF] px-4 text-[13.5px] font-medium text-[#003049] transition-colors hover:border-[#003049]"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>Filters</span>
+              {activeFilterCount > 0 && (
+                <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#003049] px-1.5 text-[11px] font-semibold tabular-nums text-[#FFFFFF]">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+          </div>
 
-          <span className="tabular-nums text-[13.5px] font-medium text-[#002235]">
-            {filteredItems.length} {filteredItems.length === 1 ? 'item' : 'items'}
-          </span>
+          {/* Desktop (>= 1024px): Inline Dropdown Triggers */}
+          <div className="hidden min-w-0 flex-1 flex-wrap items-center gap-2 lg:flex">
+            {FILTER_GROUPS.map((group) => {
+              const selected = selectedFilters[group.id] || [];
+              const isOpen = openDropdownId === group.id;
+              const isRightAligned = alignRightId === group.id;
+              const hasActive = selected.length > 0;
+              return (
+                <div key={group.id} className="relative">
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={(e) => handleToggleDropdown(group.id, e.currentTarget)}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-[13.5px] font-medium transition-colors ${
+                      hasActive || isOpen
+                        ? 'border-[#003049] bg-[var(--color-surface-soft)] text-[#003049]'
+                        : 'border-[color:var(--color-hairline)] bg-[#FFFFFF] text-[#003049] hover:border-[#003049]/50'
+                    }`}
+                  >
+                    <span className="whitespace-nowrap">
+                      {group.label}
+                      {hasActive ? ` (${selected.length})` : ''}
+                    </span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
 
-          <button
-            type="button"
-            onClick={() => setStorePickupOnly((v) => !v)}
-            className={`rounded-full border px-3.5 py-1 text-[12px] font-medium transition-colors ${
-              storePickupOnly
-                ? 'border-[#003049] bg-[#003049] text-white'
-                : 'border-[#DBE2E6] bg-white text-[#002235] hover:border-[#003049]'
-            }`}
-          >
-            Store Pickup
-          </button>
+                  {isOpen && (
+                    <div
+                      role="dialog"
+                      aria-label={`${group.label} filter options`}
+                      className={`absolute top-full z-40 mt-2 min-w-[240px] max-w-[320px] rounded-[12px] border border-[color:var(--color-hairline)] bg-[#FFFFFF] p-4 shadow-[0_14px_36px_rgba(0,48,73,0.12)] ${
+                        isRightAligned ? 'right-0' : 'left-0'
+                      }`}
+                    >
+                      <div className="max-h-[280px] space-y-2.5 overflow-y-auto pr-1">
+                        {group.options.map((opt) => {
+                          const checked = selected.includes(opt);
+                          return (
+                            <label
+                              key={opt}
+                              className="flex cursor-pointer items-center gap-2.5 text-[13.5px] text-[#000000] transition-colors hover:text-[#003049]"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleFilter(group.id, opt)}
+                                className="h-4 w-4 rounded-[3px] border-[color:var(--color-hairline)] accent-[#003049]"
+                              />
+                              <span className={checked ? 'font-medium text-[#003049]' : ''}>
+                                {opt}
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                      <div className="mt-3 flex items-center justify-between border-t border-[color:var(--color-hairline)] pt-2.5 text-[12px]">
+                        <button
+                          type="button"
+                          onClick={() => resetGroup(group.id)}
+                          disabled={!hasActive}
+                          className="cursor-pointer font-medium text-[#003049]/65 underline-offset-4 hover:text-[#003049] hover:underline disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          Reset
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setOpenDropdownId(null)}
+                          className="cursor-pointer font-semibold text-[#003049] underline-offset-4 hover:underline"
+                        >
+                          Done
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
 
-          <label className="hidden cursor-pointer items-center gap-2 text-[12.5px] text-[#527283] sm:inline-flex">
-            <span>Pick Up Today at: Calliro Experience Center</span>
-            <input
-              type="checkbox"
-              checked={storePickupOnly}
-              onChange={(e) => setStorePickupOnly(e.target.checked)}
-              className="h-4 w-4 accent-[#003049]"
-            />
-          </label>
-        </div>
+          {/* Right Side: Total Results Count + Sort Dropdown */}
+          <div className="flex shrink-0 items-center gap-3">
+            <span className="tabular-nums text-[13px] font-medium text-[#003049]/65">
+              {filteredItems.length} {filteredItems.length === 1 ? 'piece' : 'pieces'}
+            </span>
 
-        <div className="flex items-center gap-2">
-          <span className="text-[12.5px] text-[#527283]">Sort by:</span>
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            aria-label="Sort pendants"
-            className="h-9 rounded-[6px] border border-[#DBE2E6] bg-white px-3 text-[12.5px] font-medium text-[#002235] focus:border-[#003049] focus:outline-none"
-          >
-            <option value="featured">Featured</option>
-            <option value="best_selling">Best selling</option>
-            <option value="discount_desc">Discount: High to Low</option>
-            <option value="newest">Date: New to Old</option>
-            <option value="oldest">Date: Old to New</option>
-            <option value="price_asc">Price: low to high</option>
-            <option value="price_desc">Price: high to low</option>
-            <option value="alpha_asc">Alphabetically: A-Z</option>
-          </select>
-        </div>
-      </div>
-
-      {/* 3. Main 2-Column Layout: Left Sidebar Filters + 3-Col Product Grid */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_1fr]">
-        {/* Left Sidebar Filters (Desktop) */}
-        <aside className="hidden lg:block">{filterSidebarContent}</aside>
-
-        {/* Right Product Grid + In-between Discount Ad Banner */}
-        <div>
-          {filteredItems.length === 0 ? (
-            <div className="rounded-[6px] border border-dashed border-[#DBE2E6] px-6 py-16 text-center">
-              <p className="font-display text-2xl text-[#002235]">No pendants match those filters</p>
+            <div className="relative">
               <button
                 type="button"
-                onClick={clearAllFilters}
-                className="mt-4 rounded-[6px] border border-[#003049] px-5 py-2 text-xs font-medium uppercase tracking-[0.06em] text-[#003049] hover:bg-[#003049] hover:text-white"
+                aria-expanded={openDropdownId === '__sort__'}
+                onClick={() =>
+                  setOpenDropdownId((prev) => (prev === '__sort__' ? null : '__sort__'))
+                }
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-[13.5px] font-medium transition-colors ${
+                  openDropdownId === '__sort__'
+                    ? 'border-[#003049] bg-[var(--color-surface-soft)] text-[#003049]'
+                    : 'border-[color:var(--color-hairline)] bg-[#FFFFFF] text-[#003049] hover:border-[#003049]/50'
+                }`}
               >
-                Clear All Filters
+                <span className="whitespace-nowrap">Sort: {activeSortLabel}</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
+                    openDropdownId === '__sort__' ? 'rotate-180' : ''
+                  }`}
+                />
               </button>
-            </div>
-          ) : (
-            <div className="space-y-10">
-              <div className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-3 lg:gap-x-6 lg:gap-y-12">
-                {firstRowCards.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-              </div>
 
-              {/* In-Between Editorial Banner */}
-              <div className="overflow-hidden rounded-[6px] border border-[#DBE2E6] bg-[#FFFFFF]">
-                <Link href="/appointments" className="block">
-                  <img
-                    src="/images/calliro/pendants-discount-banner.png"
-                    alt="Special Pendants Collection Offer"
-                    className="h-[180px] w-full object-cover object-center sm:h-[220px]"
-                  />
-                </Link>
-              </div>
-
-              {remainingCards.length > 0 && (
-                <div className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-3 lg:gap-x-6 lg:gap-y-12">
-                  {remainingCards.map((product) => (
-                    <ProductCard key={product.id} product={product} />
-                  ))}
+              {openDropdownId === '__sort__' && (
+                <div
+                  role="menu"
+                  aria-label="Sort products"
+                  className="absolute right-0 top-full z-40 mt-2 min-w-[230px] rounded-[12px] border border-[color:var(--color-hairline)] bg-[#FFFFFF] p-2 shadow-[0_14px_36px_rgba(0,48,73,0.12)]"
+                >
+                  {SORT_OPTIONS.map((opt) => {
+                    const selected = sortBy === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setSortBy(opt.value);
+                          setOpenDropdownId(null);
+                        }}
+                        className={`flex w-full cursor-pointer items-center justify-between rounded-[8px] px-3 py-2 text-left text-[13.5px] transition-colors ${
+                          selected
+                            ? 'bg-[var(--color-surface-soft)] font-semibold text-[#003049]'
+                            : 'font-normal text-[#000000] hover:bg-[var(--color-surface-soft)]'
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
-          )}
+          </div>
         </div>
       </div>
 
-      {/* 4. Bottom SEO / Collection Internal-Link Directory */}
-      <section className="mt-16 border-t border-[#DBE2E6] pt-10">
+      {/* 3. Active Filter Chips Row */}
+      {activeChips.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {activeChips.map((chip) => (
+            <button
+              key={`${chip.groupId}-${chip.value}`}
+              type="button"
+              onClick={() => toggleFilter(chip.groupId, chip.value)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#003049]/20 bg-[var(--color-surface-soft)] px-3 py-1 text-[12.5px] font-medium text-[#003049] transition-colors hover:border-[#003049]"
+            >
+              <span>{chip.value}</span>
+              <X className="h-3.5 w-3.5 stroke-[2]" />
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={clearAllFilters}
+            className="ml-1 cursor-pointer text-[12.5px] font-medium text-[#003049] underline underline-offset-4 transition-opacity hover:opacity-75"
+          >
+            Clear all
+          </button>
+        </div>
+      )}
+
+      {/* 4. Full-Width Product Grid (sidebar width reclaimed!) */}
+      <div className="mt-7">
+        {loading ? (
+          <ProductGridSkeleton count={8} />
+        ) : loadError ? (
+          <div className="rounded-[12px] border border-[color:var(--color-hairline)] bg-[var(--color-surface-soft)] px-6 py-16 text-center">
+            <p className="font-display text-2xl text-[#003049]">Unable to load pieces</p>
+            <p className="mx-auto mt-2 max-w-md text-sm text-[#003049]/70">{loadError}</p>
+          </div>
+        ) : filteredItems.length === 0 ? (
+          <div className="rounded-[12px] border border-dashed border-[color:var(--color-hairline)] px-6 py-16 text-center">
+            <p className="font-display text-2xl text-[#003049]">
+              No pieces match those filters
+            </p>
+            <button
+              type="button"
+              onClick={clearAllFilters}
+              className="mt-5 cursor-pointer rounded-full border border-[#003049] px-6 py-2.5 text-[12px] font-medium uppercase tracking-[0.08em] text-[#003049] transition-colors hover:bg-[#003049] hover:text-[#FFFFFF]"
+            >
+              Clear All Filters
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-10">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10">
+              {firstRowCards.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+
+            {/* In-Between Editorial Banner */}
+            <div className="overflow-hidden rounded-[12px] border border-[color:var(--color-hairline)] bg-[var(--color-surface-soft)]">
+              <Link href="/appointments" className="block">
+                <img
+                  src="/images/calliro/pendants-discount-banner.png"
+                  alt="Special Collection Offer"
+                  className="h-[180px] w-full object-cover object-center sm:h-[220px]"
+                />
+              </Link>
+            </div>
+
+            {remainingCards.length > 0 && (
+              <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10">
+                {remainingCards.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* 5. Bottom SEO / Collection Internal-Link Directory */}
+      <section className="mt-16 border-t border-[color:var(--color-hairline)] pt-10">
         <div className="space-y-4">
           {SEO_DIRECTORY.map((group) => (
             <div key={group.title} className="text-[12.5px] leading-relaxed">
-              <span className="font-semibold text-[#002235]">{group.title}: </span>
+              <span className="font-semibold text-[#003049]">{group.title}: </span>
               {group.links.map((link, idx) => (
                 <span key={link.label}>
                   <Link
                     href={link.href}
-                    className="text-[#527283] transition-colors hover:text-[#003049]"
+                    className="text-[#003049]/65 transition-colors hover:text-[#003049]"
                   >
                     {link.label}
                   </Link>
                   {idx < group.links.length - 1 && (
-                    <span className="mx-2 text-[#DBE2E6]">|</span>
+                    <span className="mx-2 text-[color:var(--color-hairline)]">|</span>
                   )}
                 </span>
               ))}
@@ -520,27 +681,99 @@ export function PendantsCollectionView({
         </div>
       </section>
 
-      {/* Mobile Filter Drawer */}
+      {/* Mobile / Tablet Filter Drawer (no Store Pickup) */}
       {mobileFiltersOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
             className="flex-1 bg-black/40"
             onClick={() => setMobileFiltersOpen(false)}
           />
-          <div className="flex h-full w-80 max-w-full flex-col bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#DBE2E6] px-5 py-4">
-              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#002235]">
-                Filter Pendants
+          <div className="flex h-full w-80 max-w-full flex-col bg-[#FFFFFF] shadow-xl">
+            <div className="flex items-center justify-between border-b border-[color:var(--color-hairline)] px-5 py-4">
+              <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#003049]">
+                Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
               </span>
+              <div className="flex items-center gap-3">
+                {activeFilterCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearAllFilters}
+                    className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#003049] underline underline-offset-4"
+                  >
+                    Clear all
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(false)}
+                  aria-label="Close filters"
+                >
+                  <X className="h-5 w-5 text-[#003049]" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 divide-y divide-[color:var(--color-hairline)] overflow-y-auto px-5 py-2">
+              {FILTER_GROUPS.map((group) => {
+                const isOpen = !!openMobileGroups[group.id];
+                const selected = selectedFilters[group.id] || [];
+                return (
+                  <div key={group.id} className="py-3.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenMobileGroups((prev) => ({
+                          ...prev,
+                          [group.id]: !prev[group.id],
+                        }))
+                      }
+                      className="flex w-full items-center justify-between text-left text-[13.5px] font-medium text-[#003049]"
+                    >
+                      <span>
+                        {group.label}
+                        {selected.length > 0 ? ` (${selected.length})` : ''}
+                      </span>
+                      <ChevronDown
+                        className={`h-4 w-4 text-[#003049]/60 transition-transform duration-200 ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="mt-3 space-y-2.5">
+                        {group.options.map((opt) => {
+                          const checked = selected.includes(opt);
+                          return (
+                            <label
+                              key={opt}
+                              className="flex cursor-pointer items-center gap-2.5 text-[13px] text-[#000000]"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleFilter(group.id, opt)}
+                                className="h-4 w-4 rounded-[3px] border-[color:var(--color-hairline)] accent-[#003049]"
+                              />
+                              <span className={checked ? 'font-medium text-[#003049]' : ''}>
+                                {opt}
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="border-t border-[color:var(--color-hairline)] p-4">
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(false)}
-                aria-label="Close filters"
+                className="w-full rounded-full bg-[#003049] px-5 py-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-[#FFFFFF]"
               >
-                <X className="h-5 w-5 text-[#002235]" />
+                Show {filteredItems.length} {filteredItems.length === 1 ? 'Piece' : 'Pieces'}
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-5">{filterSidebarContent}</div>
           </div>
         </div>
       )}
