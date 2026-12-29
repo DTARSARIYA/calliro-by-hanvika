@@ -120,9 +120,9 @@ export default function CustomRingBuilderPage() {
 
   const hasAnySelection = Boolean(
     selectedMaterial &&
-      selectedKarat &&
-      selectedBaseStyle &&
-      selectedCharmIds.length > 0
+    selectedKarat &&
+    selectedBaseStyle &&
+    selectedCharmIds.length > 0
   );
 
   const charmsTotal = selectedCharmIds.reduce((sum, id) => {

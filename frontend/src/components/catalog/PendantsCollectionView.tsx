@@ -389,7 +389,7 @@ export function PendantsCollectionView({
       </section>
 
       {/* 2. Top Toolbar */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#DBE2E6] pb-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#DBE2E6] pb-4">
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
@@ -403,28 +403,6 @@ export function PendantsCollectionView({
           <span className="tabular-nums text-[13.5px] font-medium text-[#002235]">
             {filteredItems.length} {filteredItems.length === 1 ? 'item' : 'items'}
           </span>
-
-          <button
-            type="button"
-            onClick={() => setStorePickupOnly((v) => !v)}
-            className={`rounded-full border px-3.5 py-1 text-[12px] font-medium transition-colors ${
-              storePickupOnly
-                ? 'border-[#003049] bg-[#003049] text-white'
-                : 'border-[#DBE2E6] bg-white text-[#002235] hover:border-[#003049]'
-            }`}
-          >
-            Store Pickup
-          </button>
-
-          <label className="hidden cursor-pointer items-center gap-2 text-[12.5px] text-[#527283] sm:inline-flex">
-            <span>Pick Up Today at: Calliro Experience Center</span>
-            <input
-              type="checkbox"
-              checked={storePickupOnly}
-              onChange={(e) => setStorePickupOnly(e.target.checked)}
-              className="h-4 w-4 accent-[#003049]"
-            />
-          </label>
         </div>
 
         <div className="flex items-center gap-2">
@@ -447,12 +425,83 @@ export function PendantsCollectionView({
         </div>
       </div>
 
-      {/* 3. Main 2-Column Layout: Left Sidebar Filters + 3-Col Product Grid */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_1fr]">
-        {/* Left Sidebar Filters (Desktop) */}
-        <aside className="hidden lg:block">{filterSidebarContent}</aside>
+      {/* 3. Horizontal Filter Bar (Desktop) */}
+      <div className="mb-6 hidden flex-wrap items-center gap-2 border-b border-[#DBE2E6] pb-4 lg:flex">
+        <span className="mr-1 text-[13px] font-medium text-[#002235]">Filters:</span>
+        {FILTER_GROUPS.map((group) => {
+          const isOpen = !!openGroups[group.id];
+          const selected = selectedFilters[group.id] || [];
+          return (
+            <div key={group.id} className="relative">
+              <button
+                type="button"
+                onClick={() =>
+                  setOpenGroups((prev) => {
+                    const next: Record<string, boolean> = {};
+                    Object.keys(prev).forEach((k) => {
+                      next[k] = false;
+                    });
+                    next[group.id] = !isOpen;
+                    return next;
+                  })
+                }
+                className={`inline-flex h-9 items-center gap-1.5 rounded-[6px] border px-3 text-[12.5px] font-medium transition-colors ${
+                  selected.length > 0 || isOpen
+                    ? 'border-[#003049] bg-[#F5F8FA] text-[#003049]'
+                    : 'border-[#DBE2E6] bg-white text-[#002235] hover:border-[#003049]'
+                }`}
+              >
+                <span>
+                  {group.label}
+                  {selected.length > 0 ? ` (${selected.length})` : ''}
+                </span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 text-[#527283] transition-transform duration-200 ${
+                    isOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
 
-        {/* Right Product Grid + In-between Discount Ad Banner */}
+              {isOpen && (
+                <div className="absolute left-0 top-full z-30 mt-1.5 min-w-[210px] rounded-[6px] border border-[#DBE2E6] bg-white p-3 shadow-lg">
+                  <div className="space-y-2">
+                    {group.options.map((opt) => {
+                      const checked = selected.includes(opt);
+                      return (
+                        <label
+                          key={opt}
+                          className="flex cursor-pointer items-center gap-2.5 text-[13px] text-[#002235] hover:text-[#003049]"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleFilter(group.id, opt)}
+                            className="h-3.5 w-3.5 rounded-[2px] border-[#C9C3BC] accent-[#003049]"
+                          />
+                          <span>{opt}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        {activeFilterCount > 0 && (
+          <button
+            type="button"
+            onClick={clearAllFilters}
+            className="ml-2 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[#003049] underline-offset-4 hover:underline"
+          >
+            CLEAR ALL
+          </button>
+        )}
+      </div>
+
+      {/* 4. Full-Width Product Grid */}
+      <div>
         <div>
           {filteredItems.length === 0 ? (
             <div className="rounded-[6px] border border-dashed border-[#DBE2E6] px-6 py-16 text-center">
