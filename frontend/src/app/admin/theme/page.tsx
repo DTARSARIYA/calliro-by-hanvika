@@ -115,17 +115,13 @@ export default function ThemeCustomizerPage() {
   const [resetConfirm, setResetConfirm] = useState<null | 'section' | 'settings' | 'all'>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [versionHistoryOpen, setVersionHistoryOpen] = useState(false);
-<<<<<<< HEAD
   const [mediaTarget, setMediaTarget] = useState<
     | null
-    | { kind: 'desktop' | 'mobile' | 'section' | 'logo' }
+    | { kind: 'desktop' | 'mobile' | 'section' | 'logo' | 'og' }
     | { kind: 'card_item'; itemIndex: number }
   >(null);
-=======
-  const [mediaTarget, setMediaTarget] = useState<null | { kind: 'desktop' | 'mobile' | 'section' | 'logo' | 'og' }>(null);
   const [dragSectionId, setDragSectionId] = useState<string | null>(null);
   const [dragOverSectionId, setDragOverSectionId] = useState<string | null>(null);
->>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const canvasRef = useRef<HTMLDivElement | null>(null);
@@ -173,16 +169,7 @@ export default function ThemeCustomizerPage() {
         if (res.data.settings) {
           setThemeSettings({ ...DEFAULT_THEME_SETTINGS, ...res.data.settings });
         }
-<<<<<<< HEAD
         let loadedSections =
-=======
-        setTemplateSeo({
-          metaTitle: res.data.seo?.metaTitle || '',
-          metaDescription: res.data.seo?.metaDescription || '',
-          ogImage: res.data.seo?.ogImage || '',
-        });
-        const loadedSections =
->>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
           res.data.draft && res.data.draft.length > 0
             ? res.data.draft
             : tmpl.resourceType === 'home'
@@ -307,11 +294,7 @@ export default function ThemeCustomizerPage() {
         window.location.origin
       );
     },
-<<<<<<< HEAD
     [inspectMode, textEditMode]
-=======
-    [inspectMode, templateSeo]
->>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
   );
 
   useEffect(() => {
@@ -331,7 +314,6 @@ export default function ThemeCustomizerPage() {
       if (e.data?.type === 'CALLIRO_PREVIEW_READY') {
         pushPreview(sections, themeSettings, activeSlideIdx);
       }
-<<<<<<< HEAD
       if (e.data?.type === 'PREVIEW_ROUTE_CHANGED' && e.data.resourceType) {
         const resType = e.data.resourceType as ThemeResourceType;
         const routeSlug = typeof e.data.slug === 'string' ? e.data.slug : '';
@@ -350,12 +332,6 @@ export default function ThemeCustomizerPage() {
       }
       if (e.data?.type === 'EDITOR_SELECT_NODE' && e.data.sectionId) {
         const match = sections.find((s) => s.id === e.data.sectionId);
-=======
-      if (e.data?.type === 'EDITOR_SELECT_NODE' && (e.data.sectionId || e.data.sectionType)) {
-        const match =
-          sections.find((s) => s.id === e.data.sectionId) ||
-          (e.data.sectionType ? sections.find((s) => s.type === e.data.sectionType) : undefined);
->>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
         if (match) {
           setSelectedId(match.id);
           setSelectedBlockId(e.data.blockId || null);

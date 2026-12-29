@@ -58,12 +58,8 @@ export default function CategoryPage() {
               initialMinPrice={minPrice}
               initialMaxPrice={maxPrice}
               initialSort={sort}
-<<<<<<< HEAD
               bannerSection={heroSection}
               gridSection={gridSection}
-=======
-              themeSection={templateSections.find((s) => s.type === 'product_grid') || null}
->>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
             />
           )}
         </Container>
