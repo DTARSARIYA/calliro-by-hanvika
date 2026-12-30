@@ -174,6 +174,7 @@ export function useThemeTemplate(
         name: prev?.name ?? resourceType,
         sections: data.sections as ThemeSection[],
         settings: (data.settings as ThemeSettings | null) ?? prev?.settings ?? null,
+        seo: (data.seo as ThemeTemplateSeo | null) ?? prev?.seo ?? null,
         updatedAt: new Date().toISOString(),
       }));
     };

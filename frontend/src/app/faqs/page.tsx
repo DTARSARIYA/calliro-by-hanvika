@@ -3,6 +3,8 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
+import { apiFetch } from '@/lib/api';
+import { useDocumentMeta } from '@/lib/useDocumentMeta';
 import { useThemeTemplate } from '@/lib/useThemeTemplate';
 
 interface CmsFaqItem {
@@ -32,9 +34,36 @@ const FALLBACK_FAQS = [
 ];
 
 export default function FaqsPage() {
-  const { sections: templateSections } = useThemeTemplate('page', 'faqs');
+  const { sections: templateSections, seo } = useThemeTemplate('page', 'faqs');
   const mainSection =
     templateSections.find((s) => s.id === 'page-content' || s.type === 'rich_text') || null;
+  const [cmsFaqs, setCmsFaqs] = useState<CmsFaqItem[]>([]);
+  const [activeCategory, setActiveCategory] = useState<string>('All');
+
+  useDocumentMeta(
+    seo?.metaTitle || 'FAQs | Calliro by Hanvika',
+    seo?.metaDescription ||
+      'Frequently asked questions about Calliro lab-grown diamond jewellery, pricing, certification, and appointments.'
+  );
+
+  useEffect(() => {
+    apiFetch<CmsFaqItem[]>('/cms/faqs')
+      .then((res) => {
+        if (Array.isArray(res.data)) setCmsFaqs(res.data);
+      })
+      .catch(() => setCmsFaqs([]));
+  }, []);
+
+  const hasLiveFaqs = cmsFaqs.length > 0;
+  const categories = hasLiveFaqs
+    ? ['All', ...Array.from(new Set(cmsFaqs.map((f) => f.category || 'General')))]
+    : [];
+
+  const visibleFaqs = hasLiveFaqs
+    ? cmsFaqs
+        .filter((f) => activeCategory === 'All' || (f.category || 'General') === activeCategory)
+        .map((f) => ({ q: f.question, a: f.answer }))
+    : FALLBACK_FAQS;
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
@@ -55,8 +84,27 @@ export default function FaqsPage() {
               <p className="mt-3 text-sm leading-relaxed text-stone">{mainSection.body}</p>
             )}
           </div>
-          <div className="mt-12 divide-y divide-hairline border-y border-hairline">
-            {FALLBACK_FAQS.map((item) => (
+          {categories.length > 2 && (
+            <div className="mt-6 flex flex-wrap gap-2">
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setActiveCategory(cat)}
+                  className={`cursor-pointer rounded-full border px-4 py-1.5 text-[12px] font-medium transition-colors ${
+                    activeCategory === cat
+                      ? 'border-[#003049] bg-[#003049] text-white'
+                      : 'border-[color:var(--color-hairline)] bg-white text-[#003049] hover:border-[#003049]'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-10 divide-y divide-hairline border-y border-hairline">
+            {visibleFaqs.map((item) => (
               <div key={item.q} className="py-6">
                 <h2 className="font-display text-2xl font-normal text-ink">{item.q}</h2>
                 <p className="mt-2 text-sm leading-relaxed text-stone">{item.a}</p>

@@ -330,8 +330,10 @@ export default function ThemeCustomizerPage() {
           setPreviewResourceSlug(routeSlug);
         }
       }
-      if (e.data?.type === 'EDITOR_SELECT_NODE' && e.data.sectionId) {
-        const match = sections.find((s) => s.id === e.data.sectionId);
+      if (e.data?.type === 'EDITOR_SELECT_NODE' && (e.data.sectionId || e.data.sectionType)) {
+        const match =
+          sections.find((s) => s.id === e.data.sectionId) ||
+          (e.data.sectionType ? sections.find((s) => s.type === e.data.sectionType) : undefined);
         if (match) {
           setSelectedId(match.id);
           setSelectedBlockId(e.data.blockId || null);

@@ -17,17 +17,27 @@ interface CmsPagePayload {
 }
 
 export default function AboutPage() {
-  const { sections: templateSections } = useThemeTemplate('page', 'about');
+  const { sections: templateSections, seo } = useThemeTemplate('page', 'about');
   const mainSection =
     templateSections.find((s) => s.id === 'page-content' || s.type === 'rich_text') || null;
+  const [cmsPage, setCmsPage] = useState<CmsPagePayload | null>(null);
+
+  useEffect(() => {
+    apiFetch<CmsPagePayload>('/cms/pages/about')
+      .then((res) => setCmsPage(res.data || null))
+      .catch(() => setCmsPage(null));
+  }, []);
+
+  useDocumentMeta(
+    seo?.metaTitle || cmsPage?.seoTitle || cmsPage?.title || 'About Calliro by Hanvika',
+    seo?.metaDescription || cmsPage?.seoDescription || undefined
+  );
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
       <main className="flex-1 py-20">
         {mainSection?.visible !== false && (
-          <Container
-            className="max-w-3xl space-y-8"
-          >
+          <Container className="max-w-3xl space-y-8">
             <div
               data-section-id={mainSection?.id || 'page-content'}
               data-section-type={mainSection?.type || 'rich_text'}
@@ -51,17 +61,34 @@ export default function AboutPage() {
                   }
                   className="font-display text-3xl font-normal text-ink sm:text-5xl"
                 >
-                  {mainSection?.heading || 'Calliro by Hanvika'}
+                  {mainSection?.heading || cmsPage?.title || 'Calliro by Hanvika'}
                 </h1>
+                {cmsPage?.excerpt && (
+                  <p className="mt-3 text-base leading-relaxed text-stone">{cmsPage.excerpt}</p>
+                )}
               </div>
-              <p className="text-base leading-relaxed text-stone">
-                {mainSection?.body ||
-                  'Calliro by Hanvika is an independent, India-focused lab-grown diamond fine jewellery house built on quiet craftsmanship, contemporary silhouettes, and complete pricing transparency.'}
-              </p>
-              <p className="text-sm leading-relaxed text-stone">
-                Detailed brand story copy, founder notes, and Experience Center locations will be
-                published here once finalized and approved by the Calliro team.
-              </p>
+
+              {mainSection?.body ? (
+                <p className="text-base leading-relaxed text-stone">{mainSection.body}</p>
+              ) : cmsPage?.bodyHtml ? (
+                <div
+                  className="space-y-4 font-sans text-sm leading-relaxed text-[#303030] [&_h2]:mt-6 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:text-ink [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5"
+                  dangerouslySetInnerHTML={{ __html: cmsPage.bodyHtml }}
+                />
+              ) : (
+                <>
+                  <p className="text-base leading-relaxed text-stone">
+                    Calliro by Hanvika is an independent, India-focused lab-grown diamond fine
+                    jewellery house built on quiet craftsmanship, contemporary silhouettes, and
+                    complete pricing transparency.
+                  </p>
+                  <p className="text-sm leading-relaxed text-stone">
+                    Detailed brand story copy, founder notes, and Experience Center locations can
+                    be edited directly in Admin → Pages (`about`).
+                  </p>
+                </>
+              )}
+
               <div className="border-t border-hairline pt-8">
                 <Link
                   href={mainSection?.ctaHref || '/appointments'}

@@ -20,9 +20,33 @@ interface CmsPagePayload {
 }
 
 export default function ContactPage() {
-  const { sections: templateSections } = useThemeTemplate('page', 'contact');
+  const { sections: templateSections, seo } = useThemeTemplate('page', 'contact');
   const mainSection =
     templateSections.find((s) => s.id === 'page-content' || s.type === 'rich_text') || null;
+  const { publicSettings } = useCmsBootstrap();
+  const [cmsPage, setCmsPage] = useState<CmsPagePayload | null>(null);
+
+  useEffect(() => {
+    apiFetch<CmsPagePayload>('/cms/pages/contact')
+      .then((res) => setCmsPage(res.data || null))
+      .catch(() => setCmsPage(null));
+  }, []);
+
+  useDocumentMeta(
+    seo?.metaTitle || cmsPage?.seoTitle || cmsPage?.title || 'Contact Us | Calliro by Hanvika',
+    seo?.metaDescription || cmsPage?.seoDescription || undefined
+  );
+
+  const contactEmail = typeof publicSettings.contact_email === 'string' ? publicSettings.contact_email.trim() : '';
+  const contactPhone = typeof publicSettings.contact_phone === 'string' ? publicSettings.contact_phone.trim() : '';
+  const whatsapp = typeof publicSettings.whatsapp_number === 'string' ? publicSettings.whatsapp_number.trim() : '';
+  const addresses = Array.isArray(publicSettings.experience_center_addresses)
+    ? publicSettings.experience_center_addresses.filter((a) => typeof a === 'string' && a.trim())
+    : typeof publicSettings.experience_center_addresses === 'string' &&
+        publicSettings.experience_center_addresses.trim()
+      ? [publicSettings.experience_center_addresses.trim()]
+      : [];
+  const hasContactDetails = Boolean(contactEmail || contactPhone || whatsapp || addresses.length > 0);
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
@@ -52,23 +76,70 @@ export default function ContactPage() {
                   }
                   className="font-display text-3xl font-normal text-ink sm:text-5xl"
                 >
-                  {mainSection?.heading || 'Contact Us'}
+                  {mainSection?.heading || cmsPage?.title || 'Contact Us'}
                 </h1>
+                {cmsPage?.excerpt && (
+                  <p className="mt-3 text-base leading-relaxed text-stone">{cmsPage.excerpt}</p>
+                )}
               </div>
-              <div className="border border-hairline bg-surface p-8 space-y-4">
-                <p className="text-sm leading-relaxed text-stone">
-                  {mainSection?.body ||
-                    'Official India support email, phone number, WhatsApp Business line, and Experience Center addresses are pending client confirmation and are intentionally not listed with placeholder details.'}
-                </p>
-                <p className="text-sm leading-relaxed text-stone">
-                  You may submit a consultation request directly through our booking desk.
-                </p>
-                <Link
-                  href={mainSection?.ctaHref || '/appointments'}
-                  className={buttonClasses('primary', 'md')}
-                >
-                  {mainSection?.ctaLabel || 'Book Consultation'}
-                </Link>
+
+              <div className="space-y-5 border border-hairline bg-surface p-8">
+                {mainSection?.body ? (
+                  <p className="text-sm leading-relaxed text-stone">{mainSection.body}</p>
+                ) : cmsPage?.bodyHtml ? (
+                  <div
+                    className="space-y-4 font-sans text-sm leading-relaxed text-[#303030] [&_h2]:mt-5 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:text-ink [&_ul]:list-disc [&_ul]:pl-5"
+                    dangerouslySetInnerHTML={{ __html: cmsPage.bodyHtml }}
+                  />
+                ) : (
+                  <p className="text-sm leading-relaxed text-stone">
+                    You may submit a consultation request directly through our booking desk or
+                    update concierge details from Admin → Settings.
+                  </p>
+                )}
+
+                {hasContactDetails && (
+                  <div className="grid gap-3 border-t border-hairline pt-5 text-sm text-[#003049] sm:grid-cols-2">
+                    {contactEmail && (
+                      <a href={`mailto:${contactEmail}`} className="flex items-center gap-2 hover:underline">
+                        <Mail className="h-4 w-4 shrink-0" />
+                        <span>{contactEmail}</span>
+                      </a>
+                    )}
+                    {contactPhone && (
+                      <a href={`tel:${contactPhone}`} className="flex items-center gap-2 hover:underline">
+                        <Phone className="h-4 w-4 shrink-0" />
+                        <span>{contactPhone}</span>
+                      </a>
+                    )}
+                    {whatsapp && (
+                      <a
+                        href={`https://wa.me/${whatsapp.replace(/[^0-9]/g, '')}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center gap-2 hover:underline"
+                      >
+                        <MessageCircle className="h-4 w-4 shrink-0" />
+                        <span>WhatsApp: {whatsapp}</span>
+                      </a>
+                    )}
+                    {addresses.map((addr, idx) => (
+                      <div key={idx} className="flex items-start gap-2 sm:col-span-2">
+                        <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
+                        <span>{addr}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="pt-2">
+                  <Link
+                    href={mainSection?.ctaHref || '/appointments'}
+                    className={buttonClasses('primary', 'md')}
+                  >
+                    {mainSection?.ctaLabel || 'Book Consultation'}
+                  </Link>
+                </div>
               </div>
             </div>
           </Container>

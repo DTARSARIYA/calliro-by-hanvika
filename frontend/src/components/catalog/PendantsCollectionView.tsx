@@ -388,46 +388,81 @@ export function PendantsCollectionView({
   const firstRowCards = filteredItems.slice(0, 4);
   const remainingCards = filteredItems.slice(4);
 
-  const bannerHeading = bannerSection?.heading?.trim() || displayTitle;
-  const bannerBody = bannerSection?.body?.trim() || '';
-  const bannerImage = bannerSection?.mediaUrl?.trim() || '/images/calliro/pendants-discount-banner.png';
-  const bannerBg = bannerSection?.style?.backgroundColor || undefined;
-  const bannerHeadingColor = bannerSection?.style?.headingColor || undefined;
-
   const gridCfg = (gridSection?.config || {}) as {
+    showBanner?: boolean;
+    bannerImageUrl?: string;
+    bannerHeightPx?: number;
+    bannerOverlayOpacity?: number;
+    bannerHeadingOverride?: string;
+    bannerSubtitle?: string;
+    bannerTextAlign?: 'left' | 'center';
     filterLayout?: 'horizontal' | 'vertical';
     gridColumns?: number;
+    desktopCols?: number;
+    mobileCols?: 1 | 2;
     showFilters?: boolean;
     showSort?: boolean;
+    showCount?: boolean;
     showItemCount?: boolean;
+    showChips?: boolean;
     showPromoBanner?: boolean;
     showSeoDirectory?: boolean;
+    hiddenFilterIds?: string[];
     filterLabel?: string;
     clearAllLabel?: string;
     sortLabel?: string;
     emptyHeading?: string;
     emptyButtonLabel?: string;
+    emptyCtaLabel?: string;
   };
+  const showBanner = bannerSection?.visible !== false && gridCfg.showBanner !== false;
+  const bannerHeading =
+    gridCfg.bannerHeadingOverride?.trim() || bannerSection?.heading?.trim() || displayTitle;
+  const bannerBody = bannerSection?.body?.trim() || gridCfg.bannerSubtitle?.trim() || '';
+  const bannerImage =
+    gridCfg.bannerImageUrl?.trim() ||
+    bannerSection?.mediaUrl?.trim() ||
+    '/images/calliro/pendants-discount-banner.png';
+  const bannerHeightPx =
+    typeof gridCfg.bannerHeightPx === 'number' && gridCfg.bannerHeightPx >= 140
+      ? Math.min(420, gridCfg.bannerHeightPx)
+      : 210;
+  const bannerOverlayOpacity =
+    typeof gridCfg.bannerOverlayOpacity === 'number'
+      ? Math.max(0, Math.min(80, gridCfg.bannerOverlayOpacity))
+      : 0;
+  const bannerAlignCenter = gridCfg.bannerTextAlign === 'center';
+  const bannerBg = bannerSection?.style?.backgroundColor || undefined;
+  const bannerHeadingColor = bannerSection?.style?.headingColor || undefined;
+
   const filterLayout = gridCfg.filterLayout === 'vertical' ? 'vertical' : 'horizontal';
-  const gridCols = gridCfg.gridColumns === 2 ? 2 : gridCfg.gridColumns === 3 ? 3 : 4;
+  const rawCols = gridCfg.gridColumns ?? gridCfg.desktopCols ?? 4;
+  const gridCols = rawCols === 2 ? 2 : rawCols === 3 ? 3 : 4;
+  const mobileColsCls = gridCfg.mobileCols === 1 ? 'grid-cols-1' : 'grid-cols-2';
   const showFilters = gridCfg.showFilters ?? true;
   const showSort = gridCfg.showSort ?? true;
-  const showItemCount = gridCfg.showItemCount ?? true;
+  const showItemCount = gridCfg.showItemCount ?? gridCfg.showCount ?? true;
+  const showChips = gridCfg.showChips ?? true;
   const showPromoBanner = gridCfg.showPromoBanner ?? true;
   const showSeoDirectory = gridCfg.showSeoDirectory ?? true;
+  const hiddenFilterIds = gridCfg.hiddenFilterIds;
+  const visibleFilterGroups = useMemo(() => {
+    const hidden = new Set(Array.isArray(hiddenFilterIds) ? hiddenFilterIds : []);
+    return FILTER_GROUPS.filter((g) => !hidden.has(g.id));
+  }, [hiddenFilterIds]);
   const filterLabel = gridCfg.filterLabel ?? 'Filters:';
   const clearAllLabel = gridCfg.clearAllLabel ?? 'CLEAR ALL';
   const sortLabel = gridCfg.sortLabel ?? 'Sort by:';
   const emptyHeading = gridCfg.emptyHeading ?? 'No pieces match those filters';
-  const emptyButtonLabel = gridCfg.emptyButtonLabel ?? 'Clear All Filters';
+  const emptyButtonLabel = gridCfg.emptyButtonLabel ?? gridCfg.emptyCtaLabel ?? 'Clear All Filters';
   const promoBannerImage =
     gridSection?.mediaUrl?.trim() || '/images/calliro/pendants-discount-banner.png';
   const gridColsClass =
     gridCols === 2
-      ? 'grid grid-cols-2 gap-x-5 gap-y-8'
+      ? `grid ${mobileColsCls} gap-x-5 gap-y-8`
       : gridCols === 3
-        ? 'grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:gap-x-6 lg:gap-y-10'
-        : 'grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10';
+        ? `grid ${mobileColsCls} gap-x-4 gap-y-8 md:grid-cols-3 lg:gap-x-6 lg:gap-y-10`
+        : `grid ${mobileColsCls} gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10`;
 
   const verticalFilterSidebar = (
     <div className="divide-y divide-[color:var(--color-hairline)]">
@@ -445,7 +480,7 @@ export function PendantsCollectionView({
           </button>
         )}
       </div>
-      {FILTER_GROUPS.map((group) => {
+      {visibleFilterGroups.map((group) => {
         const isOpen = !!openMobileGroups[group.id];
         const selected = selectedFilters[group.id] || [];
         return (
@@ -465,9 +500,8 @@ export function PendantsCollectionView({
                 {selected.length > 0 ? ` (${selected.length})` : ''}
               </span>
               <ChevronDown
-                className={`h-4 w-4 text-[#003049]/60 transition-transform duration-200 ${
-                  isOpen ? 'rotate-180' : ''
-                }`}
+                className={`h-4 w-4 text-[#003049]/60 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''
+                  }`}
               />
             </button>
             {isOpen && (
@@ -552,7 +586,7 @@ export function PendantsCollectionView({
   return (
     <div className="overflow-x-clip bg-[#FFFFFF] font-sans text-[#003049]">
       {/* 1. Split Collection Hero Banner (directly editable in Theme Customizer) */}
-      {bannerSection?.visible !== false && (
+      {showBanner && (
         <section
           data-section-id={bannerSection?.id || 'col-hero'}
           data-section-type={bannerSection?.type || 'editorial_banner'}
@@ -560,7 +594,11 @@ export function PendantsCollectionView({
           style={bannerBg ? { backgroundColor: bannerBg } : undefined}
           className="mb-7 grid overflow-hidden rounded-[12px] border border-[color:var(--color-hairline)] bg-[var(--color-surface-soft)] md:grid-cols-[1.2fr_0.8fr]"
         >
-          <div className="flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-10">
+          <div
+            className={`flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-10 ${
+              bannerAlignCenter ? 'items-center text-center' : ''
+            }`}
+          >
             <h1
               style={bannerHeadingColor ? { color: bannerHeadingColor } : undefined}
               className="font-display text-[32px] font-normal leading-tight text-[#003049] sm:text-[40px]"
@@ -572,7 +610,11 @@ export function PendantsCollectionView({
                 {bannerBody}
               </p>
             )}
-            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-[12.5px] text-[#003049]">
+            <div
+              className={`mt-5 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-[12.5px] text-[#003049] ${
+                bannerAlignCenter ? 'justify-center' : ''
+              }`}
+            >
               <span className="inline-flex items-center gap-2">
                 <Truck className="h-4 w-4 text-[#003049]" />
                 Free &amp; secure shipping
@@ -587,12 +629,21 @@ export function PendantsCollectionView({
               </span>
             </div>
           </div>
-          <div className="relative hidden h-[210px] overflow-hidden md:block">
+          <div
+            style={{ height: `${bannerHeightPx}px` }}
+            className="relative hidden overflow-hidden md:block"
+          >
             <img
               src={bannerImage}
               alt={bannerHeading}
               className="h-full w-full object-cover object-center"
             />
+            {bannerOverlayOpacity > 0 && (
+              <div
+                style={{ backgroundColor: `rgba(0, 0, 0, ${bannerOverlayOpacity / 100})` }}
+                className="pointer-events-none absolute inset-0"
+              />
+            )}
           </div>
         </section>
       )}
@@ -659,35 +710,35 @@ export function PendantsCollectionView({
             className="mb-6 hidden flex-wrap items-center gap-2 border-b border-[#DBE2E6] pb-4 lg:flex"
           >
             <span className="mr-1 text-[13px] font-medium text-[#002235]">{filterLabel}</span>
-            {FILTER_GROUPS.map((group) => {
+            {visibleFilterGroups.map((group) => {
               const isOpen = openDropdownId === group.id;
               const selected = selectedFilters[group.id] || [];
               return (
                 <div key={group.id} className="relative">
                   <button
                     type="button"
-                    onClick={() =>
-                      setOpenDropdownId((prev) => (prev === group.id ? null : group.id))
-                    }
-                    className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[6px] border px-3 text-[12.5px] font-medium transition-colors ${
-                      selected.length > 0 || isOpen
-                        ? 'border-[#003049] bg-[#F5F8FA] text-[#003049]'
-                        : 'border-[#DBE2E6] bg-white text-[#002235] hover:border-[#003049]'
-                    }`}
+                    onClick={(e) => handleToggleDropdown(group.id, e.currentTarget)}
+                    className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[6px] border px-3 text-[12.5px] font-medium transition-colors ${selected.length > 0 || isOpen
+                      ? 'border-[#003049] bg-[#F5F8FA] text-[#003049]'
+                      : 'border-[#DBE2E6] bg-white text-[#002235] hover:border-[#003049]'
+                      }`}
                   >
                     <span>
                       {group.label}
                       {selected.length > 0 ? ` (${selected.length})` : ''}
                     </span>
                     <ChevronDown
-                      className={`h-3.5 w-3.5 text-[#527283] transition-transform duration-200 ${
-                        isOpen ? 'rotate-180' : ''
-                      }`}
+                      className={`h-3.5 w-3.5 text-[#527283] transition-transform duration-200 ${isOpen ? 'rotate-180' : ''
+                        }`}
                     />
                   </button>
 
                   {isOpen && (
-                    <div className="absolute left-0 top-full z-30 mt-1.5 min-w-[210px] rounded-[6px] border border-[#DBE2E6] bg-white p-3 shadow-lg">
+                    <div
+                      className={`absolute top-full z-30 mt-1.5 min-w-[210px] rounded-[6px] border border-[#DBE2E6] bg-white p-3 shadow-lg ${
+                        alignRightId === group.id ? 'right-0' : 'left-0'
+                      }`}
+                    >
                       <div className="space-y-2">
                         {group.options.map((opt) => {
                           const checked = selected.includes(opt);
@@ -726,7 +777,7 @@ export function PendantsCollectionView({
         )}
 
         {/* Active Filter Chips Row */}
-        {activeChips.length > 0 && (
+        {showChips && activeChips.length > 0 && (
           <div className="mb-5 flex flex-wrap items-center gap-2">
             {activeChips.map((chip) => (
               <button
@@ -818,7 +869,7 @@ export function PendantsCollectionView({
               </div>
             </div>
             <div className="flex-1 divide-y divide-[color:var(--color-hairline)] overflow-y-auto px-5 py-2">
-              {FILTER_GROUPS.map((group) => {
+              {visibleFilterGroups.map((group) => {
                 const isOpen = !!openMobileGroups[group.id];
                 const selected = selectedFilters[group.id] || [];
                 return (
@@ -838,9 +889,8 @@ export function PendantsCollectionView({
                         {selected.length > 0 ? ` (${selected.length})` : ''}
                       </span>
                       <ChevronDown
-                        className={`h-4 w-4 text-[#003049]/60 transition-transform duration-200 ${
-                          isOpen ? 'rotate-180' : ''
-                        }`}
+                        className={`h-4 w-4 text-[#003049]/60 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''
+                          }`}
                       />
                     </button>
                     {isOpen && (

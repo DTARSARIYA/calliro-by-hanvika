@@ -8,17 +8,20 @@ import { useDocumentMeta } from '@/lib/useDocumentMeta';
 import { useThemeTemplate } from '@/lib/useThemeTemplate';
 
 export default function AllJewelryPage() {
-  const searchParams = useSearchParams();
+  const searchParams = useSearchParams(); 
   const purity = searchParams.get('purity') || '';
   const q = searchParams.get('q') || '';
   const shape = searchParams.get('shape') || '';
   const sort = searchParams.get('sort') || 'featured';
-  const { sections: templateSections } = useThemeTemplate('collection');
+  const { sections: templateSections, seo } = useThemeTemplate('collection', '');
   const heroSection =
     templateSections.find((s) => s.id === 'col-hero' || s.type === 'editorial_banner') || null;
   const gridSection =
     templateSections.find((s) => s.id === 'col-grid' || s.type === 'product_grid') || null;
-  useDocumentMeta('All Lab-Grown Diamond Jewellery', 'Browse all 11 India fine jewellery categories.');
+  useDocumentMeta(
+    seo?.metaTitle || 'All Lab-Grown Diamond Jewellery',
+    seo?.metaDescription || 'Browse all 11 India fine jewellery categories.'
+  );
   return (
     <div className="flex min-h-screen flex-col bg-white">
       <Header />
