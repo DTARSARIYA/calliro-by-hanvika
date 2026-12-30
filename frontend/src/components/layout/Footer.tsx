@@ -25,11 +25,11 @@ export function Footer() {
   const footerSection = globalTemplate?.sections?.find((s) => s.type === 'footer');
   if (footerSection && footerSection.visible === false) return null;
 
-  const col1Title = menus.footer_col_1?.title || 'Shop All';
+  const col1Title = (menus.footer_col_1?.title || 'Shop All').replace(/^Footer\s*[—–-]?\s*/i, '');
   const col1Items = (menus.footer_col_1?.items || []).filter((i) => i.visible !== false && i.label && i.href);
   const resolvedCol1 = col1Items.length > 0 ? col1Items : FALLBACK_COL_1;
 
-  const col2Title = menus.footer_col_2?.title || 'About Calliro';
+  const col2Title = (menus.footer_col_2?.title || 'About Calliro').replace(/^Footer\s*[—–-]?\s*/i, '');
   const col2Items = (menus.footer_col_2?.items || []).filter((i) => i.visible !== false && i.label && i.href);
   const resolvedCol2 = col2Items.length > 0 ? col2Items : FALLBACK_COL_2;
 
