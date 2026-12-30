@@ -462,6 +462,7 @@ export function CuratedLooksSection({
               src={spot.displayImage}
               alt={spot.displayName}
               loading="lazy"
+              decoding="async"
               className={`h-full w-full transition-transform duration-500 ease-out hover:scale-[1.04] ${
                 isCutout
                   ? 'object-contain object-center p-3 mix-blend-multiply'
@@ -694,6 +695,7 @@ export function CuratedLooksSection({
                       src={spot.displayImage}
                       alt={spot.displayName}
                       loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover object-center"
                     />
                     {/* Index badge hidden on mobile (<768px), visible on tablet only */}

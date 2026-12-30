@@ -301,7 +301,7 @@ export function HeroCarousel({
                   loop
                   muted
                   playsInline
-                  preload="auto"
+                  preload="metadata"
                   onLoadedData={markVideoReady}
                   onCanPlay={markVideoReady}
                   onError={() => {
@@ -330,6 +330,9 @@ export function HeroCarousel({
                 key={slide.desktopImage}
                 src={slide.desktopImage}
                 alt={slide.title}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
                 style={{ objectPosition: focalPoint, objectFit: sectionStyle?.imageFit || 'cover' }}
                 className="animate-ken-burns pointer-events-none absolute inset-0 h-full w-full"
               />

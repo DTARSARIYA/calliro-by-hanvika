@@ -543,6 +543,7 @@ export default function HomePage() {
                                 src={occImg}
                                 alt={o.name}
                                 loading="lazy"
+                                decoding="async"
                                 className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                               />
                               <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
@@ -631,6 +632,7 @@ export default function HomePage() {
                               src={expImg}
                               alt={card.title}
                               loading="lazy"
+                              decoding="async"
                               className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                             />
                           </div>
