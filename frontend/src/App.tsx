@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AuthProvider } from '@/context/AuthContext';
+import { WishlistProvider } from '@/context/WishlistContext';
 import { CartProvider } from '@/context/CartContext';
 import { AdminAuthProvider } from '@/context/AdminAuthContext';
 import { CmsBootstrapProvider } from '@/context/CmsBootstrapContext';
@@ -99,6 +100,7 @@ export default function App() {
       <Preloader />
       <CmsBootstrapProvider>
       <AuthProvider>
+        <WishlistProvider>
         <CartProvider>
           <PageTransition>
           <Routes>
@@ -185,6 +187,7 @@ export default function App() {
           <ThemePreviewInspector />
           <TextOverridesApplier />
         </CartProvider>
+        </WishlistProvider>
       </AuthProvider>
       </CmsBootstrapProvider>
     </BrowserRouter>

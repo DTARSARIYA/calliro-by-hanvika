@@ -47,7 +47,6 @@ export default function ContactPage() {
       ? [publicSettings.experience_center_addresses.trim()]
       : [];
   const hasContactDetails = Boolean(contactEmail || contactPhone || whatsapp || addresses.length > 0);
-
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
@@ -77,7 +76,7 @@ export default function ContactPage() {
                   }
                   className="font-display text-3xl font-normal text-ink sm:text-5xl"
                 >
-                  {cmsPage?.title || mainSection?.heading || 'Contact Us'}
+                  {mainSection?.heading || cmsPage?.title || 'Contact Us'}
                 </h1>
                 {cmsPage?.excerpt && (
                   <p className="mt-3 text-base leading-relaxed text-stone">{cmsPage.excerpt}</p>
@@ -85,15 +84,17 @@ export default function ContactPage() {
               </div>
 
               <div className="space-y-5 border border-hairline bg-surface p-8">
-                {cmsPage?.bodyHtml ? (
+                {mainSection?.body ? (
+                  <p className="text-sm leading-relaxed text-stone">{mainSection.body}</p>
+                ) : cmsPage?.bodyHtml ? (
                   <div
                     className="space-y-4 font-sans text-sm leading-relaxed text-[#303030] [&_h2]:mt-5 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:text-ink [&_ul]:list-disc [&_ul]:pl-5"
                     dangerouslySetInnerHTML={{ __html: cmsPage.bodyHtml }}
                   />
                 ) : (
                   <p className="text-sm leading-relaxed text-stone">
-                    {mainSection?.body ||
-                      'You may submit a consultation request directly through our booking desk or update concierge details from Admin → Settings.'}
+                    You may submit a consultation request directly through our booking desk or
+                    update concierge details from Admin → Settings.
                   </p>
                 )}
 
@@ -132,7 +133,10 @@ export default function ContactPage() {
                 )}
 
                 <div className="pt-2">
-                  <Link href={mainSection?.ctaHref || '/appointments'} className={buttonClasses('primary', 'md')}>
+                  <Link
+                    href={mainSection?.ctaHref || '/appointments'}
+                    className={buttonClasses('primary', 'md')}
+                  >
                     {mainSection?.ctaLabel || 'Book Consultation'}
                   </Link>
                 </div>

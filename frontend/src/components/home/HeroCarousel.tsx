@@ -236,7 +236,7 @@ export function HeroCarousel({
               Timeless silhouettes crafted with certified lab-grown diamonds, transparent INR pricing, and private consultations.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/jewelry" className={buttonClasses('ivory', 'lg')}>
+              <Link href="/jewelry" className={buttonClasses('ivory', 'lg', 'hover:border-white')}>
                 Explore Jewellery
               </Link>
               <Link href="/appointments" className={buttonClasses('ivory-outline', 'lg')}>
@@ -405,7 +405,7 @@ export function HeroCarousel({
             {slide.ctaLabel && (
               <Link
                 href={slide.ctaHref || '/jewelry'}
-                className={buttonClasses(isLightText ? 'ivory' : 'primary', 'lg')}
+                className={buttonClasses(isLightText ? 'ivory' : 'primary', 'lg', 'hover:border-white')}
               >
                 {slide.ctaLabel}
               </Link>

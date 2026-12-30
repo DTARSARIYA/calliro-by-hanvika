@@ -5,6 +5,19 @@ import { requireCustomerAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { AppError, sendSuccess } from '../middleware/errorHandler.js';
 import { isValidIndianPincode } from '../services/shippingService.js';
+import { calculatePriceBreakup } from '../services/pricingService.js';
+
+async function getSellerStateCode(db) {
+  const row = await db
+    .prepare("SELECT value_json, approval_status FROM store_settings WHERE key = 'seller_state_code'")
+    .get();
+  if (!row || !row.value_json || row.approval_status !== 'Approved') return null;
+  try {
+    return JSON.parse(row.value_json);
+  } catch {
+    return null;
+  }
+}
 
 const router = Router();
 router.use('/account', requireCustomerAuth);
@@ -167,21 +180,79 @@ router.delete('/account/addresses/:id', async (req, res, next) => {
 // --- Persistent Wishlist ---
 router.get('/account/wishlist', async (req, res) => {
   const db = getDb();
+  const sellerStateCode = await getSellerStateCode(db);
   const rows = await db
     .prepare(
       `SELECT w.id, w.product_id AS productId, w.variant_id AS variantId,
-              p.name, p.slug, p.is_demo AS isDemo, p.occasion,
-              c.name AS categoryName, c.slug AS categorySlug,
-              w.created_at AS createdAt
+              w.created_at AS createdAt,
+              p.*,
+              c.name AS categoryName, c.slug AS categorySlug
        FROM wishlists w
        JOIN products p ON p.id = w.product_id
        JOIN categories c ON c.id = p.category_id
        WHERE w.customer_id = ?
        ORDER BY w.id DESC`
     )
-    .all(req.customer.sub)
-    .map((r) => ({ ...r, isDemo: r.isDemo === 1 }));
-  return sendSuccess(res, rows);
+    .all(req.customer.sub);
+
+  const getPrimaryImage = db.prepare(
+    "SELECT url FROM product_images WHERE product_id = ? AND asset_type = 'image' ORDER BY display_order ASC, id ASC LIMIT 1"
+  );
+  const getVariantById = db.prepare(
+    'SELECT * FROM product_variants WHERE id = ? AND product_id = ? AND is_active = 1'
+  );
+  const getDefaultVariant = db.prepare(
+    'SELECT * FROM product_variants WHERE product_id = ? AND is_active = 1 ORDER BY is_default DESC, id ASC LIMIT 1'
+  );
+
+  const result = [];
+  for (const r of rows) {
+    const img = await getPrimaryImage.get(r.productId);
+    const variant =
+      (r.variantId ? await getVariantById.get(r.variantId, r.productId) : null) ||
+      (await getDefaultVariant.get(r.productId)) ||
+      null;
+    const priceBreakup = variant
+      ? await calculatePriceBreakup(db, r, variant, { sellerStateCode })
+      : null;
+
+    result.push({
+      id: r.id,
+      productId: r.productId,
+      variantId: r.variantId || null,
+      name: r.name,
+      slug: r.slug,
+      occasion: r.occasion || null,
+      isDemo: r.is_demo === 1,
+      isReadyToShip: r.is_ready_to_ship === 1 || variant?.is_ready_to_ship === 1,
+      categoryName: r.categoryName,
+      categorySlug: r.categorySlug,
+      imageUrl: img?.url || null,
+      defaultVariantId: variant?.id || null,
+      sku: variant?.sku || '',
+      metalType: variant?.metal_type || '',
+      metalPurity: variant?.metal_purity || null,
+      diamondCarat: variant?.diamond_carat ?? null,
+      diamondShape: variant?.diamond_shape || null,
+      stockQty: variant?.stock_qty ?? 0,
+      displayPricePaise: priceBreakup?.finalTotalPaise ?? null,
+      createdAt: r.createdAt,
+    });
+  }
+
+  return sendSuccess(res, result);
+});
+
+router.get('/account/wishlist/:productId', async (req, res, next) => {
+  const productId = Number(req.params.productId);
+  if (!Number.isInteger(productId) || productId <= 0) {
+    return next(new AppError(400, 'INVALID_PRODUCT_ID', 'Invalid product ID.'));
+  }
+  const db = getDb();
+  const row = await db
+    .prepare('SELECT id FROM wishlists WHERE customer_id = ? AND product_id = ?')
+    .get(req.customer.sub, productId);
+  return sendSuccess(res, { inWishlist: Boolean(row) });
 });
 
 router.post('/account/wishlist', validate({ body: wishlistAddSchema }), async (req, res, next) => {

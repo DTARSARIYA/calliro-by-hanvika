@@ -3,9 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { Check, Gem, Heart, Loader2, ShoppingBag } from 'lucide-react';
 import Link from '@/compat/link';
 import { formatInrFromPaise } from '@/lib/format';
-import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
+import { useWishlist } from '@/context/WishlistContext';
 import { SmoothImage } from '@/components/ui/SmoothImage';
 import type { ProductListItem, ProductMetalSwatch } from '@/types';
 
@@ -75,27 +75,32 @@ export function ProductCard({
   const navigate = useNavigate();
   const { token } = useAuth();
   const { addItem } = useCart();
+  const {
+    isWishlisted: checkWishlisted,
+    isPending: checkWishPending,
+    toggleWishlist,
+    showWishlistToast,
+  } = useWishlist();
 
   const displayTitle = cleanDisplayTitle(product.name);
   const swatches: ProductMetalSwatch[] = product.metalSwatches ?? [];
   const hasMultipleSwatches = swatches.length > 1;
 
   const [selectedSwatchIdx] = useState(0);
-  const [localWishlisted, setLocalWishlisted] = useState(false);
-  const [localWishBusy, setLocalWishBusy] = useState(false);
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
 
   const activeSwatch = hasMultipleSwatches ? swatches[selectedSwatchIdx] ?? null : null;
-  const isWishlisted = controlledWishlisted !== undefined ? controlledWishlisted : localWishlisted;
-  const wishBusy = controlledWishlistLoading || localWishBusy;
+  const isWishlisted =
+    controlledWishlisted !== undefined ? controlledWishlisted : checkWishlisted(product.id);
+  const wishBusy = controlledWishlistLoading || checkWishPending(product.id);
 
   const targetHref = activeSwatch?.href || `/products/${product.slug}`;
   const primaryImageSrc = activeSwatch?.imageUrl ?? product.primaryImage?.url ?? null;
   const secondaryImageSrc =
     !activeSwatch?.imageUrl &&
-    product.secondaryImage?.url &&
-    product.secondaryImage.url !== primaryImageSrc
+      product.secondaryImage?.url &&
+      product.secondaryImage.url !== primaryImageSrc
       ? product.secondaryImage.url
       : null;
 
@@ -140,29 +145,15 @@ export function ProductCard({
     }
 
     if (!token) {
+      showWishlistToast('Please login to add products to your wishlist.', 'error');
       navigate('/login');
       return;
     }
 
-    setLocalWishBusy(true);
     try {
-      if (isWishlisted) {
-        await apiFetch(`/account/wishlist/${product.id}`, {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        setLocalWishlisted(false);
-      } else {
-        await apiFetch(`/account/wishlist/${product.id}`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        setLocalWishlisted(true);
-      }
+      await toggleWishlist(product.id, activeSwatch?.variantId ?? product.defaultVariant?.id);
     } catch {
-      // Keep UI calm if backend rejects or is unreachable
-    } finally {
-      setLocalWishBusy(false);
+      // Error toast is already displayed by WishlistContext
     }
   }
 
@@ -207,9 +198,8 @@ export function ProductCard({
         borderColor: 'color-mix(in srgb, var(--color-primary) 12%, transparent)',
         boxShadow: '0 6px 20px color-mix(in srgb, var(--color-primary) 6%, transparent)',
       }}
-      className={`group relative flex h-full flex-col rounded-[18px] border bg-white font-sans transition-[transform,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transform-none motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-[3px] [@media(hover:hover)_and_(pointer:fine)]:hover:!border-[color-mix(in_srgb,var(--color-primary)_22%,transparent)] ${
-        isCompact ? 'p-2' : 'p-2.5 sm:p-3'
-      }`}
+      className={`group relative flex h-full flex-col rounded-[18px] border bg-white font-sans transition-[transform,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transform-none motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-[3px] [@media(hover:hover)_and_(pointer:fine)]:hover:!border-[color-mix(in_srgb,var(--color-primary)_22%,transparent)] ${isCompact ? 'p-2' : 'p-2.5 sm:p-3'
+        }`}
     >
       {/* Inner Rounded Image Well */}
       <div
@@ -225,13 +215,11 @@ export function ProductCard({
               <SmoothImage
                 src={primaryImageSrc}
                 alt={product.primaryImage?.altText || displayTitle}
-                className={`h-full w-full transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transform-none motion-reduce:transition-none ${fitClass} ${
-                  isOutOfStock ? 'opacity-70 saturate-[0.75]' : ''
-                } ${
-                  secondaryImageSrc
+                className={`h-full w-full transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transform-none motion-reduce:transition-none ${fitClass} ${isOutOfStock ? 'opacity-70 saturate-[0.75]' : ''
+                  } ${secondaryImageSrc
                     ? '[@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-0'
                     : '[@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.04]'
-                }`}
+                  }`}
               />
               {secondaryImageSrc && (
                 <img
@@ -281,9 +269,8 @@ export function ProductCard({
             <Loader2 className="h-4 w-4 animate-spin stroke-[1.75]" />
           ) : (
             <Heart
-              className={`h-4 w-4 stroke-[1.75] transition-colors ${
-                isWishlisted ? 'fill-[#003049] text-[#003049]' : 'text-[#003049]'
-              }`}
+              className={`h-4 w-4 stroke-[1.75] transition-colors ${isWishlisted ? 'fill-[#003049] text-[#003049]' : 'text-[#003049]'
+                }`}
             />
           )}
         </button>
@@ -292,9 +279,8 @@ export function ProductCard({
       {/* Content Area */}
       <div className="flex flex-1 flex-col px-1.5 pb-1 pt-3">
         <h3
-          className={`font-sans font-semibold leading-snug text-[#000000] transition-colors duration-200 group-hover:text-[#003049] ${
-            isCompact ? 'line-clamp-1 text-[13px]' : 'line-clamp-2 text-[14px] md:text-[15px]'
-          }`}
+          className={`font-sans font-semibold leading-snug text-[#000000] transition-colors duration-200 group-hover:text-[#003049] ${isCompact ? 'line-clamp-1 text-[13px]' : 'line-clamp-2 text-[14px] md:text-[15px]'
+            }`}
         >
           <Link
             href={targetHref}
@@ -316,9 +302,8 @@ export function ProductCard({
         {/* Bottom Price + Quick-Add Bag Row */}
         <div className="mt-auto flex items-center justify-between gap-2 pt-2.5">
           <span
-            className={`tabular-nums font-sans font-bold leading-none ${
-              isCompact ? 'text-[13.5px]' : 'text-[14px] md:text-[15.5px]'
-            } ${!hasValidPrice || isOutOfStock ? 'text-[#003049]/70' : 'text-[#000000]'}`}
+            className={`tabular-nums font-sans font-bold leading-none ${isCompact ? 'text-[13.5px]' : 'text-[14px] md:text-[15.5px]'
+              } ${!hasValidPrice || isOutOfStock ? 'text-[#003049]/70' : 'text-[#000000]'}`}
           >
             {hasValidPrice
               ? `${hasPriceRange ? 'From ' : ''}${formatInrFromPaise(displayPricePaise)}`
@@ -344,13 +329,12 @@ export function ProductCard({
                       ? 'Select size'
                       : 'View piece'
               }
-              className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[11px] border transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003049] focus-visible:ring-offset-1 md:h-10 md:w-10 ${
-                isOutOfStock
-                  ? 'cursor-not-allowed border-[#003049]/15 bg-[#FFFFFF] text-[#003049]/40'
-                  : added
-                    ? 'border-[#003049] bg-[#FFFFFF] text-[#003049]'
-                    : 'border-[#003049] bg-[#003049] text-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#003049]'
-              }`}
+              className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[11px] border transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003049] focus-visible:ring-offset-1 md:h-10 md:w-10 ${isOutOfStock
+                ? 'cursor-not-allowed border-[#003049]/15 bg-[#FFFFFF] text-[#003049]/40'
+                : added
+                  ? 'border-[#003049] bg-[#FFFFFF] text-[#003049]'
+                  : 'border-[#003049] bg-[#003049] text-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#003049]'
+                }`}
             >
               {adding ? (
                 <Loader2 className="h-[17px] w-[17px] animate-spin stroke-[1.75]" />

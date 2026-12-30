@@ -64,7 +64,6 @@ export default function FaqsPage() {
         .filter((f) => activeCategory === 'All' || (f.category || 'General') === activeCategory)
         .map((f) => ({ q: f.question, a: f.answer }))
     : FALLBACK_FAQS;
-
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
@@ -85,7 +84,6 @@ export default function FaqsPage() {
               <p className="mt-3 text-sm leading-relaxed text-stone">{mainSection.body}</p>
             )}
           </div>
-
           {categories.length > 2 && (
             <div className="mt-6 flex flex-wrap gap-2">
               {categories.map((cat) => (

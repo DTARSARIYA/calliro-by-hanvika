@@ -1,57 +1,75 @@
-import { useEffect, useState } from 'react';
 import Link from '@/compat/link';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
 import { Button } from '@/components/ui/Button';
 import { AccountPageSkeleton } from '@/components/ui/Skeletons';
-import { apiFetch } from '@/lib/api';
+import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
+import { useThemeTemplate } from '@/lib/useThemeTemplate';
 import { useAuth } from '@/context/AuthContext';
 
 export default function AccountPage() {
-  const { customer, token, loading, refreshProfile, logout } = useAuth();
-  const [fullName, setFullName] = useState('');
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (customer?.fullName) setFullName(customer.fullName);
-  }, [customer?.fullName]);
-
-  async function saveProfile(e: React.FormEvent) {
-    e.preventDefault();
-    if (!token) return;
-    setStatusMsg(null);
-    await apiFetch('/account/profile', {
-      method: 'PUT',
-      headers: { Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ fullName }),
-    });
-    await refreshProfile();
-    setStatusMsg('Profile updated.');
-  }
+  const { customer, loading, logout } = useAuth();
+  const { sections: templateSections } = useThemeTemplate('account');
+  const mainSection =
+    templateSections.find((s) => s.id === 'account-dashboard' || s.type === 'rich_text') || null;
 
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
       <main className="flex-1 py-12">
-        <Container className="max-w-4xl">
+        <Container
+          className="max-w-4xl"
+          data-section-id={mainSection?.id || 'account-dashboard'}
+          data-section-type={mainSection?.type || 'rich_text'}
+          data-section-label={mainSection?.label || 'Account Dashboard'}
+          style={
+            mainSection?.style?.backgroundColor
+              ? { backgroundColor: mainSection.style.backgroundColor }
+              : undefined
+          }
+        >
           {loading ? (
             <AccountPageSkeleton cards={4} />
           ) : !customer ? (
             <div className="rounded-sm border border-hairline bg-surface p-10 text-center">
-              <h1 className="font-display text-3xl text-ink">Sign in to view your account</h1>
+              <h1
+                style={
+                  mainSection?.style?.headingColor
+                    ? { color: mainSection.style.headingColor }
+                    : undefined
+                }
+                className="font-display text-3xl text-ink"
+              >
+                {mainSection?.heading || 'Sign in to view your account'}
+              </h1>
               <p className="mt-2 text-xs text-stone">
-                Manage addresses, saved wishlist, digital certificates, and order tracking.
+                {mainSection?.body ||
+                  'Manage addresses, saved wishlist, digital certificates, and order tracking.'}
               </p>
               <Link href="/login" className="mt-5 inline-block">
-                <Button>Sign In with OTP</Button>
+                <Button>{mainSection?.ctaLabel || 'Sign In'}</Button>
               </Link>
             </div>
           ) : (
             <div className="space-y-8">
               <div className="flex flex-col justify-between gap-4 border-b border-hairline pb-5 sm:flex-row sm:items-end">
                 <div>
-                  <h1 className="font-display text-4xl font-medium text-ink">My Account</h1>
+                  {mainSection?.eyebrow && (
+                    <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.1em] text-champagne-dark">
+                      {mainSection.eyebrow}
+                    </p>
+                  )}
+                  <h1
+                    style={
+                      mainSection?.style?.headingColor
+                        ? { color: mainSection.style.headingColor }
+                        : undefined
+                    }
+                    className="font-display text-4xl font-medium text-ink"
+                  >
+                    {mainSection?.heading || 'My Account'}
+                  </h1>
                   <p className="mt-1 text-xs text-stone">{customer.email || customer.phone}</p>
                 </div>
                 <Button variant="outline" onClick={logout}>Sign Out</Button>
@@ -75,28 +93,13 @@ export default function AccountPage() {
                   <p className="mt-1 text-xs text-stone">QR ownership &amp; PDFs</p>
                 </Link>
               </div>
-
-              <form onSubmit={saveProfile} className="max-w-md space-y-4 rounded-sm border border-hairline bg-surface p-6">
-                <h2 className="font-display text-2xl text-ink">Profile Details</h2>
-                <div>
-                  <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.12em] text-stone">
-                    Full Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Enter full name"
-                    className="w-full rounded-sm border border-hairline bg-ivory px-3 py-2 text-sm text-ink focus:border-champagne focus:outline-none"
-                  />
-                </div>
-                <Button type="submit">Save Profile</Button>
-                {statusMsg && <p className="text-xs text-sage">{statusMsg}</p>}
-              </form>
             </div>
           )}
         </Container>
+        <TemplateRenderer
+          sections={templateSections}
+          excludeTypes={mainSection ? ['rich_text'] : []}
+        />
       </main>
       <Footer />
     </div>
