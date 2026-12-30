@@ -1,4 +1,4 @@
-# Calliro by Hanvika — India
+# Calliro by Hanvika IN
 
 Contemporary Indian lab-grown diamond fine jewellery e-commerce platform with a **React 19 + Vite + TypeScript + Tailwind CSS** storefront (`frontend/`) and a **Node.js Express 5 + SQLite** REST API (`backend/`).
 
