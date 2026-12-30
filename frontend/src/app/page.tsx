@@ -15,7 +15,7 @@ import { CuratedLooksSection } from '@/components/home/CuratedLooksSection';
 import { BrandPromisesSection } from '@/components/home/BrandPromisesSection';
 import { FaqAccordion } from '@/components/home/FaqAccordion';
 import { ProductCard } from '@/components/catalog/ProductCard';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, resolveMediaUrl } from '@/lib/api';
 import { CALLIRO_ASSETS, getCategoryImage } from '@/lib/assets';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
 import { useThemeTemplate } from '@/lib/useThemeTemplate';
@@ -385,9 +385,10 @@ export default function HomePage() {
                       >
                         {imgSrc ? (
                           <img
-                            src={imgSrc}
+                            src={resolveMediaUrl(imgSrc)}
                             alt={item.cat.name}
                             loading="lazy"
+                            decoding="async"
                             className={`absolute inset-0 h-full w-full object-cover ${item.objPos || 'object-center'} transition-transform duration-700 ease-out group-hover:scale-[1.04]`}
                           />
                         ) : (
