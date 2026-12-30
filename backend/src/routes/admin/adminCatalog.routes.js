@@ -154,6 +154,7 @@ const productSchema = z.object({
   bisHallmarkCode: z.string().trim().max(60).optional().nullable(),
   seoTitle: z.string().trim().max(160).optional().nullable(),
   seoDescription: z.string().trim().max(320).optional().nullable(),
+  galleryColumns: z.number().int().min(2).max(5).default(4),
   status: z.enum(['draft', 'active', 'archived']).default('draft'),
 });
 
@@ -235,14 +236,14 @@ router.post('/admin/products', requireRole(...CATALOG_WRITE), validate({ body: p
            category_id, collection_id, name, slug, short_description, description_html,
            occasion, gender, is_ready_to_ship, is_featured,
            has_igi_cert, has_sgl_cert, bis_hallmark_code,
-           seo_title, seo_description, is_demo, status
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`
+           seo_title, seo_description, gallery_columns, is_demo, status
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`
       )
       .run(
         b.categoryId, b.collectionId || null, b.name, b.slug, b.shortDescription || null, b.descriptionHtml || null,
         b.occasion || null, b.gender, b.isReadyToShip ? 1 : 0, b.isFeatured ? 1 : 0,
         b.hasIgiCert ? 1 : 0, b.hasSglCert ? 1 : 0, b.bisHallmarkCode || null,
-        b.seoTitle || null, b.seoDescription || null, b.status
+        b.seoTitle || null, b.seoDescription || null, b.galleryColumns ?? 4, b.status
       );
     logAdminAction(db, { adminUserId: req.admin.sub, action: 'product.create', entityType: 'product', entityId: ins.lastInsertRowid, meta: { slug: b.slug, status: b.status } });
     return sendSuccess(res, { id: ins.lastInsertRowid, ...b, isDemo: false }, undefined, 201);
@@ -271,14 +272,14 @@ router.put('/admin/products/:id', requireRole(...CATALOG_WRITE), validate({ body
      SET category_id = ?, collection_id = ?, name = ?, slug = ?, short_description = ?, description_html = ?,
          occasion = ?, gender = ?, is_ready_to_ship = ?, is_featured = ?,
          has_igi_cert = ?, has_sgl_cert = ?, bis_hallmark_code = ?,
-         seo_title = ?, seo_description = ?, status = ?,
+         seo_title = ?, seo_description = ?, gallery_columns = ?, status = ?,
          updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
      WHERE id = ?`
   ).run(
     b.categoryId, b.collectionId || null, b.name, b.slug, b.shortDescription || null, b.descriptionHtml || null,
     b.occasion || null, b.gender, b.isReadyToShip ? 1 : 0, b.isFeatured ? 1 : 0,
     b.hasIgiCert ? 1 : 0, b.hasSglCert ? 1 : 0, b.bisHallmarkCode || null,
-    b.seoTitle || null, b.seoDescription || null, b.status, id
+    b.seoTitle || null, b.seoDescription || null, b.galleryColumns ?? 4, b.status, id
   );
   logAdminAction(db, { adminUserId: req.admin.sub, action: 'product.update', entityType: 'product', entityId: id, meta: { status: b.status } });
   return sendSuccess(res, { id, ...b });

@@ -51,15 +51,19 @@ export default function ProductDetailPage() {
             <PdpView
               product={product}
               themeSection={templateSections.find((s) => s.type === 'product_information') || null}
+              storySection={templateSections.find((s) => s.id === 'pdp-story') || null}
+              faqSection={templateSections.find((s) => s.id === 'pdp-faq' || s.type === 'faq_accordion') || null}
             />
           )}
         </Container>
         <TemplateRenderer
-          sections={templateSections}
-          excludeTypes={['product_information']}
+          sections={templateSections.filter((s) => s.id !== 'pdp-story' && s.id !== 'pdp-faq')}
+          excludeTypes={['product_information', 'faq_accordion']}
         />
       </main>
-      <Footer />
+      <div className="bg-[var(--color-primary)] pb-[76px]">
+        <Footer />
+      </div>
     </div>
   );
 }

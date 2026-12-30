@@ -92,6 +92,7 @@ export interface ProductListItem {
   isFeatured: boolean;
   isDemo: boolean;
   status: string;
+  galleryColumns?: number;
   certifications: ProductCertifications;
   primaryImage: ProductImage | null;
   secondaryImage?: ProductImage | null;
@@ -147,6 +148,7 @@ export interface ProductDetail {
   isReadyToShip: boolean;
   isDemo: boolean;
   status: string;
+  galleryColumns?: number;
   certifications: ProductCertifications;
   seo: {
     title: string;

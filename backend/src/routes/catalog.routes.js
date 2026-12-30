@@ -488,6 +488,10 @@ router.get('/products/:slug', (req, res, next) => {
     isReadyToShip: product.is_ready_to_ship === 1 || variants.some((v) => v.isReadyToShip),
     isDemo: product.is_demo === 1,
     status: product.status,
+    galleryColumns:
+      Number(product.gallery_columns) >= 2 && Number(product.gallery_columns) <= 5
+        ? Number(product.gallery_columns)
+        : 4,
     certifications: {
       hasIgiCert: product.has_igi_cert === 1,
       hasSglCert: product.has_sgl_cert === 1,
