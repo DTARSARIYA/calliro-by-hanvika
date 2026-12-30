@@ -62,7 +62,7 @@ export function ThemeSectionContentInspector({
   deleteSlide: (idx: number) => void;
   onPickMedia: (
     target:
-      | { kind: 'desktop' | 'mobile' | 'section' | 'logo' | 'og' }
+      | { kind: 'desktop' | 'mobile' | 'section' | 'logo' | 'og' | 'auth_modal' | 'promo_banner' }
       | { kind: 'card_item'; itemIndex: number }
   ) => void;
 }) {
@@ -188,6 +188,37 @@ export function ThemeSectionContentInspector({
                 </PolarisButton>
                 {cfg.logoUrl && (
                   <button type="button" onClick={() => setCfg({ logoUrl: '' })} className="cursor-pointer rounded border border-[#E3E3E3] p-1 hover:text-[#C5283D]">
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t border-[#EFEFEF] pt-3">
+            <span className={labelCls}>Login / Register Modal Image</span>
+            <div className="overflow-hidden rounded-lg border border-[#E3E3E3] bg-[#F7F5F2]">
+              <img
+                src={cfg.authModalImage || '/images/calliro/occ-engagement.jpg'}
+                alt="Login / Register"
+                className="h-24 w-full object-cover"
+              />
+              <div className="flex gap-1 border-t border-[#E3E3E3] bg-white p-1">
+                <PolarisButton
+                  size="sm"
+                  variant="secondary"
+                  className="flex-1"
+                  onClick={() => onPickMedia({ kind: 'auth_modal' })}
+                >
+                  {cfg.authModalImage ? 'Replace Image' : 'Upload / Pick'}
+                </PolarisButton>
+                {cfg.authModalImage && (
+                  <button
+                    type="button"
+                    onClick={() => setCfg({ authModalImage: '' })}
+                    className="cursor-pointer rounded border border-[#E3E3E3] p-1 hover:text-[#C5283D]"
+                    title="Reset to default image"
+                  >
                     <X className="h-3.5 w-3.5" />
                   </button>
                 )}
@@ -571,7 +602,6 @@ export function ThemeSectionContentInspector({
           : [...hiddenFilters, id];
         setCfg({ hiddenFilterIds: next });
       };
-      const bannerSrc = cfg.bannerImageUrl || section.mediaUrl || '';
       const desktopColsValue = cfg.gridColumns ?? cfg.desktopCols ?? 4;
       const showCountValue = cfg.showItemCount ?? cfg.showCount ?? true;
 
@@ -624,32 +654,6 @@ export function ThemeSectionContentInspector({
                 onChange={(e) => setCfg({ showBanner: e.target.checked })}
               />
             </label>
-            <div>
-              <span className={labelCls}>Banner Image</span>
-              <div className="overflow-hidden rounded-lg border border-[#E3E3E3] bg-[#F7F5F2]">
-                {bannerSrc ? (
-                  <img src={bannerSrc} alt="" className="h-24 w-full object-cover" />
-                ) : (
-                  <div className="flex h-14 items-center justify-center text-[#8A8A8A]">
-                    <ImageIcon className="h-5 w-5" />
-                  </div>
-                )}
-                <div className="flex gap-1 border-t border-[#E3E3E3] bg-white p-1">
-                  <PolarisButton size="sm" variant="secondary" className="flex-1" onClick={() => onPickMedia({ kind: 'section' })}>
-                    {bannerSrc ? 'Replace Image' : 'Pick from Media'}
-                  </PolarisButton>
-                  {bannerSrc && (
-                    <PolarisButton
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => updateSection(section.id, { mediaUrl: '', config: { ...cfg, bannerImageUrl: '' } })}
-                    >
-                      Clear
-                    </PolarisButton>
-                  )}
-                </div>
-              </div>
-            </div>
             <label className="block">
               <span className={labelCls}>Banner Height ({cfg.bannerHeightPx ?? 210}px)</span>
               <input
@@ -761,6 +765,37 @@ export function ThemeSectionContentInspector({
               <span>Show In-Between Promo Banner</span>
               <input type="checkbox" checked={cfg.showPromoBanner !== false} onChange={(e) => setCfg({ showPromoBanner: e.target.checked })} />
             </label>
+            {cfg.showPromoBanner !== false && (
+              <div className="rounded-lg border border-[#E3E3E3] bg-[#FAFAFA] p-2">
+                <div className="overflow-hidden rounded border border-[#E3E3E3] bg-white">
+                  <img
+                    src={cfg.promoBannerImage || '/images/calliro/pendants-discount-banner.png'}
+                    alt="Promo Banner"
+                    className="h-20 w-full object-cover"
+                  />
+                  <div className="flex gap-1 border-t border-[#E3E3E3] bg-white p-1">
+                    <PolarisButton
+                      size="sm"
+                      variant="secondary"
+                      className="flex-1"
+                      onClick={() => onPickMedia({ kind: 'promo_banner' })}
+                    >
+                      {cfg.promoBannerImage ? 'Replace Image' : 'Upload / Pick'}
+                    </PolarisButton>
+                    {cfg.promoBannerImage && (
+                      <button
+                        type="button"
+                        onClick={() => setCfg({ promoBannerImage: '' })}
+                        className="cursor-pointer rounded border border-[#E3E3E3] p-1 hover:text-[#C5283D]"
+                        title="Reset to default promo banner"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
             <label className="flex cursor-pointer items-center justify-between">
               <span>Show Bottom SEO Directory</span>
               <input type="checkbox" checked={cfg.showSeoDirectory !== false} onChange={(e) => setCfg({ showSeoDirectory: e.target.checked })} />

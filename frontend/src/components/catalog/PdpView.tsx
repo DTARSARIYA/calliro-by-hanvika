@@ -38,6 +38,7 @@ import { apiFetch } from '@/lib/api';
 import { formatBpsAsPercent, formatInrFromPaise, formatMetalType } from '@/lib/format';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
+import { useWishlist } from '@/context/WishlistContext';
 import type { PincodeResult, ProductDetail, ProductListItem } from '@/types';
 import type { ThemeSection } from '@/types/theme';
 
@@ -196,7 +197,8 @@ export function PdpView({
   const [engravingApplied, setEngravingApplied] = useState(false);
 
   // Interactive States
-  const [wishlisted, setWishlisted] = useState(false);
+  const { isWishlisted: checkWishlisted, toggleWishlist } = useWishlist();
+  const wishlisted = checkWishlisted(product.id);
   const [copied, setCopied] = useState(false);
   const [adding, setAdding] = useState(false);
   const [buyingNow, setBuyingNow] = useState(false);
@@ -409,21 +411,14 @@ export function PdpView({
     setActionNotice(null);
     if (!token) {
       setActionNotice('Please sign in to save pieces to your wishlist.');
+      navigate('/login');
       return;
     }
     try {
-      await apiFetch('/account/wishlist', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          productId: product.id,
-          variantId: selectedVariant?.id ?? null,
-        }),
-      });
-      setWishlisted(true);
-      setActionNotice('Saved to your wishlist.');
+      const added = await toggleWishlist(product.id, selectedVariant?.id ?? null);
+      setActionNotice(added ? 'Saved to your wishlist.' : 'Removed from your wishlist.');
     } catch (err) {
-      setActionNotice(err instanceof Error ? err.message : 'Unable to save to wishlist.');
+      setActionNotice(err instanceof Error ? err.message : 'Unable to update wishlist.');
     }
   }
 

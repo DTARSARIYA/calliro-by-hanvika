@@ -21,7 +21,11 @@ export default function SearchPage() {
     <div className="flex min-h-screen flex-col bg-white">
       <Header />
       <main className="flex-1 py-8">
-        <Container>
+        <Container
+          data-section-id="search-grid"
+          data-section-type="product_grid"
+          data-section-label="Search Results & Grid"
+        >
           <PendantsCollectionView
             key={`search:${q}`}
             category=""

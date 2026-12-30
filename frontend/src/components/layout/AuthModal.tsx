@@ -1,7 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { ShieldCheck, X } from 'lucide-react';
 import { BrandLogo } from '@/components/ui/BrandLogo';
+import { useCmsBootstrap } from '@/context/CmsBootstrapContext';
+import { useAuth, type CustomerProfile } from '@/context/AuthContext';
+import { apiFetch } from '@/lib/api';
+
+const GUEST_TOKEN_KEY = 'calliro_guest_cart_token';
 
 interface AuthModalProps {
   open: boolean;
@@ -15,28 +21,132 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
   const [phone, setPhone] = useState('');
   const [fullName, setFullName] = useState('');
   const [status, setStatus] = useState<string | null>(null);
+  const [isSuccess, setIsSuccess] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
+  const timerRef = useRef<number | null>(null);
+  const { setSession } = useAuth();
+  const { globalTemplate } = useCmsBootstrap();
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+  const headerCfg = (globalTemplate?.sections?.find((s) => s.type === 'header')?.config || {}) as {
+    authModalImage?: string;
+  };
+  const authImageUrl =
+    (typeof headerCfg.authModalImage === 'string' && headerCfg.authModalImage.trim()) ||
+    '/images/calliro/occ-engagement.jpg';
 
   if (!open) return null;
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (mode === 'register' && phone.replace(/\D/g, '').length < 10) {
-      setStatus('Please enter a valid 10-digit mobile number.');
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (mode === 'register') {
+      if (!fullName.trim()) {
+        setIsSuccess(false);
+        setStatus('Please enter your full name.');
+        return;
+      }
+      if (phone.replace(/\D/g, '').length < 10) {
+        setIsSuccess(false);
+        setStatus('Please enter a valid 10-digit mobile number.');
+        return;
+      }
+      if (!cleanEmail || !cleanEmail.includes('@')) {
+        setIsSuccess(false);
+        setStatus('Please enter a valid email address.');
+        return;
+      }
+      if (password.length < 8) {
+        setIsSuccess(false);
+        setStatus('Password must be at least 8 characters.');
+        return;
+      }
+
+      setBusy(true);
+      try {
+        const guestToken =
+          typeof window !== 'undefined' ? localStorage.getItem(GUEST_TOKEN_KEY) : null;
+        await apiFetch<{ token: string; customer: CustomerProfile }>('/auth/register', {
+          method: 'POST',
+          headers: guestToken ? { 'x-cart-token': guestToken } : undefined,
+          body: JSON.stringify({
+            fullName: fullName.trim(),
+            email: cleanEmail,
+            phone: phone.replace(/\D/g, ''),
+            password,
+            ...(guestToken ? { guestCartToken: guestToken } : {}),
+          }),
+        });
+        setIsSuccess(true);
+        setStatus('Successfully registered');
+        timerRef.current = window.setTimeout(() => {
+          setStatus(null);
+          setIsSuccess(false);
+          setPassword('');
+          setMode('login');
+        }, 1500);
+      } catch (err) {
+        setIsSuccess(false);
+        setStatus(err instanceof Error ? err.message : 'Unable to register. Please try again.');
+      } finally {
+        setBusy(false);
+      }
       return;
     }
-    if (!email.trim() || !email.includes('@')) {
+
+    // Login validation against real backend API
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setIsSuccess(false);
       setStatus('Please enter a valid email address.');
       return;
     }
-    if (password.length < 6) {
-      setStatus('Password must be at least 6 characters.');
+    if (!password) {
+      setIsSuccess(false);
+      setStatus('Please enter your password.');
       return;
     }
-    setStatus(
-      mode === 'login'
-        ? `Ready to sign in with ${email.trim()}.`
-        : `Ready to register ${email.trim()}.`
-    );
+
+    setBusy(true);
+    try {
+      const guestToken =
+        typeof window !== 'undefined' ? localStorage.getItem(GUEST_TOKEN_KEY) : null;
+      const res = await apiFetch<{ token: string; customer: CustomerProfile }>('/auth/login', {
+        method: 'POST',
+        headers: guestToken ? { 'x-cart-token': guestToken } : undefined,
+        body: JSON.stringify({
+          email: cleanEmail,
+          password,
+          ...(guestToken ? { guestCartToken: guestToken } : {}),
+        }),
+      });
+      if (guestToken && typeof window !== 'undefined') {
+        localStorage.removeItem(GUEST_TOKEN_KEY);
+      }
+      setSession(res.data.token, res.data.customer);
+      setIsSuccess(true);
+      setStatus("Successfully Loggined, You'r Welcome.");
+      timerRef.current = window.setTimeout(() => {
+        setStatus(null);
+        setIsSuccess(false);
+        onClose();
+        navigate('/');
+      }, 1500);
+    } catch (err) {
+      setIsSuccess(false);
+      setStatus(err instanceof Error ? err.message : 'Invalid email or password.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return createPortal(
@@ -64,7 +174,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
         {/* Left Editorial Image */}
         <div className="relative hidden min-h-[460px] overflow-hidden bg-[#F6F1E5] md:block">
           <img
-            src="/images/calliro/occ-engagement.jpg"
+            src={authImageUrl}
             alt="Calliro Fine Jewellery"
             className="h-full w-full object-cover object-center"
           />
@@ -86,7 +196,10 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
                 <input
                   type="text"
                   value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
+                  onChange={(e) => {
+                    setFullName(e.target.value);
+                    setStatus(null);
+                  }}
                   placeholder="Full Name"
                   className="h-[44px] w-full rounded-[6px] border border-hairline bg-white px-4 text-[13.5px] text-ink placeholder:text-stone/70 focus:border-heritage focus:outline-none"
                 />
@@ -133,14 +246,21 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
             />
 
             {status && (
-              <p className="text-[12px] font-medium text-heritage">{status}</p>
+              <p
+                className={`text-[12px] font-medium ${
+                  isSuccess ? 'text-[#1A7F4B]' : 'text-[#C5283D]'
+                }`}
+              >
+                {status}
+              </p>
             )}
 
             <button
               type="submit"
-              className="flex h-[44px] w-full cursor-pointer items-center justify-center rounded-[6px] bg-heritage text-[12.5px] font-semibold uppercase tracking-[0.08em] text-white transition-opacity hover:opacity-90"
+              disabled={busy}
+              className="flex h-[44px] w-full cursor-pointer items-center justify-center rounded-[6px] bg-heritage text-[12.5px] font-semibold uppercase tracking-[0.08em] text-white transition-opacity hover:opacity-90 disabled:opacity-60"
             >
-              {mode === 'login' ? 'LOGIN' : 'REGISTER'}
+              {busy ? 'PLEASE WAIT…' : mode === 'login' ? 'LOGIN' : 'REGISTER'}
             </button>
           </form>
 

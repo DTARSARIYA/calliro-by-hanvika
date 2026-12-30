@@ -117,7 +117,7 @@ export default function ThemeCustomizerPage() {
   const [versionHistoryOpen, setVersionHistoryOpen] = useState(false);
   const [mediaTarget, setMediaTarget] = useState<
     | null
-    | { kind: 'desktop' | 'mobile' | 'section' | 'logo' | 'og' }
+    | { kind: 'desktop' | 'mobile' | 'section' | 'logo' | 'og' | 'auth_modal' | 'promo_banner' }
     | { kind: 'card_item'; itemIndex: number }
   >(null);
   const [dragSectionId, setDragSectionId] = useState<string | null>(null);
@@ -343,6 +343,47 @@ export default function ThemeCustomizerPage() {
           setSelectedId(match.id);
           setSelectedBlockId(e.data.blockId || null);
           setExpandedSectionIds((prev) => ({ ...prev, [match.id]: true }));
+          setRightOpen(true);
+          setInspectorTab('content');
+        } else if (e.data.sectionId || e.data.sectionType) {
+          const secType = (e.data.sectionType || 'rich_text') as ThemeSection['type'];
+          const defaultSec: ThemeSection =
+            cloneDefaultSectionByIdOrType(String(e.data.sectionId || ''), secType) || {
+              id: String(e.data.sectionId || `sec-${secType}`),
+              type: secType,
+              label:
+                secType === 'footer'
+                  ? 'Footer'
+                  : secType === 'header'
+                    ? 'Header'
+                    : secType === 'announcement_bar'
+                      ? 'Announcement Bar'
+                      : String(secType),
+              group:
+                secType === 'footer'
+                  ? 'footer'
+                  : secType === 'header' || secType === 'announcement_bar'
+                    ? 'header'
+                    : 'body',
+              visible: true,
+              blocks: [],
+              config: {},
+            };
+          setSections((prev) => {
+            if (prev.some((s) => s.id === defaultSec.id || (defaultSec.type && s.type === defaultSec.type))) {
+              return prev;
+            }
+            if (defaultSec.group === 'header') return [defaultSec, ...prev];
+            if (defaultSec.group === 'footer') return [...prev, defaultSec];
+            const footerIdx = prev.findIndex((s) => s.group === 'footer');
+            if (footerIdx >= 0) {
+              return [...prev.slice(0, footerIdx), defaultSec, ...prev.slice(footerIdx)];
+            }
+            return [...prev, defaultSec];
+          });
+          setSelectedId(defaultSec.id);
+          setSelectedBlockId(e.data.blockId || null);
+          setExpandedSectionIds((prev) => ({ ...prev, [defaultSec.id]: true }));
           setRightOpen(true);
           setInspectorTab('content');
         }
@@ -2553,6 +2594,8 @@ export default function ThemeCustomizerPage() {
           if (mediaTarget?.kind === 'desktop') updateSlide({ desktopImage: url });
           else if (mediaTarget?.kind === 'mobile') updateSlide({ mobileImage: url });
           else if (mediaTarget?.kind === 'logo' && selected) updateSection(selected.id, { config: { ...(selected.config || {}), logoUrl: url } });
+          else if (mediaTarget?.kind === 'auth_modal' && selected) updateSection(selected.id, { config: { ...(selected.config || {}), authModalImage: url } });
+          else if (mediaTarget?.kind === 'promo_banner' && selected) updateSection(selected.id, { config: { ...(selected.config || {}), promoBannerImage: url } });
           else if (mediaTarget?.kind === 'og') { setTemplateSeo((prev) => ({ ...prev, ogImage: url })); setDirty(true); }
           else if (mediaTarget?.kind === 'section' && selected) updateSection(selected.id, { mediaUrl: url });
           else if (mediaTarget?.kind === 'card_item' && selected) {

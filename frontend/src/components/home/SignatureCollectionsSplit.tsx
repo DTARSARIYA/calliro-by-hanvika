@@ -373,17 +373,6 @@ export function SignatureCollectionsSplit({
                             {item.description}
                           </p>
                           <div className="mt-3.5 flex flex-wrap items-center gap-3">
-                            <span
-                              style={{
-                                borderColor: 'var(--section-border, var(--color-hairline))',
-                                color: 'var(--section-fg, #003049)',
-                              }}
-                              className="rounded-full border px-2.5 py-1 font-sans text-[10.5px] font-semibold uppercase tracking-[0.1em]"
-                            >
-                              {item.liveCount > 0
-                                ? `${item.liveCount} ${item.liveCount === 1 ? 'Piece' : 'Pieces'}`
-                                : 'Curated'}
-                            </span>
                             <Link
                               href={`/jewelry/${item.slug}`}
                               style={{

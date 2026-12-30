@@ -15,6 +15,7 @@ import { ScrollReveal } from '@/components/ui/ScrollReveal';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
+import { useWishlist } from '@/context/WishlistContext';
 import { apiFetch } from '@/lib/api';
 import { formatInrFromPaise } from '@/lib/format';
 import type { ProductListItem } from '@/types';
@@ -106,9 +107,10 @@ function ScatteredProductCard({
   const navigate = useNavigate();
   const { token } = useAuth();
   const { addItem } = useCart();
+  const { isWishlisted, isPending, toggleWishlist, showWishlistToast } = useWishlist();
 
-  const [wishlisted, setWishlisted] = useState(false);
-  const [wishBusy, setWishBusy] = useState(false);
+  const wishlisted = isWishlisted(product.id);
+  const wishBusy = isPending(product.id);
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
 
@@ -124,28 +126,14 @@ function ScatteredProductCard({
     e.stopPropagation();
     if (wishBusy) return;
     if (!token) {
+      showWishlistToast('Please login to add products to your wishlist.', 'error');
       navigate('/login');
       return;
     }
-    setWishBusy(true);
     try {
-      if (wishlisted) {
-        await apiFetch(`/account/wishlist/${product.id}`, {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        setWishlisted(false);
-      } else {
-        await apiFetch(`/account/wishlist/${product.id}`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        setWishlisted(true);
-      }
+      await toggleWishlist(product.id, product.defaultVariant?.id);
     } catch {
-      // fail quietly
-    } finally {
-      setWishBusy(false);
+      // Toast is already displayed by WishlistContext
     }
   }
 
@@ -329,8 +317,14 @@ export function PinnedHorizontalProducts({
   const subtitle =
     themeSection?.body ||
     'Discover fine lab-grown diamond silhouettes crafted for quiet luminosity and everyday elegance.';
-  const ctaLabel = themeSection?.ctaLabel || 'View All Jewellery';
-  const ctaHref = themeSection?.ctaHref || '/jewelry';
+  const activeTabObj = tabs.find((t) => t.slug === activeTab);
+  const isAllTab = !activeTab || activeTab === 'all' || !activeTabObj;
+  const ctaLabel = isAllTab
+    ? themeSection?.ctaLabel || 'View All Jewellery'
+    : `View All ${activeTabObj.label}`;
+  const ctaHref = isAllTab
+    ? themeSection?.ctaHref || '/jewelry'
+    : `/jewelry/${encodeURIComponent(activeTabObj.slug)}`;
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);

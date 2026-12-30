@@ -25,7 +25,6 @@ interface PendantsCollectionViewProps {
   initialSort?: string;
   bannerSection?: ThemeSection | null;
   gridSection?: ThemeSection | null;
-  themeSection?: ThemeSection | null;
 }
 
 interface FilterGroup {
@@ -178,17 +177,8 @@ export function PendantsCollectionView({
   initialSort = 'featured',
   bannerSection = null,
   gridSection = null,
-  themeSection = null,
 }: PendantsCollectionViewProps) {
-  const activeGridSection = gridSection || themeSection;
-  const cfg = (activeGridSection?.config || {}) as {
-    filterLayout?: 'horizontal' | 'vertical';
-    gridColumns?: 2 | 3 | 4;
-    showItemCount?: boolean;
-    showPromoBanner?: boolean;
-    filterLabel?: string;
-    clearAllLabel?: string;
-    emptyButtonLabel?: string;
+  const cfg = (gridSection?.config || {}) as {
     showBanner?: boolean;
     bannerImageUrl?: string;
     bannerHeightPx?: number;
@@ -207,12 +197,8 @@ export function PendantsCollectionView({
     emptyHeading?: string;
     emptyCtaLabel?: string;
   };
-  const showBanner = cfg.showBanner !== false && bannerSection?.visible !== false;
-  const bannerImageUrl =
-    cfg.bannerImageUrl ||
-    bannerSection?.mediaUrl?.trim() ||
-    activeGridSection?.mediaUrl?.trim() ||
-    '/images/calliro/pendants-discount-banner.png';
+  const showBanner = cfg.showBanner !== false;
+  const bannerImageUrl = cfg.bannerImageUrl || bannerSection?.mediaUrl || '/images/calliro/pendants-discount-banner.png';
   const bannerHeightPx =
     typeof cfg.bannerHeightPx === 'number' && cfg.bannerHeightPx >= 140
       ? Math.min(420, cfg.bannerHeightPx)
@@ -222,16 +208,10 @@ export function PendantsCollectionView({
       ? Math.max(0, Math.min(80, cfg.bannerOverlayOpacity))
       : 0;
   const bannerAlignCenter = cfg.bannerTextAlign === 'center';
-  const desktopColsValue = cfg.desktopCols ?? cfg.gridColumns ?? 4;
-  const desktopColsCls =
-    desktopColsValue === 2
-      ? 'lg:grid-cols-2'
-      : desktopColsValue === 3
-        ? 'lg:grid-cols-3'
-        : 'lg:grid-cols-4';
+  const desktopColsCls = cfg.desktopCols === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4';
   const mobileColsCls = cfg.mobileCols === 1 ? 'grid-cols-1' : 'grid-cols-2';
   const gridColsClass = `grid ${mobileColsCls} gap-x-4 gap-y-8 md:grid-cols-3 ${desktopColsCls} lg:gap-x-6 lg:gap-y-10`;
-  const showCount = (cfg.showCount ?? cfg.showItemCount) !== false;
+  const showCount = cfg.showCount !== false;
   const showSort = cfg.showSort !== false;
   const showFilters = cfg.showFilters !== false;
   const showChips = cfg.showChips !== false;
@@ -245,9 +225,7 @@ export function PendantsCollectionView({
     [hiddenFilterSet]
   );
   const emptyHeading = cfg.emptyHeading || 'No pieces match those filters';
-  const emptyCtaLabel = cfg.emptyCtaLabel || cfg.emptyButtonLabel || 'Clear All Filters';
-  const showPromoBanner = cfg.showPromoBanner !== false;
-  const clearAllLabel = cfg.clearAllLabel || 'Clear all';
+  const emptyCtaLabel = cfg.emptyCtaLabel || 'Clear All Filters';
 
   const displayTitle =
     cfg.bannerHeadingOverride?.trim() ||
@@ -460,18 +438,43 @@ export function PendantsCollectionView({
   const firstRowCards = filteredItems.slice(0, 4);
   const remainingCards = filteredItems.slice(4);
 
-  const bannerHeading =
-    cfg.bannerHeadingOverride?.trim() || bannerSection?.heading?.trim() || displayTitle;
-  const bannerBody = cfg.bannerSubtitle || bannerSection?.body?.trim() || '';
+  const bannerHeading = bannerSection?.heading?.trim() || displayTitle;
+  const bannerBody = bannerSection?.body?.trim() || '';
+  const bannerImage = bannerSection?.mediaUrl?.trim() || '/images/calliro/pendants-discount-banner.png';
   const bannerBg = bannerSection?.style?.backgroundColor || undefined;
   const bannerHeadingColor = bannerSection?.style?.headingColor || undefined;
-  const filterLayout = cfg.filterLayout === 'vertical' ? 'vertical' : 'horizontal';
+
+  const gridCfg = (gridSection?.config || {}) as {
+    filterLayout?: 'horizontal' | 'vertical';
+    gridColumns?: number;
+    showItemCount?: boolean;
+    showPromoBanner?: boolean;
+    promoBannerImage?: string;
+    promoBannerHref?: string;
+    promoBannerAlt?: string;
+    filterLabel?: string;
+    clearAllLabel?: string;
+    sortLabel?: string;
+    emptyButtonLabel?: string;
+  };
+  const filterLayout = gridCfg.filterLayout === 'vertical' ? 'vertical' : 'horizontal';
+  const gridCols = gridCfg.gridColumns === 2 ? 2 : gridCfg.gridColumns === 3 ? 3 : 4;
+  const showItemCount = gridCfg.showItemCount ?? showCount;
+  const showPromoBanner = gridCfg.showPromoBanner ?? true;
+  const filterLabel = gridCfg.filterLabel ?? 'Filters:';
+  const clearAllLabel = gridCfg.clearAllLabel ?? 'CLEAR ALL';
+  const sortLabel = gridCfg.sortLabel ?? 'Sort by:';
+  const emptyButtonLabel = gridCfg.emptyButtonLabel ?? emptyCtaLabel;
+  const promoBannerImage =
+    gridCfg.promoBannerImage?.trim() || '/images/calliro/pendants-discount-banner.png';
+  const promoBannerHref = gridCfg.promoBannerHref?.trim() || '/appointments';
+  const promoBannerAlt = gridCfg.promoBannerAlt?.trim() || 'Special Collection Offer';
 
   const verticalFilterSidebar = (
     <div className="divide-y divide-[color:var(--color-hairline)]">
       <div className="flex items-center justify-between pb-3.5">
         <span className="text-[14px] font-semibold text-[#003049]">
-          {(cfg.filterLabel || 'Filters').replace(/:$/, '')}
+          {filterLabel.replace(/:$/, '')}
         </span>
         {activeFilterCount > 0 && (
           <button
@@ -483,7 +486,7 @@ export function PendantsCollectionView({
           </button>
         )}
       </div>
-      {visibleFilterGroups.map((group) => {
+      {FILTER_GROUPS.map((group) => {
         const isOpen = !!openMobileGroups[group.id];
         const selected = selectedFilters[group.id] || [];
         return (
@@ -503,8 +506,9 @@ export function PendantsCollectionView({
                 {selected.length > 0 ? ` (${selected.length})` : ''}
               </span>
               <ChevronDown
-                className={`h-4 w-4 text-[#003049]/60 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''
-                  }`}
+                className={`h-4 w-4 text-[#003049]/60 transition-transform duration-200 ${
+                  isOpen ? 'rotate-180' : ''
+                }`}
               />
             </button>
             {isOpen && (
@@ -514,7 +518,7 @@ export function PendantsCollectionView({
                   return (
                     <label
                       key={opt}
-                      className="flex cursor-pointer items-center gap-2.5 text-[13px] text-[#000000]"
+                      className="flex cursor-pointer items-center gap-2.5 text-[13px] text-[#002235]"
                     >
                       <input
                         type="checkbox"
@@ -534,69 +538,70 @@ export function PendantsCollectionView({
     </div>
   );
 
-  const productGridInner = loading ? (
-    <ProductGridSkeleton count={desktopColsValue === 2 ? 4 : 8} />
-  ) : loadError ? (
-    <div className="rounded-[12px] border border-[color:var(--color-hairline)] bg-[var(--color-surface-soft)] px-6 py-16 text-center">
-      <p className="font-display text-2xl text-[#003049]">Unable to load pieces</p>
-      <p className="mx-auto mt-2 max-w-md text-sm text-[#003049]/70">{loadError}</p>
-    </div>
-  ) : filteredItems.length === 0 ? (
-    <div className="rounded-[12px] border border-dashed border-[color:var(--color-hairline)] px-6 py-16 text-center">
-      <p className="font-display text-2xl text-[#003049]">{emptyHeading}</p>
-      <button
-        type="button"
-        onClick={clearAllFilters}
-        className="mt-5 cursor-pointer rounded-full border border-[#003049] px-6 py-2.5 text-[12px] font-medium uppercase tracking-[0.08em] text-[#003049] transition-colors hover:bg-[#003049] hover:text-[#FFFFFF]"
-      >
-        {emptyCtaLabel}
-      </button>
-    </div>
-  ) : (
-    <div className="space-y-10">
-      <div className={gridColsClass}>
-        {firstRowCards.map((product) => (
-          <ProductCard key={product.id} product={product} />
-        ))}
-      </div>
+  const productGridInner = (
+    <>
+      {loading ? (
+        <ProductGridSkeleton count={gridCols === 2 ? 4 : 8} />
+      ) : loadError ? (
+        <div className="rounded-[12px] border border-[color:var(--color-hairline)] bg-[var(--color-surface-soft)] px-6 py-16 text-center">
+          <p className="font-display text-2xl text-[#003049]">Unable to load pieces</p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-[#003049]/70">{loadError}</p>
+        </div>
+      ) : filteredItems.length === 0 ? (
+        <div className="rounded-[12px] border border-dashed border-[color:var(--color-hairline)] px-6 py-16 text-center">
+          <p className="font-display text-2xl text-[#003049]">{emptyHeading}</p>
+          <button
+            type="button"
+            onClick={clearAllFilters}
+            className="mt-5 cursor-pointer rounded-full border border-[#003049] px-6 py-2.5 text-[12px] font-medium uppercase tracking-[0.08em] text-[#003049] transition-colors hover:bg-[#003049] hover:text-[#FFFFFF]"
+          >
+            {emptyButtonLabel}
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-10">
+          <div className={gridColsClass}>
+            {firstRowCards.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
 
-      {showPromoBanner && (
-        <div className="overflow-hidden rounded-[12px] border border-[color:var(--color-hairline)] bg-[var(--color-surface-soft)]">
-          <Link href="/appointments" className="block">
-            <img
-              src={bannerImageUrl}
-              alt="Special Collection Offer"
-              className="h-[180px] w-full object-cover object-center sm:h-[220px]"
-            />
-          </Link>
+          {showPromoBanner && (
+            <div className="overflow-hidden rounded-[12px] border border-[color:var(--color-hairline)] bg-[var(--color-surface-soft)]">
+              <Link href={promoBannerHref} className="block">
+                <img
+                  src={promoBannerImage}
+                  alt={promoBannerAlt}
+                  className="h-[180px] w-full object-cover object-center sm:h-[220px]"
+                />
+              </Link>
+            </div>
+          )}
+
+          {remainingCards.length > 0 && (
+            <div className={gridColsClass}>
+              {remainingCards.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          )}
         </div>
       )}
-
-      {remainingCards.length > 0 && (
-        <div className={gridColsClass}>
-          {remainingCards.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      )}
-    </div>
+    </>
   );
 
   return (
     <div className="overflow-x-clip bg-[#FFFFFF] font-sans text-[#003049]">
-      {/* 1. Split Collection Hero Banner */}
-      {showBanner && (
+      {/* 1. Split Collection Hero Banner (directly editable in Theme Customizer) */}
+      {bannerSection?.visible !== false && (
         <section
-          data-block-id="col-banner"
-          data-block-label="Collection Banner"
+          data-section-id={bannerSection?.id || 'col-hero'}
+          data-section-type={bannerSection?.type || 'editorial_banner'}
+          data-section-label={bannerSection?.label || 'Collection Banner'}
           style={bannerBg ? { backgroundColor: bannerBg } : undefined}
           className="mb-7 grid overflow-hidden rounded-[12px] border border-[color:var(--color-hairline)] bg-[var(--color-surface-soft)] md:grid-cols-[1.2fr_0.8fr]"
         >
-          <div
-            className={`flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-10 ${
-              bannerAlignCenter ? 'items-center text-center' : ''
-            }`}
-          >
+          <div className="flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-10">
             <h1
               style={bannerHeadingColor ? { color: bannerHeadingColor } : undefined}
               className="font-display text-[32px] font-normal leading-tight text-[#003049] sm:text-[40px]"
@@ -604,15 +609,11 @@ export function PendantsCollectionView({
               {bannerHeading}
             </h1>
             {bannerBody && (
-              <p className="mt-2 max-w-xl text-[13.5px] leading-relaxed text-[#003049]/75">
+              <p className="mt-2 max-w-2xl text-[13.5px] leading-relaxed text-[#527283]">
                 {bannerBody}
               </p>
             )}
-            <div
-              className={`mt-5 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-[12.5px] text-[#003049] ${
-                bannerAlignCenter ? 'justify-center' : ''
-              }`}
-            >
+            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-[12.5px] text-[#003049]">
               <span className="inline-flex items-center gap-2">
                 <Truck className="h-4 w-4 text-[#003049]" />
                 Free &amp; secure shipping
@@ -627,253 +628,182 @@ export function PendantsCollectionView({
               </span>
             </div>
           </div>
-          <div
-            style={{ height: `${bannerHeightPx}px` }}
-            className="relative hidden overflow-hidden md:block"
-          >
+          <div className="relative hidden h-[210px] overflow-hidden md:block">
             <img
-              src={bannerImageUrl}
-              alt={`${bannerHeading} Collection`}
+              src={bannerImage}
+              alt={bannerHeading}
               className="h-full w-full object-cover object-center"
             />
-            {bannerOverlayOpacity > 0 && (
-              <div
-                aria-hidden="true"
-                style={{ backgroundColor: `rgba(0, 48, 73, ${bannerOverlayOpacity / 100})` }}
-                className="pointer-events-none absolute inset-0"
-              />
-            )}
           </div>
         </section>
       )}
 
-      {/* 2. Filter & Sort Toolbar (Horizontal Dropdown Bar — zero Store Pickup) */}
+      {/* 2. Editable Filters & Product Grid Section */}
       <div
-        ref={filterBarRef}
-        data-block-id="col-filters"
-        data-block-label="Filter & Sort Bar"
-        className="relative z-30 border-y border-[color:var(--color-hairline)] bg-[#FFFFFF] py-3.5"
+        data-section-id={gridSection?.id || 'col-grid'}
+        data-section-type={gridSection?.type || 'product_grid'}
+        data-section-label={gridSection?.label || 'Filters & Product Grid'}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Mobile / Tablet (< 1024px): Filters Drawer Trigger */}
-          {showFilters && (
-            <div className="flex items-center gap-3 lg:hidden">
+        {gridSection?.heading && (
+          <h2 className="mb-4 font-display text-[26px] font-normal text-[#003049]">
+            {gridSection.heading}
+          </h2>
+        )}
+
+        {/* Top Toolbar */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#DBE2E6] pb-4">
+          <div className="flex flex-wrap items-center gap-3">
+            {showFilters && (
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(true)}
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-[color:var(--color-hairline)] bg-[#FFFFFF] px-4 text-[13.5px] font-medium text-[#003049] transition-colors hover:border-[#003049]"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[6px] border border-[#DBE2E6] bg-white px-3 text-[12px] font-medium text-[#002235] lg:hidden"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
-                <span>{(cfg.filterLabel || 'Filters').replace(/:$/, '')}</span>
-                {activeFilterCount > 0 && (
-                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#003049] px-1.5 text-[11px] font-semibold tabular-nums text-[#FFFFFF]">
-                    {activeFilterCount}
-                  </span>
-                )}
+                {filterLabel.replace(/:$/, '')} {activeFilterCount > 0 ? `(${activeFilterCount})` : ''}
               </button>
-            </div>
-          )}
+            )}
 
-          {/* Desktop (>= 1024px): Inline Dropdown Triggers (Horizontal mode) */}
-          {showFilters && filterLayout === 'horizontal' ? (
-            <div className="hidden min-w-0 flex-1 flex-wrap items-center gap-2 lg:flex">
-              {visibleFilterGroups.map((group) => {
-                const selected = selectedFilters[group.id] || [];
-                const isOpen = openDropdownId === group.id;
-                const isRightAligned = alignRightId === group.id;
-                const hasActive = selected.length > 0;
-                return (
-                  <div key={group.id} className="relative">
-                    <button
-                      type="button"
-                      aria-expanded={isOpen}
-                      onClick={(e) => handleToggleDropdown(group.id, e.currentTarget)}
-                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-[13.5px] font-medium transition-colors ${
-                        hasActive || isOpen
-                          ? 'border-[#003049] bg-[var(--color-surface-soft)] text-[#003049]'
-                          : 'border-[color:var(--color-hairline)] bg-[#FFFFFF] text-[#003049] hover:border-[#003049]/50'
-                      }`}
-                    >
-                      <span className="whitespace-nowrap">
-                        {group.label}
-                        {hasActive ? ` (${selected.length})` : ''}
-                      </span>
-                      <ChevronDown
-                        className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
-                          isOpen ? 'rotate-180' : ''
-                        }`}
-                      />
-                    </button>
-
-                    {isOpen && (
-                      <div
-                        role="dialog"
-                        aria-label={`${group.label} filter options`}
-                        className={`absolute top-full z-40 mt-2 min-w-[240px] max-w-[320px] rounded-[12px] border border-[color:var(--color-hairline)] bg-[#FFFFFF] p-4 shadow-[0_14px_36px_rgba(0,48,73,0.12)] ${
-                          isRightAligned ? 'right-0' : 'left-0'
-                        }`}
-                      >
-                        <div className="max-h-[280px] space-y-2.5 overflow-y-auto pr-1">
-                          {group.options.map((opt) => {
-                            const checked = selected.includes(opt);
-                            return (
-                              <label
-                                key={opt}
-                                className="flex cursor-pointer items-center gap-2.5 text-[13.5px] text-[#000000] transition-colors hover:text-[#003049]"
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={() => toggleFilter(group.id, opt)}
-                                  className="h-4 w-4 rounded-[3px] border-[color:var(--color-hairline)] accent-[#003049]"
-                                />
-                                <span className={checked ? 'font-medium text-[#003049]' : ''}>
-                                  {opt}
-                                </span>
-                              </label>
-                            );
-                          })}
-                        </div>
-                        <div className="mt-3 flex items-center justify-between border-t border-[color:var(--color-hairline)] pt-2.5 text-[12px]">
-                          <button
-                            type="button"
-                            onClick={() => resetGroup(group.id)}
-                            disabled={!hasActive}
-                            className="cursor-pointer font-medium text-[#003049]/65 underline-offset-4 hover:text-[#003049] hover:underline disabled:cursor-not-allowed disabled:opacity-40"
-                          >
-                            Reset
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setOpenDropdownId(null)}
-                            className="cursor-pointer font-semibold text-[#003049] underline-offset-4 hover:underline"
-                          >
-                            Done
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="hidden flex-1 lg:block" />
-          )}
-
-          {/* Right Side: Total Results Count + Sort Dropdown */}
-          <div className="flex shrink-0 items-center gap-3">
-            {showCount && (
-              <span className="tabular-nums text-[13px] font-medium text-[#003049]/65">
-                {filteredItems.length} {filteredItems.length === 1 ? 'piece' : 'pieces'}
+            {showItemCount && (
+              <span className="tabular-nums text-[13.5px] font-medium text-[#002235]">
+                {filteredItems.length} {filteredItems.length === 1 ? 'item' : 'items'}
               </span>
             )}
+          </div>
 
-            {showSort && (
-              <div className="relative">
-                <button
-                  type="button"
-                  aria-expanded={openDropdownId === '__sort__'}
-                  onClick={() =>
-                    setOpenDropdownId((prev) => (prev === '__sort__' ? null : '__sort__'))
-                  }
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-[13.5px] font-medium transition-colors ${
-                    openDropdownId === '__sort__'
-                      ? 'border-[#003049] bg-[var(--color-surface-soft)] text-[#003049]'
-                      : 'border-[color:var(--color-hairline)] bg-[#FFFFFF] text-[#003049] hover:border-[#003049]/50'
-                  }`}
-                >
-                  <span className="whitespace-nowrap">Sort: {activeSortLabel}</span>
-                  <ChevronDown
-                    className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
-                      openDropdownId === '__sort__' ? 'rotate-180' : ''
+          {showSort && (
+            <div className="flex items-center gap-2">
+              <span className="text-[12.5px] text-[#527283]">{sortLabel}</span>
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                aria-label="Sort products"
+                className="h-9 cursor-pointer rounded-[6px] border border-[#DBE2E6] bg-white px-3 text-[12.5px] font-medium text-[#002235] focus:border-[#003049] focus:outline-none"
+              >
+                <option value="featured">Featured</option>
+                <option value="best_selling">Best selling</option>
+                <option value="discount_desc">Discount: High to Low</option>
+                <option value="newest">Date: New to Old</option>
+                <option value="oldest">Date: Old to New</option>
+                <option value="price_asc">Price: low to high</option>
+                <option value="price_desc">Price: high to low</option>
+                <option value="alpha_asc">Alphabetically: A-Z</option>
+              </select>
+            </div>
+          )}
+        </div>
+
+        {/* Horizontal Filter Bar (when filterLayout === 'horizontal') */}
+        {showFilters && filterLayout === 'horizontal' && (
+          <div
+            ref={filterBarRef}
+            className="mb-6 hidden flex-wrap items-center gap-2 border-b border-[#DBE2E6] pb-4 lg:flex"
+          >
+            <span className="mr-1 text-[13px] font-medium text-[#002235]">{filterLabel}</span>
+            {FILTER_GROUPS.map((group) => {
+              const isOpen = openDropdownId === group.id;
+              const selected = selectedFilters[group.id] || [];
+              return (
+                <div key={group.id} className="relative">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setOpenDropdownId((prev) => (prev === group.id ? null : group.id))
+                    }
+                    className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[6px] border px-3 text-[12.5px] font-medium transition-colors ${
+                      selected.length > 0 || isOpen
+                        ? 'border-[#003049] bg-[#F5F8FA] text-[#003049]'
+                        : 'border-[#DBE2E6] bg-white text-[#002235] hover:border-[#003049]'
                     }`}
-                  />
-                </button>
-
-                {openDropdownId === '__sort__' && (
-                  <div
-                    role="menu"
-                    aria-label="Sort products"
-                    className="absolute right-0 top-full z-40 mt-2 min-w-[230px] rounded-[12px] border border-[color:var(--color-hairline)] bg-[#FFFFFF] p-2 shadow-[0_14px_36px_rgba(0,48,73,0.12)]"
                   >
-                    {SORT_OPTIONS.map((opt) => {
-                      const selected = sortBy === opt.value;
-                      return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            setSortBy(opt.value);
-                            setOpenDropdownId(null);
-                          }}
-                          className={`flex w-full cursor-pointer items-center justify-between rounded-[8px] px-3 py-2 text-left text-[13.5px] transition-colors ${
-                            selected
-                              ? 'bg-[var(--color-surface-soft)] font-semibold text-[#003049]'
-                              : 'font-normal text-[#000000] hover:bg-[var(--color-surface-soft)]'
-                          }`}
-                        >
-                          <span>{opt.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+                    <span>
+                      {group.label}
+                      {selected.length > 0 ? ` (${selected.length})` : ''}
+                    </span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 text-[#527283] transition-transform duration-200 ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {isOpen && (
+                    <div className="absolute left-0 top-full z-30 mt-1.5 min-w-[210px] rounded-[6px] border border-[#DBE2E6] bg-white p-3 shadow-lg">
+                      <div className="space-y-2">
+                        {group.options.map((opt) => {
+                          const checked = selected.includes(opt);
+                          return (
+                            <label
+                              key={opt}
+                              className="flex cursor-pointer items-center gap-2.5 text-[13px] text-[#002235] hover:text-[#003049]"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleFilter(group.id, opt)}
+                                className="h-3.5 w-3.5 rounded-[2px] border-[#C9C3BC] accent-[#003049]"
+                              />
+                              <span>{opt}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="ml-2 cursor-pointer text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[#003049] underline-offset-4 hover:underline"
+              >
+                {clearAllLabel}
+              </button>
             )}
           </div>
-        </div>
-      </div>
-
-      {/* 3. Active Filter Chips Row */}
-      {showChips && activeChips.length > 0 && (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          {activeChips.map((chip) => (
-            <button
-              key={`${chip.groupId}-${chip.value}`}
-              type="button"
-              onClick={() => toggleFilter(chip.groupId, chip.value)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#003049]/20 bg-[var(--color-surface-soft)] px-3 py-1 text-[12.5px] font-medium text-[#003049] transition-colors hover:border-[#003049]"
-            >
-              <span>{chip.value}</span>
-              <X className="h-3.5 w-3.5 stroke-[2]" />
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={clearAllFilters}
-            className="ml-1 cursor-pointer text-[12.5px] font-medium text-[#003049] underline underline-offset-4 transition-opacity hover:opacity-75"
-          >
-            {clearAllLabel}
-          </button>
-        </div>
-      )}
-
-      {/* 4. Product Grid */}
-      <div data-block-id="col-grid-items" data-block-label="Product Grid" className="mt-7">
-        {activeGridSection?.heading && (
-          <h2 className="mb-4 font-display text-[26px] font-normal text-[#003049]">
-            {activeGridSection.heading}
-          </h2>
         )}
+
+        {/* Active Filter Chips Row */}
+        {activeChips.length > 0 && (
+          <div className="mb-5 flex flex-wrap items-center gap-2">
+            {activeChips.map((chip) => (
+              <button
+                key={`${chip.groupId}-${chip.value}`}
+                type="button"
+                onClick={() => toggleFilter(chip.groupId, chip.value)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#003049]/20 bg-[var(--color-surface-soft)] px-3 py-1 text-[12.5px] font-medium text-[#003049] transition-colors hover:border-[#003049]"
+              >
+                <span>{chip.value}</span>
+                <X className="h-3.5 w-3.5 stroke-[2]" />
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={clearAllFilters}
+              className="ml-1 cursor-pointer text-[12.5px] font-medium text-[#003049] underline underline-offset-4 transition-opacity hover:opacity-75"
+            >
+              {clearAllLabel}
+            </button>
+          </div>
+        )}
+
+        {/* Product Grid: Full-width (horizontal) OR Sidebar + Grid (vertical) */}
         {showFilters && filterLayout === 'vertical' ? (
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_1fr]">
+          <div className="mt-5 grid grid-cols-1 gap-8 lg:grid-cols-[240px_1fr]">
             <aside className="hidden lg:block">{verticalFilterSidebar}</aside>
             <div>{productGridInner}</div>
           </div>
         ) : (
-          productGridInner
+          <div className="mt-6">{productGridInner}</div>
         )}
       </div>
 
       {/* 5. Bottom SEO / Collection Internal-Link Directory */}
       {showSeoDirectory && (
-        <section
-          data-block-id="col-seo"
-          data-block-label="SEO Directory"
-          className="mt-16 border-t border-[color:var(--color-hairline)] pt-10"
-        >
+        <section className="mt-16 border-t border-[color:var(--color-hairline)] pt-10">
           <div className="space-y-4">
             {SEO_DIRECTORY.map((group) => (
               <div key={group.title} className="text-[12.5px] leading-relaxed">
@@ -929,7 +859,7 @@ export function PendantsCollectionView({
               </div>
             </div>
             <div className="flex-1 divide-y divide-[color:var(--color-hairline)] overflow-y-auto px-5 py-2">
-              {visibleFilterGroups.map((group) => {
+              {FILTER_GROUPS.map((group) => {
                 const isOpen = !!openMobileGroups[group.id];
                 const selected = selectedFilters[group.id] || [];
                 return (
@@ -949,8 +879,9 @@ export function PendantsCollectionView({
                         {selected.length > 0 ? ` (${selected.length})` : ''}
                       </span>
                       <ChevronDown
-                        className={`h-4 w-4 text-[#003049]/60 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''
-                          }`}
+                        className={`h-4 w-4 text-[#003049]/60 transition-transform duration-200 ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
                       />
                     </button>
                     {isOpen && (

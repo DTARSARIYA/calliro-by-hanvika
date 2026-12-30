@@ -60,7 +60,6 @@ export default function CategoryPage() {
               initialSort={sort}
               bannerSection={heroSection}
               gridSection={gridSection}
-              themeSection={gridSection}
             />
           )}
         </Container>
