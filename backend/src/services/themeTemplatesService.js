@@ -312,17 +312,13 @@ function parseTemplatePayload(jsonStr) {
   }
 }
 
-export function ensureDefaultTemplates(db) {
-  const tableExists = db
-    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'theme_templates'")
-    .get();
+export async function ensureDefaultTemplates(db) {
+  const tableExists = await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'theme_templates'").get();
   if (!tableExists) return;
 
-  runInTransaction(db, () => {
+  await runInTransaction(db, async () => {
     for (const seed of DEFAULT_TEMPLATES_SEED) {
-      const existing = db
-        .prepare('SELECT id FROM theme_templates WHERE resource_type = ? AND handle = ?')
-        .get(seed.resourceType, seed.handle);
+      const existing = await db.prepare('SELECT id FROM theme_templates WHERE resource_type = ? AND handle = ?').get(seed.resourceType, seed.handle);
       if (existing) continue;
 
       let draftJson = JSON.stringify({ sections: seed.sections, settings: null });
@@ -330,9 +326,7 @@ export function ensureDefaultTemplates(db) {
 
       // Migrate existing homepage draft/published layout cleanly (zero data loss)
       if (seed.resourceType === 'home') {
-        const legacy = db
-          .prepare('SELECT draft_json, published_json FROM cms_theme_drafts WHERE page_key = ?')
-          .get('home');
+        const legacy = await db.prepare('SELECT draft_json, published_json FROM cms_theme_drafts WHERE page_key = ?').get('home');
         if (legacy) {
           const d = parseTemplatePayload(legacy.draft_json);
           const p = parseTemplatePayload(legacy.published_json);
@@ -341,7 +335,7 @@ export function ensureDefaultTemplates(db) {
         }
       }
 
-      db.prepare(
+      await db.prepare(
         `INSERT INTO theme_templates (resource_type, handle, name, is_default, draft_json, published_json)
          VALUES (?, ?, ?, 1, ?, ?)`
       ).run(seed.resourceType, seed.handle, seed.name, draftJson, publishedJson);
@@ -349,81 +343,69 @@ export function ensureDefaultTemplates(db) {
   });
 }
 
-function getTotalResourceCount(db, resourceType) {
+async function getTotalResourceCount(db, resourceType) {
   if (resourceType === 'product') {
-    return db.prepare('SELECT COUNT(*) AS c FROM products').get().c;
+    return (await db.prepare('SELECT COUNT(*) AS c FROM products').get()).c;
   }
   if (resourceType === 'collection') {
-    return db.prepare('SELECT COUNT(*) AS c FROM categories').get().c;
+    return (await db.prepare('SELECT COUNT(*) AS c FROM categories').get()).c;
   }
   if (resourceType === 'page') {
-    return db.prepare('SELECT COUNT(*) AS c FROM cms_pages').get().c;
+    return (await db.prepare('SELECT COUNT(*) AS c FROM cms_pages').get()).c;
   }
   if (resourceType === 'article' || resourceType === 'blog') {
-    return db.prepare('SELECT COUNT(*) AS c FROM cms_blog_posts').get().c;
+    return (await db.prepare('SELECT COUNT(*) AS c FROM cms_blog_posts').get()).c;
   }
   return 0;
 }
 
-export function getResourceList(db, resourceType) {
+export async function getResourceList(db, resourceType) {
   if (resourceType === 'product') {
-    return db
-      .prepare(
+    return await db.prepare(
         `SELECT p.id, p.name AS title, p.slug,
                 (SELECT url FROM product_images m WHERE m.product_id = p.id ORDER BY m.display_order ASC, m.id ASC LIMIT 1) AS thumbnail
          FROM products p
          ORDER BY p.id DESC`
-      )
-      .all();
+      ).all();
   }
   if (resourceType === 'collection') {
-    return db
-      .prepare(
+    return await db.prepare(
         `SELECT id, name AS title, slug, image_url AS thumbnail
          FROM categories
          ORDER BY display_order ASC, id ASC`
-      )
-      .all();
+      ).all();
   }
   if (resourceType === 'page') {
-    return db
-      .prepare(
+    return await db.prepare(
         `SELECT id, title, slug, NULL AS thumbnail
          FROM cms_pages
          ORDER BY id ASC`
-      )
-      .all();
+      ).all();
   }
   if (resourceType === 'article' || resourceType === 'blog') {
-    return db
-      .prepare(
+    return await db.prepare(
         `SELECT id, title, slug, cover_image_url AS thumbnail
          FROM cms_blog_posts
          ORDER BY id DESC`
-      )
-      .all();
+      ).all();
   }
   return [];
 }
 
-export function listTemplatesWithCounts(db) {
-  ensureDefaultTemplates(db);
+export async function listTemplatesWithCounts(db) {
+  await ensureDefaultTemplates(db);
 
-  const templates = db
-    .prepare(
+  const templates = await db.prepare(
       `SELECT id, resource_type AS resourceType, handle, name, is_default AS isDefault,
               draft_json AS draftJson, published_json AS publishedJson, updated_at AS updatedAt
        FROM theme_templates
        ORDER BY is_default DESC, id ASC`
-    )
-    .all();
+    ).all();
 
-  const assignments = db
-    .prepare(
+  const assignments = await db.prepare(
       `SELECT resource_type AS resourceType, resource_id AS resourceId, template_id AS templateId
        FROM theme_template_assignments`
-    )
-    .all();
+    ).all();
 
   const explicitByTemplate = new Map();
   const explicitIdsByType = new Map();
@@ -436,11 +418,11 @@ export function listTemplatesWithCounts(db) {
   }
 
   const totalByType = {
-    product: getTotalResourceCount(db, 'product'),
-    collection: getTotalResourceCount(db, 'collection'),
-    page: getTotalResourceCount(db, 'page'),
-    blog: getTotalResourceCount(db, 'blog'),
-    article: getTotalResourceCount(db, 'article'),
+    product: await getTotalResourceCount(db, 'product'),
+    collection: await getTotalResourceCount(db, 'collection'),
+    page: await getTotalResourceCount(db, 'page'),
+    blog: await getTotalResourceCount(db, 'blog'),
+    article: await getTotalResourceCount(db, 'article'),
   };
 
   const grouped = {
@@ -498,39 +480,35 @@ export function listTemplatesWithCounts(db) {
   return { grouped, totals: totalByType, resources };
 }
 
-export function resolveTemplateForStorefront(db, resourceType, slug = null, previewDraft = false) {
-  ensureDefaultTemplates(db);
+export async function resolveTemplateForStorefront(db, resourceType, slug = null, previewDraft = false) {
+  await ensureDefaultTemplates(db);
 
   let templateRow = null;
 
   if (slug && (resourceType === 'product' || resourceType === 'collection' || resourceType === 'page' || resourceType === 'article')) {
     let resourceId = null;
     if (resourceType === 'product') {
-      resourceId = db.prepare('SELECT id FROM products WHERE slug = ?').get(slug)?.id ?? null;
+      resourceId = (await db.prepare('SELECT id FROM products WHERE slug = ?').get(slug))?.id ?? null;
     } else if (resourceType === 'collection') {
-      resourceId = db.prepare('SELECT id FROM categories WHERE slug = ?').get(slug)?.id ?? null;
+      resourceId = (await db.prepare('SELECT id FROM categories WHERE slug = ?').get(slug))?.id ?? null;
     } else if (resourceType === 'page') {
-      resourceId = db.prepare('SELECT id FROM cms_pages WHERE slug = ?').get(slug)?.id ?? null;
+      resourceId = (await db.prepare('SELECT id FROM cms_pages WHERE slug = ?').get(slug))?.id ?? null;
     } else if (resourceType === 'article') {
-      resourceId = db.prepare('SELECT id FROM cms_blog_posts WHERE slug = ?').get(slug)?.id ?? null;
+      resourceId = (await db.prepare('SELECT id FROM cms_blog_posts WHERE slug = ?').get(slug))?.id ?? null;
     }
 
     if (resourceId) {
-      templateRow = db
-        .prepare(
+      templateRow = await db.prepare(
           `SELECT t.* FROM theme_templates t
            JOIN theme_template_assignments a ON a.template_id = t.id
            WHERE a.resource_type = ? AND a.resource_id = ?
            LIMIT 1`
-        )
-        .get(resourceType, resourceId);
+        ).get(resourceType, resourceId);
     }
   }
 
   if (!templateRow) {
-    templateRow = db
-      .prepare('SELECT * FROM theme_templates WHERE resource_type = ? AND is_default = 1 LIMIT 1')
-      .get(resourceType);
+    templateRow = await db.prepare('SELECT * FROM theme_templates WHERE resource_type = ? AND is_default = 1 LIMIT 1').get(resourceType);
   }
 
   if (!templateRow) {
@@ -552,51 +530,41 @@ export function resolveTemplateForStorefront(db, resourceType, slug = null, prev
   };
 }
 
-export function saveTemplateVersionSnapshot(db, templateId, adminUserId = null, note = 'Published snapshot') {
-  const hasTable = db
-    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'theme_versions'")
-    .get();
+export async function saveTemplateVersionSnapshot(db, templateId, adminUserId = null, note = 'Published snapshot') {
+  const hasTable = await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'theme_versions'").get();
   if (!hasTable) return null;
 
-  const row = db
-    .prepare('SELECT id, resource_type, handle, name, draft_json FROM theme_templates WHERE id = ?')
-    .get(templateId);
+  const row = await db.prepare('SELECT id, resource_type, handle, name, draft_json FROM theme_templates WHERE id = ?').get(templateId);
   if (!row) return null;
 
-  const ins = db
-    .prepare(
+  const ins = await db.prepare(
       `INSERT INTO theme_versions (template_id, resource_type, handle, name, snapshot_json, note, created_by)
        VALUES (?, ?, ?, ?, ?, ?, ?)`
-    )
-    .run(row.id, row.resource_type, row.handle, row.name, row.draft_json, note, adminUserId);
+    ).run(row.id, row.resource_type, row.handle, row.name, row.draft_json, note, adminUserId);
   return Number(ins.lastInsertRowid);
 }
 
-export function listTemplateVersions(db, templateId, limit = 20) {
+export async function listTemplateVersions(db, templateId, limit = 20) {
   const hasTable = db
     .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'theme_versions'")
     .get();
   if (!hasTable) return [];
 
-  return db
-    .prepare(
+  return await db.prepare(
       `SELECT id, template_id AS templateId, resource_type AS resourceType, handle, name,
               note, created_by AS createdBy, created_at AS createdAt
        FROM theme_versions
        WHERE template_id = ?
        ORDER BY id DESC
        LIMIT ?`
-    )
-    .all(templateId, limit);
+    ).all(templateId, limit);
 }
 
-export function restoreTemplateVersion(db, templateId, versionId, adminUserId = null) {
-  const version = db
-    .prepare('SELECT id, snapshot_json FROM theme_versions WHERE id = ? AND template_id = ?')
-    .get(versionId, templateId);
+export async function restoreTemplateVersion(db, templateId, versionId, adminUserId = null) {
+  const version = await db.prepare('SELECT id, snapshot_json FROM theme_versions WHERE id = ? AND template_id = ?').get(versionId, templateId);
   if (!version) return null;
 
-  db.prepare(
+  await db.prepare(
     "UPDATE theme_templates SET draft_json = ?, updated_by = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
   ).run(version.snapshot_json, adminUserId, templateId);
 

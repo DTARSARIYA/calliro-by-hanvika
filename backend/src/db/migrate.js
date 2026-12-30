@@ -1,15 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { getDb, runInTransaction } from '../config/db.js';
+import { getDb, initDb, runInTransaction } from '../config/db.js';
 import { env } from '../config/env.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const migrationsDir = path.join(__dirname, 'migrations');
 
-export function runMigrations(db = getDb()) {
-  db.exec(`
+export async function runMigrations(db = getDb()) {
+  await db.exec(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       filename TEXT NOT NULL UNIQUE,
@@ -18,10 +18,7 @@ export function runMigrations(db = getDb()) {
   `);
 
   const applied = new Set(
-    db
-      .prepare('SELECT filename FROM schema_migrations')
-      .all()
-      .map((row) => row.filename)
+    (await db.prepare('SELECT filename FROM schema_migrations').all()).map((row) => row.filename)
   );
 
   const files = fs
@@ -34,9 +31,9 @@ export function runMigrations(db = getDb()) {
   for (const file of files) {
     if (applied.has(file)) continue;
     const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
-    runInTransaction(db, () => {
-      db.exec(sql);
-      db.prepare('INSERT INTO schema_migrations (filename) VALUES (?)').run(file);
+    await runInTransaction(db, async () => {
+      await db.exec(sql);
+      await db.prepare('INSERT INTO schema_migrations (filename) VALUES (?)').run(file);
     });
     newlyApplied.push(file);
   }
@@ -45,8 +42,9 @@ export function runMigrations(db = getDb()) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const applied = runMigrations();
-  console.log(`[Migrate] Database: ${env.dbPath}`);
+  const db = await initDb();
+  const applied = await runMigrations(db);
+  console.log(`[Migrate] Mode: ${db.mode}`);
   if (applied.length === 0) {
     console.log('[Migrate] Already up to date.');
   } else {

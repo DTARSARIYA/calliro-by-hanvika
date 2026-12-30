@@ -4,13 +4,13 @@ import { AppError } from '../middleware/errorHandler.js';
  * Validates and computes coupon discount in INTEGER PAISE.
  * Does NOT invent business coupon policies — reads strictly from `coupons` table.
  */
-export function evaluateCoupon(db, rawCode, orderSubtotalPaise) {
+export async function evaluateCoupon(db, rawCode, orderSubtotalPaise) {
   const code = String(rawCode || '').trim().toUpperCase();
   if (!code) {
     throw new AppError(400, 'COUPON_REQUIRED', 'Please enter a coupon code.');
   }
 
-  const coupon = db.prepare('SELECT * FROM coupons WHERE UPPER(code) = ?').get(code);
+  const coupon = await db.prepare('SELECT * FROM coupons WHERE UPPER(code) = ?').get(code);
   if (!coupon) {
     throw new AppError(404, 'COUPON_NOT_FOUND', `Coupon code "${code}" is invalid.`);
   }

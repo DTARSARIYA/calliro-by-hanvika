@@ -10,7 +10,7 @@ export function isValidIndianPincode(pincode) {
  * Checks pincode delivery serviceability using `serviceable_pincodes` table.
  * Does NOT invent ETAs or courier promises when courier integration is unconfigured.
  */
-export function checkPincodeServiceability(db, rawPincode) {
+export async function checkPincodeServiceability(db, rawPincode) {
   const pincode = String(rawPincode || '').trim();
 
   if (!isValidIndianPincode(pincode)) {
@@ -30,7 +30,7 @@ export function checkPincodeServiceability(db, rawPincode) {
     };
   }
 
-  const row = db
+  const row = await db
     .prepare(
       `SELECT pincode, city, state, state_code, is_serviceable, cod_available, eta_days_min, eta_days_max, source
        FROM serviceable_pincodes

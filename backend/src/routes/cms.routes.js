@@ -23,13 +23,12 @@ const PUBLIC_SETTING_KEYS = [
  * Single cached public bootstrap payload returning global template, active navigation menus,
  * and safe public store settings (zero secrets or admin-only values).
  */
-router.get('/cms/bootstrap', (req, res) => {
+router.get('/cms/bootstrap', async (req, res) => {
   const db = getDb();
   const previewDraft = req.query.preview === 'draft';
-  const globalTemplate = resolveTemplateForStorefront(db, 'global', null, previewDraft);
+  const globalTemplate = await resolveTemplateForStorefront(db, 'global', null, previewDraft);
 
-  const menuRows = db
-    .prepare(
+  const menuRows = await db.prepare(
       'SELECT menu_key AS menuKey, title, items_json AS itemsJson FROM cms_navigation_menus WHERE is_active = 1 ORDER BY menu_key ASC'
     )
     .all();
@@ -48,8 +47,7 @@ router.get('/cms/bootstrap', (req, res) => {
   }
 
   const placeholders = PUBLIC_SETTING_KEYS.map(() => '?').join(', ');
-  const settingRows = db
-    .prepare(`SELECT key, value_json AS valueJson FROM store_settings WHERE key IN (${placeholders})`)
+  const settingRows = await db.prepare(`SELECT key, value_json AS valueJson FROM store_settings WHERE key IN (${placeholders})`)
     .all(...PUBLIC_SETTING_KEYS);
   const publicSettings = {};
   for (const s of settingRows) {
@@ -75,10 +73,9 @@ router.get('/cms/bootstrap', (req, res) => {
  * GET /api/v1/cms/home
  * Public endpoint returning active homepage CMS sections ordered by display_order.
  */
-router.get('/cms/home', (_req, res) => {
+router.get('/cms/home', async (_req, res) => {
   const db = getDb();
-  const rows = db
-    .prepare(
+  const rows = await db.prepare(
       `SELECT id, section_type AS sectionType, title, subtitle, media_url AS mediaUrl,
               cta_label AS ctaLabel, cta_href AS ctaHref, config_json AS configJson,
               display_order AS displayOrder
@@ -97,20 +94,19 @@ router.get('/cms/home', (_req, res) => {
 });
 
 /** GET /api/v1/cms/theme-template/:resourceType — Storefront template resolver (?slug=&preview=draft) */
-router.get('/cms/theme-template/:resourceType', (req, res) => {
+router.get('/cms/theme-template/:resourceType', async (req, res) => {
   const db = getDb();
   const resourceType = String(req.params.resourceType);
   const slug = req.query.slug ? String(req.query.slug) : null;
   const previewDraft = req.query.preview === 'draft';
-  const resolved = resolveTemplateForStorefront(db, resourceType, slug, previewDraft);
+  const resolved = await resolveTemplateForStorefront(db, resourceType, slug, previewDraft);
   return sendSuccess(res, resolved);
 });
 
 /** GET /api/v1/cms/theme/:pageKey — Published theme builder layout */
-router.get('/cms/theme/:pageKey', (req, res) => {
+router.get('/cms/theme/:pageKey', async (req, res) => {
   const db = getDb();
-  const row = db
-    .prepare('SELECT published_json AS publishedJson, updated_at AS updatedAt FROM cms_theme_drafts WHERE page_key = ?')
+  const row = await db.prepare('SELECT published_json AS publishedJson, updated_at AS updatedAt FROM cms_theme_drafts WHERE page_key = ?')
     .get(String(req.params.pageKey));
   if (!row) {
     return sendSuccess(res, { pageKey: String(req.params.pageKey), sections: [], settings: null, updatedAt: null });
@@ -127,7 +123,7 @@ router.get('/cms/theme/:pageKey', (req, res) => {
 });
 
 /** GET /api/v1/cms/pages/:slug — Published CMS page */
-router.get('/cms/pages/:slug', (req, res, next) => {
+router.get('/cms/pages/:slug', async (req, res, next) => {
   const row = getDb()
     .prepare(
       `SELECT id, slug, title, excerpt, body_html AS bodyHtml, template,
@@ -140,7 +136,7 @@ router.get('/cms/pages/:slug', (req, res, next) => {
 });
 
 /** GET /api/v1/cms/blog — Published Style Guide / Blog articles */
-router.get('/cms/blog', (_req, res) => {
+router.get('/cms/blog', async (_req, res) => {
   const rows = getDb()
     .prepare(
       `SELECT id, slug, title, excerpt, cover_image_url AS coverImageUrl, author_name AS authorName,
@@ -153,7 +149,7 @@ router.get('/cms/blog', (_req, res) => {
 });
 
 /** GET /api/v1/cms/blog/:slug — Single published article */
-router.get('/cms/blog/:slug', (req, res, next) => {
+router.get('/cms/blog/:slug', async (req, res, next) => {
   const r = getDb()
     .prepare(
       `SELECT id, slug, title, excerpt, body_html AS bodyHtml, cover_image_url AS coverImageUrl,
@@ -167,7 +163,7 @@ router.get('/cms/blog/:slug', (req, res, next) => {
 });
 
 /** GET /api/v1/cms/menus/:menuKey — Active navigation menu */
-router.get('/cms/menus/:menuKey', (req, res) => {
+router.get('/cms/menus/:menuKey', async (req, res) => {
   const row = getDb()
     .prepare(
       'SELECT menu_key AS menuKey, title, items_json AS itemsJson FROM cms_navigation_menus WHERE menu_key = ? AND is_active = 1'
@@ -178,10 +174,9 @@ router.get('/cms/menus/:menuKey', (req, res) => {
 });
 
 /** GET /api/v1/cms/looks — Published Curated Looks with hotspots */
-router.get('/cms/looks', (_req, res) => {
+router.get('/cms/looks', async (_req, res) => {
   const db = getDb();
-  const looks = db
-    .prepare(
+  const looks = await db.prepare(
       `SELECT id, title, subtitle, image_url AS imageUrl, display_order AS displayOrder
        FROM cms_curated_looks WHERE status = 'published' AND is_active = 1
        ORDER BY display_order ASC, id ASC`
@@ -199,7 +194,7 @@ router.get('/cms/looks', (_req, res) => {
 });
 
 /** GET /api/v1/cms/faqs — Active FAQs */
-router.get('/cms/faqs', (_req, res) => {
+router.get('/cms/faqs', async (_req, res) => {
   const rows = getDb()
     .prepare(
       'SELECT id, question, answer, category, product_id AS productId FROM cms_faqs WHERE is_active = 1 ORDER BY category ASC, display_order ASC'
@@ -209,12 +204,11 @@ router.get('/cms/faqs', (_req, res) => {
 });
 
 /** GET /api/v1/cms/reviews — Approved reviews (optionally filtered by productId) */
-router.get('/cms/reviews', (req, res) => {
+router.get('/cms/reviews', async (req, res) => {
   const db = getDb();
   const productId = req.query.productId ? Number(req.query.productId) : null;
   const rows = productId
-    ? db
-        .prepare(
+    ? await db.prepare(
           `SELECT id, product_id AS productId, customer_name AS customerName, rating, title, body,
                   admin_reply AS adminReply, created_at AS createdAt
            FROM cms_reviews
@@ -222,8 +216,7 @@ router.get('/cms/reviews', (req, res) => {
            ORDER BY is_featured DESC, id DESC`
         )
         .all(productId)
-    : db
-        .prepare(
+    : await db.prepare(
           `SELECT id, product_id AS productId, customer_name AS customerName, rating, title, body,
                   admin_reply AS adminReply, created_at AS createdAt
            FROM cms_reviews
@@ -247,11 +240,10 @@ const publicReviewSchema = z.object({
 });
 
 /** POST /api/v1/cms/reviews — Submit a customer review (pending moderation) */
-router.post('/cms/reviews', validate({ body: publicReviewSchema }), (req, res) => {
+router.post('/cms/reviews', validate({ body: publicReviewSchema }), async (req, res) => {
   const db = getDb();
   const { productId, customerName, rating, title, body } = req.body;
-  const ins = db
-    .prepare(
+  const ins = await db.prepare(
       `INSERT INTO cms_reviews (product_id, customer_name, rating, title, body, status)
        VALUES (?, ?, ?, ?, ?, 'pending')`
     )

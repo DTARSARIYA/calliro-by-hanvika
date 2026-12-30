@@ -53,59 +53,49 @@ const CONTENT_WRITE = ['super_admin', 'catalog_manager'];
 // ============================================================
 // 1. GLOBAL COMMAND SEARCH (Ctrl+K)
 // ============================================================
-router.get('/admin/search', requireRole(...ALL_ROLES), (req, res) => {
+router.get('/admin/search', requireRole(...ALL_ROLES), async (req, res) => {
   const db = getDb();
   const q = String(req.query.q || '').trim();
   const like = `%${q}%`;
 
   const products = q
-    ? db
-        .prepare(
+    ? await db.prepare(
           `SELECT id, name, slug, status FROM products
            WHERE name LIKE ? OR slug LIKE ?
            ORDER BY id DESC LIMIT 6`
-        )
-        .all(like, like)
-    : db.prepare('SELECT id, name, slug, status FROM products ORDER BY id DESC LIMIT 4').all();
+        ).all(like, like)
+    : await db.prepare('SELECT id, name, slug, status FROM products ORDER BY id DESC LIMIT 4').all();
 
   const orders = q
-    ? db
-        .prepare(
+    ? await db.prepare(
           `SELECT id, order_number AS orderNumber, status, total_paise AS totalPaise
            FROM orders WHERE order_number LIKE ?
            ORDER BY id DESC LIMIT 5`
-        )
-        .all(like)
+        ).all(like)
     : [];
 
   const customers = q
-    ? db
-        .prepare(
+    ? await db.prepare(
           `SELECT id, full_name AS fullName, email, phone FROM customers
            WHERE full_name LIKE ? OR email LIKE ? OR phone LIKE ?
            ORDER BY id DESC LIMIT 5`
-        )
-        .all(like, like, like)
+        ).all(like, like, like)
     : [];
 
   const pages = q
-    ? db
-        .prepare(
+    ? await db.prepare(
           `SELECT id, title, slug, status FROM cms_pages
            WHERE title LIKE ? OR slug LIKE ?
            ORDER BY id DESC LIMIT 5`
-        )
-        .all(like, like)
+        ).all(like, like)
     : [];
 
   const posts = q
-    ? db
-        .prepare(
+    ? await db.prepare(
           `SELECT id, title, slug, status FROM cms_blog_posts
            WHERE title LIKE ? OR slug LIKE ?
            ORDER BY id DESC LIMIT 5`
-        )
-        .all(like, like)
+        ).all(like, like)
     : [];
 
   return sendSuccess(res, { products, orders, customers, pages, posts });
@@ -114,20 +104,12 @@ router.get('/admin/search', requireRole(...ALL_ROLES), (req, res) => {
 // ============================================================
 // 2. NOTIFICATIONS (Real Pending Items Only)
 // ============================================================
-router.get('/admin/notifications', requireRole(...ALL_ROLES), (_req, res) => {
+router.get('/admin/notifications', requireRole(...ALL_ROLES), async (_req, res) => {
   const db = getDb();
-  const unfulfilledOrders = db
-    .prepare("SELECT COUNT(*) AS c FROM orders WHERE status IN ('pending_payment', 'confirmed', 'crafting')")
-    .get().c;
-  const pendingAppointments = db
-    .prepare("SELECT COUNT(*) AS c FROM appointments WHERE status = 'pending'")
-    .get().c;
-  const newCustomRequests = db
-    .prepare("SELECT COUNT(*) AS c FROM custom_ring_builds WHERE status = 'new'")
-    .get().c;
-  const pendingReviews = db
-    .prepare("SELECT COUNT(*) AS c FROM cms_reviews WHERE status = 'pending'")
-    .get().c;
+  const unfulfilledOrders = (await db.prepare("SELECT COUNT(*) AS c FROM orders WHERE status IN ('pending_payment', 'confirmed', 'crafting')").get()).c;
+  const pendingAppointments = (await db.prepare("SELECT COUNT(*) AS c FROM appointments WHERE status = 'pending'").get()).c;
+  const newCustomRequests = (await db.prepare("SELECT COUNT(*) AS c FROM custom_ring_builds WHERE status = 'new'").get()).c;
+  const pendingReviews = (await db.prepare("SELECT COUNT(*) AS c FROM cms_reviews WHERE status = 'pending'").get()).c;
 
   return sendSuccess(res, {
     total: unfulfilledOrders + pendingAppointments + newCustomRequests + pendingReviews,
@@ -143,14 +125,13 @@ router.get('/admin/notifications', requireRole(...ALL_ROLES), (_req, res) => {
 // ============================================================
 // 3. FAST INVENTORY MANAGER
 // ============================================================
-router.get('/admin/inventory', requireRole(...ALL_ROLES), (req, res) => {
+router.get('/admin/inventory', requireRole(...ALL_ROLES), async (req, res) => {
   const db = getDb();
   const search = String(req.query.q || '').trim();
   const where = search ? 'WHERE (v.sku LIKE ? OR p.name LIKE ?)' : '';
   const params = search ? [`%${search}%`, `%${search}%`] : [];
 
-  const rows = db
-    .prepare(
+  const rows = (await db.prepare(
       `SELECT v.id, v.product_id AS productId, p.name AS productName, p.slug AS productSlug,
               c.name AS categoryName, v.sku, v.metal_type AS metalType, v.metal_purity AS metalPurity,
               v.ring_size AS ringSize, v.stock_qty AS stockQty, v.is_ready_to_ship AS isReadyToShip,
@@ -160,8 +141,7 @@ router.get('/admin/inventory', requireRole(...ALL_ROLES), (req, res) => {
        JOIN categories c ON c.id = p.category_id
        ${where}
        ORDER BY v.stock_qty ASC, p.name ASC`
-    )
-    .all(...params)
+    ).all(...params))
     .map((r) => ({ ...r, isReadyToShip: r.isReadyToShip === 1, isActive: r.isActive === 1 }));
 
   return sendSuccess(res, rows, { total: rows.length });
@@ -176,24 +156,20 @@ router.patch(
   '/admin/inventory/:variantId',
   requireRole(...CONTENT_WRITE),
   validate({ body: inventoryPatchSchema }),
-  (req, res, next) => {
+  async (req, res, next) => {
     const db = getDb();
     const id = Number(req.params.variantId);
     const { stockQty, isReadyToShip } = req.body;
     const upd =
       isReadyToShip === undefined
-        ? db
-            .prepare(
+        ? await db.prepare(
               "UPDATE product_variants SET stock_qty = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
-            )
-            .run(stockQty, id)
-        : db
-            .prepare(
+            ).run(stockQty, id)
+        : await db.prepare(
               "UPDATE product_variants SET stock_qty = ?, is_ready_to_ship = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
-            )
-            .run(stockQty, isReadyToShip ? 1 : 0, id);
+            ).run(stockQty, isReadyToShip ? 1 : 0, id);
     if (upd.changes === 0) return next(new AppError(404, 'VARIANT_NOT_FOUND', 'Variant not found.'));
-    logAdminAction(db, {
+    await logAdminAction(db, {
       adminUserId: req.admin.sub,
       action: 'inventory.update',
       entityType: 'product_variant',
@@ -218,7 +194,7 @@ const pageSchema = z.object({
   seoDescription: z.string().trim().max(320).optional().nullable(),
 });
 
-router.get('/admin/cms/pages', requireRole(...ALL_ROLES), (_req, res) => {
+router.get('/admin/cms/pages', requireRole(...ALL_ROLES), async (_req, res) => {
   const rows = getDb()
     .prepare(
       `SELECT id, slug, title, excerpt, body_html AS bodyHtml, template, status,
@@ -230,7 +206,7 @@ router.get('/admin/cms/pages', requireRole(...ALL_ROLES), (_req, res) => {
   return sendSuccess(res, rows, { total: rows.length });
 });
 
-router.get('/admin/cms/pages/:id', requireRole(...ALL_ROLES), (req, res, next) => {
+router.get('/admin/cms/pages/:id', requireRole(...ALL_ROLES), async (req, res, next) => {
   const row = getDb()
     .prepare(
       `SELECT id, slug, title, excerpt, body_html AS bodyHtml, template, status,
@@ -243,17 +219,15 @@ router.get('/admin/cms/pages/:id', requireRole(...ALL_ROLES), (req, res, next) =
   return sendSuccess(res, row);
 });
 
-router.post('/admin/cms/pages', requireRole(...CONTENT_WRITE), validate({ body: pageSchema }), (req, res, next) => {
+router.post('/admin/cms/pages', requireRole(...CONTENT_WRITE), validate({ body: pageSchema }), async (req, res, next) => {
   const db = getDb();
   const b = req.body;
   try {
     const publishedAt = b.status === 'published' ? new Date().toISOString() : null;
-    const ins = db
-      .prepare(
+    const ins = await db.prepare(
         `INSERT INTO cms_pages (slug, title, excerpt, body_html, template, status, seo_title, seo_description, published_at, updated_by)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      )
-      .run(
+      ).run(
         b.slug,
         b.title,
         b.excerpt || null,
@@ -265,7 +239,7 @@ router.post('/admin/cms/pages', requireRole(...CONTENT_WRITE), validate({ body: 
         publishedAt,
         req.admin.sub
       );
-    logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_page.create', entityType: 'cms_page', entityId: ins.lastInsertRowid, meta: { slug: b.slug } });
+    await logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_page.create', entityType: 'cms_page', entityId: ins.lastInsertRowid, meta: { slug: b.slug } });
     return sendSuccess(res, { id: ins.lastInsertRowid, ...b, publishedAt }, undefined, 201);
   } catch (err) {
     if (String(err.message).includes('UNIQUE')) {
@@ -275,15 +249,15 @@ router.post('/admin/cms/pages', requireRole(...CONTENT_WRITE), validate({ body: 
   }
 });
 
-router.put('/admin/cms/pages/:id', requireRole(...CONTENT_WRITE), validate({ body: pageSchema }), (req, res, next) => {
+router.put('/admin/cms/pages/:id', requireRole(...CONTENT_WRITE), validate({ body: pageSchema }), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
   const b = req.body;
   try {
-    const existing = db.prepare('SELECT published_at FROM cms_pages WHERE id = ?').get(id);
+    const existing = await db.prepare('SELECT published_at FROM cms_pages WHERE id = ?').get(id);
     if (!existing) return next(new AppError(404, 'PAGE_NOT_FOUND', 'Page not found.'));
     const publishedAt = b.status === 'published' ? existing.published_at || new Date().toISOString() : null;
-    db.prepare(
+    await db.prepare(
       `UPDATE cms_pages
        SET slug = ?, title = ?, excerpt = ?, body_html = ?, template = ?, status = ?,
            seo_title = ?, seo_description = ?, published_at = ?, updated_by = ?,
@@ -302,7 +276,7 @@ router.put('/admin/cms/pages/:id', requireRole(...CONTENT_WRITE), validate({ bod
       req.admin.sub,
       id
     );
-    logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_page.update', entityType: 'cms_page', entityId: id });
+    await logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_page.update', entityType: 'cms_page', entityId: id });
     return sendSuccess(res, { id, ...b, publishedAt });
   } catch (err) {
     if (String(err.message).includes('UNIQUE')) {
@@ -312,12 +286,12 @@ router.put('/admin/cms/pages/:id', requireRole(...CONTENT_WRITE), validate({ bod
   }
 });
 
-router.delete('/admin/cms/pages/:id', requireRole('super_admin'), (req, res, next) => {
+router.delete('/admin/cms/pages/:id', requireRole('super_admin'), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
-  const del = db.prepare('DELETE FROM cms_pages WHERE id = ?').run(id);
+  const del = await db.prepare('DELETE FROM cms_pages WHERE id = ?').run(id);
   if (del.changes === 0) return next(new AppError(404, 'PAGE_NOT_FOUND', 'Page not found.'));
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_page.delete', entityType: 'cms_page', entityId: id });
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_page.delete', entityType: 'cms_page', entityId: id });
   return sendSuccess(res, { deleted: true });
 });
 
@@ -338,7 +312,7 @@ const blogSchema = z.object({
   seoDescription: z.string().trim().max(320).optional().nullable(),
 });
 
-router.get('/admin/cms/blog', requireRole(...ALL_ROLES), (_req, res) => {
+router.get('/admin/cms/blog', requireRole(...ALL_ROLES), async (_req, res) => {
   const rows = getDb()
     .prepare(
       `SELECT id, slug, title, excerpt, body_html AS bodyHtml, cover_image_url AS coverImageUrl,
@@ -352,7 +326,7 @@ router.get('/admin/cms/blog', requireRole(...ALL_ROLES), (_req, res) => {
   return sendSuccess(res, rows, { total: rows.length });
 });
 
-router.get('/admin/cms/blog/:id', requireRole(...ALL_ROLES), (req, res, next) => {
+router.get('/admin/cms/blog/:id', requireRole(...ALL_ROLES), async (req, res, next) => {
   const r = getDb()
     .prepare(
       `SELECT id, slug, title, excerpt, body_html AS bodyHtml, cover_image_url AS coverImageUrl,
@@ -366,17 +340,15 @@ router.get('/admin/cms/blog/:id', requireRole(...ALL_ROLES), (req, res, next) =>
   return sendSuccess(res, { ...r, tags: JSON.parse(r.tagsJson || '[]'), tagsJson: undefined });
 });
 
-router.post('/admin/cms/blog', requireRole(...CONTENT_WRITE), validate({ body: blogSchema }), (req, res, next) => {
+router.post('/admin/cms/blog', requireRole(...CONTENT_WRITE), validate({ body: blogSchema }), async (req, res, next) => {
   const db = getDb();
   const b = req.body;
   try {
     const publishedAt = b.status === 'published' ? new Date().toISOString() : null;
-    const ins = db
-      .prepare(
+    const ins = await db.prepare(
         `INSERT INTO cms_blog_posts (slug, title, excerpt, body_html, cover_image_url, author_name, category, tags_json, status, seo_title, seo_description, published_at, updated_by)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      )
-      .run(
+      ).run(
         b.slug,
         b.title,
         b.excerpt || null,
@@ -391,7 +363,7 @@ router.post('/admin/cms/blog', requireRole(...CONTENT_WRITE), validate({ body: b
         publishedAt,
         req.admin.sub
       );
-    logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_blog.create', entityType: 'cms_blog_post', entityId: ins.lastInsertRowid });
+    await logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_blog.create', entityType: 'cms_blog_post', entityId: ins.lastInsertRowid });
     return sendSuccess(res, { id: ins.lastInsertRowid, ...b, publishedAt }, undefined, 201);
   } catch (err) {
     if (String(err.message).includes('UNIQUE')) {
@@ -401,15 +373,15 @@ router.post('/admin/cms/blog', requireRole(...CONTENT_WRITE), validate({ body: b
   }
 });
 
-router.put('/admin/cms/blog/:id', requireRole(...CONTENT_WRITE), validate({ body: blogSchema }), (req, res, next) => {
+router.put('/admin/cms/blog/:id', requireRole(...CONTENT_WRITE), validate({ body: blogSchema }), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
   const b = req.body;
   try {
-    const existing = db.prepare('SELECT published_at FROM cms_blog_posts WHERE id = ?').get(id);
+    const existing = await db.prepare('SELECT published_at FROM cms_blog_posts WHERE id = ?').get(id);
     if (!existing) return next(new AppError(404, 'POST_NOT_FOUND', 'Article not found.'));
     const publishedAt = b.status === 'published' ? existing.published_at || new Date().toISOString() : null;
-    db.prepare(
+    await db.prepare(
       `UPDATE cms_blog_posts
        SET slug = ?, title = ?, excerpt = ?, body_html = ?, cover_image_url = ?,
            author_name = ?, category = ?, tags_json = ?, status = ?, seo_title = ?,
@@ -432,7 +404,7 @@ router.put('/admin/cms/blog/:id', requireRole(...CONTENT_WRITE), validate({ body
       req.admin.sub,
       id
     );
-    logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_blog.update', entityType: 'cms_blog_post', entityId: id });
+    await logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_blog.update', entityType: 'cms_blog_post', entityId: id });
     return sendSuccess(res, { id, ...b, publishedAt });
   } catch (err) {
     if (String(err.message).includes('UNIQUE')) {
@@ -442,11 +414,11 @@ router.put('/admin/cms/blog/:id', requireRole(...CONTENT_WRITE), validate({ body
   }
 });
 
-router.delete('/admin/cms/blog/:id', requireRole('super_admin'), (req, res, next) => {
+router.delete('/admin/cms/blog/:id', requireRole('super_admin'), async (req, res, next) => {
   const db = getDb();
-  const del = db.prepare('DELETE FROM cms_blog_posts WHERE id = ?').run(Number(req.params.id));
+  const del = await db.prepare('DELETE FROM cms_blog_posts WHERE id = ?').run(Number(req.params.id));
   if (del.changes === 0) return next(new AppError(404, 'POST_NOT_FOUND', 'Article not found.'));
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_blog.delete', entityType: 'cms_blog_post', entityId: req.params.id });
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_blog.delete', entityType: 'cms_blog_post', entityId: req.params.id });
   return sendSuccess(res, { deleted: true });
 });
 
@@ -477,7 +449,7 @@ const menuUpdateSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
-router.get('/admin/cms/menus', requireRole(...ALL_ROLES), (_req, res) => {
+router.get('/admin/cms/menus', requireRole(...ALL_ROLES), async (_req, res) => {
   const rows = getDb()
     .prepare(
       `SELECT id, menu_key AS menuKey, title, items_json AS itemsJson, is_active AS isActive, updated_at AS updatedAt
@@ -488,11 +460,11 @@ router.get('/admin/cms/menus', requireRole(...ALL_ROLES), (_req, res) => {
   return sendSuccess(res, rows);
 });
 
-router.put('/admin/cms/menus/:menuKey', requireRole(...CONTENT_WRITE), validate({ body: menuUpdateSchema }), (req, res) => {
+router.put('/admin/cms/menus/:menuKey', requireRole(...CONTENT_WRITE), validate({ body: menuUpdateSchema }), async (req, res) => {
   const db = getDb();
   const menuKey = String(req.params.menuKey);
   const b = req.body;
-  db.prepare(
+  await db.prepare(
     `INSERT INTO cms_navigation_menus (menu_key, title, items_json, is_active, updated_by, updated_at)
      VALUES (?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
      ON CONFLICT(menu_key) DO UPDATE SET
@@ -502,7 +474,7 @@ router.put('/admin/cms/menus/:menuKey', requireRole(...CONTENT_WRITE), validate(
        updated_by = excluded.updated_by,
        updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
   ).run(menuKey, b.title, JSON.stringify(b.items), b.isActive ? 1 : 0, req.admin.sub);
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_menu.upsert', entityType: 'cms_navigation_menu', meta: { menuKey } });
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_menu.upsert', entityType: 'cms_navigation_menu', meta: { menuKey } });
   return sendSuccess(res, { menuKey, ...b });
 });
 
@@ -520,7 +492,7 @@ const mediaCreateSchema = z.object({
   folder: z.string().trim().min(1).max(60).default('general'),
 });
 
-router.get('/admin/cms/media', requireRole(...ALL_ROLES), (req, res) => {
+router.get('/admin/cms/media', requireRole(...ALL_ROLES), async (req, res) => {
   const db = getDb();
   const q = String(req.query.q || '').trim();
   const typeFilter = String(req.query.type || '').trim().toLowerCase();
@@ -535,13 +507,11 @@ router.get('/admin/cms/media', requireRole(...ALL_ROLES), (req, res) => {
     params.push(typeFilter);
   }
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
-  const rows = db
-    .prepare(
+  const rows = await db.prepare(
       `SELECT id, filename, url, mime_type AS mimeType, media_type AS mediaType,
               size_bytes AS sizeBytes, width, height, alt_text AS altText, folder, created_at AS createdAt
        FROM cms_media_assets ${where} ORDER BY id DESC`
-    )
-    .all(...params);
+    ).all(...params);
   return sendSuccess(res, rows, { total: rows.length });
 });
 
@@ -622,12 +592,10 @@ router.post('/admin/cms/media/upload', requireRole(...CONTENT_WRITE), validate({
       url = `/uploads/media/${safeName}`;
     }
 
-    const ins = db
-      .prepare(
+    const ins = await db.prepare(
         `INSERT INTO cms_media_assets (filename, url, mime_type, media_type, size_bytes, width, height, alt_text, folder, created_by)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      )
-      .run(
+      ).run(
         originalFilename,
         url,
         mimeType,
@@ -640,7 +608,7 @@ router.post('/admin/cms/media/upload', requireRole(...CONTENT_WRITE), validate({
         req.admin.sub
       );
 
-    logAdminAction(db, {
+    await logAdminAction(db, {
       adminUserId: req.admin.sub,
       action: 'cms_media.upload',
       entityType: 'cms_media_asset',
@@ -672,7 +640,7 @@ router.post('/admin/cms/media/upload', requireRole(...CONTENT_WRITE), validate({
   }
 });
 
-router.post('/admin/cms/media/sync-local', requireRole(...CONTENT_WRITE), (req, res, next) => {
+router.post('/admin/cms/media/sync-local', requireRole(...CONTENT_WRITE), async (req, res, next) => {
   try {
     const db = getDb();
     if (!fs.existsSync(LOCAL_PUBLIC_IMAGES_DIR)) {
@@ -708,32 +676,30 @@ router.post('/admin/cms/media/sync-local', requireRole(...CONTENT_WRITE), (req, 
               ? 'occasions'
               : 'general';
       const altText = path.basename(file, ext).replace(/[-_]+/g, ' ');
-      const info = insStmt.run(file, url, mimeByExt[ext], stat.size, altText, folder, req.admin.sub);
+      const info = await insStmt.run(file, url, mimeByExt[ext], stat.size, altText, folder, req.admin.sub);
       if (info.changes > 0) added++;
       else skipped++;
     }
 
-    logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_media.sync_local', entityType: 'cms_media_asset', meta: { added, skipped } });
+    await logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_media.sync_local', entityType: 'cms_media_asset', meta: { added, skipped } });
     return sendSuccess(res, { added, skipped, total: files.length });
   } catch (err) {
     return next(err);
   }
 });
 
-router.post('/admin/cms/media', requireRole(...CONTENT_WRITE), validate({ body: mediaCreateSchema }), (req, res, next) => {
+router.post('/admin/cms/media', requireRole(...CONTENT_WRITE), validate({ body: mediaCreateSchema }), async (req, res, next) => {
   const db = getDb();
   const b = req.body;
   if (!/^(\/|https?:\/\/)/i.test(b.url)) {
     return next(new AppError(400, 'INVALID_URL', 'Media URL must start with "/", "http://", or "https://".'));
   }
   try {
-    const ins = db
-      .prepare(
+    const ins = await db.prepare(
         `INSERT INTO cms_media_assets (filename, url, mime_type, size_bytes, width, height, alt_text, folder, created_by)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      )
-      .run(b.filename, b.url, b.mimeType, b.sizeBytes ?? null, b.width ?? null, b.height ?? null, b.altText || null, b.folder, req.admin.sub);
-    logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_media.create', entityType: 'cms_media_asset', entityId: ins.lastInsertRowid });
+      ).run(b.filename, b.url, b.mimeType, b.sizeBytes ?? null, b.width ?? null, b.height ?? null, b.altText || null, b.folder, req.admin.sub);
+    await logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_media.create', entityType: 'cms_media_asset', entityId: ins.lastInsertRowid });
     return sendSuccess(res, { id: ins.lastInsertRowid, ...b }, undefined, 201);
   } catch (err) {
     if (String(err.message).includes('UNIQUE')) {
@@ -743,14 +709,12 @@ router.post('/admin/cms/media', requireRole(...CONTENT_WRITE), validate({ body: 
   }
 });
 
-router.patch('/admin/cms/media/:id', requireRole(...CONTENT_WRITE), (req, res, next) => {
+router.patch('/admin/cms/media/:id', requireRole(...CONTENT_WRITE), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
   const altText = typeof req.body?.altText === 'string' ? req.body.altText.trim().slice(0, 240) : null;
   const folder = typeof req.body?.folder === 'string' ? req.body.folder.trim().slice(0, 60) : null;
-  const upd = db
-    .prepare('UPDATE cms_media_assets SET alt_text = COALESCE(?, alt_text), folder = COALESCE(?, folder) WHERE id = ?')
-    .run(altText, folder, id);
+  const upd = await db.prepare('UPDATE cms_media_assets SET alt_text = COALESCE(?, alt_text), folder = COALESCE(?, folder) WHERE id = ?').run(altText, folder, id);
   if (upd.changes === 0) return next(new AppError(404, 'MEDIA_NOT_FOUND', 'Media asset not found.'));
   return sendSuccess(res, { id, altText, folder });
 });
@@ -758,12 +722,12 @@ router.patch('/admin/cms/media/:id', requireRole(...CONTENT_WRITE), (req, res, n
 router.delete('/admin/cms/media/:id', requireRole('super_admin'), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
-  const asset = db.prepare('SELECT id, url, media_type AS mediaType FROM cms_media_assets WHERE id = ?').get(id);
+  const asset = await db.prepare('SELECT id, url, media_type AS mediaType FROM cms_media_assets WHERE id = ?').get(id);
   if (!asset) return next(new AppError(404, 'MEDIA_NOT_FOUND', 'Media asset not found.'));
 
-  const productRefs = db.prepare('SELECT COUNT(*) AS c FROM product_images WHERE url = ?').get(asset.url).c;
-  const lookRefs = db.prepare('SELECT COUNT(*) AS c FROM cms_curated_looks WHERE image_url = ?').get(asset.url).c;
-  const cmsRefs = db.prepare('SELECT COUNT(*) AS c FROM cms_sections WHERE media_url = ?').get(asset.url).c;
+  const productRefs = (await db.prepare('SELECT COUNT(*) AS c FROM product_images WHERE url = ?').get(asset.url)).c;
+  const lookRefs = (await db.prepare('SELECT COUNT(*) AS c FROM cms_curated_looks WHERE image_url = ?').get(asset.url)).c;
+  const cmsRefs = (await db.prepare('SELECT COUNT(*) AS c FROM cms_sections WHERE media_url = ?').get(asset.url)).c;
   const totalRefs = productRefs + lookRefs + cmsRefs;
   if (totalRefs > 0 && req.query.force !== '1') {
     return next(
@@ -774,11 +738,14 @@ router.delete('/admin/cms/media/:id', requireRole('super_admin'), async (req, re
       )
     );
   }
-  db.prepare('DELETE FROM cms_media_assets WHERE id = ?').run(id);
+  await db.prepare('DELETE FROM cms_media_assets WHERE id = ?').run(id);
+  if (asset.url && /^https?:\/\/res\.cloudinary\.com\//i.test(asset.url)) {
+    await deleteFromCloudinary(asset.url, 'image');
+  }
   if (asset.url && /^https?:\/\/res\.cloudinary\.com\//i.test(asset.url)) {
     await deleteFromCloudinary(asset.url, asset.mediaType === 'video' ? 'video' : 'image');
   }
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_media.delete', entityType: 'cms_media_asset', entityId: id });
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_media.delete', entityType: 'cms_media_asset', entityId: id });
   return sendSuccess(res, { deleted: true });
 });
 
@@ -807,15 +774,13 @@ const hotspotsSchema = z.object({
   ),
 });
 
-function loadLooksWithHotspots(db, onlyPublished = false) {
+async function loadLooksWithHotspots(db, onlyPublished = false) {
   const where = onlyPublished ? "WHERE status = 'published' AND is_active = 1" : '';
-  const looks = db
-    .prepare(
+  const looks = (await db.prepare(
       `SELECT id, title, subtitle, image_url AS imageUrl, status, is_active AS isActive,
               display_order AS displayOrder, updated_at AS updatedAt
        FROM cms_curated_looks ${where} ORDER BY display_order ASC, id ASC`
-    )
-    .all()
+    ).all())
     .map((l) => ({ ...l, isActive: l.isActive === 1 }));
 
   const hsStmt = db.prepare(
@@ -828,70 +793,68 @@ function loadLooksWithHotspots(db, onlyPublished = false) {
      ORDER BY h.display_order ASC, h.id ASC`
   );
 
-  return looks.map((l) => ({ ...l, hotspots: hsStmt.all(l.id) }));
+  const out = [];
+  for (const l of looks) {
+    out.push({ ...l, hotspots: await hsStmt.all(l.id) });
+  }
+  return out;
 }
 
-router.get('/admin/cms/looks', requireRole(...ALL_ROLES), (_req, res) => {
-  return sendSuccess(res, loadLooksWithHotspots(getDb(), false));
+router.get('/admin/cms/looks', requireRole(...ALL_ROLES), async (_req, res) => {
+  return sendSuccess(res, await loadLooksWithHotspots(getDb(), false));
 });
 
-router.post('/admin/cms/looks', requireRole(...CONTENT_WRITE), validate({ body: lookSchema }), (req, res) => {
+router.post('/admin/cms/looks', requireRole(...CONTENT_WRITE), validate({ body: lookSchema }), async (req, res) => {
   const db = getDb();
   const b = req.body;
-  const ins = db
-    .prepare(
+  const ins = await db.prepare(
       `INSERT INTO cms_curated_looks (title, subtitle, image_url, status, is_active, display_order, updated_by)
        VALUES (?, ?, ?, ?, ?, ?, ?)`
-    )
-    .run(b.title, b.subtitle || null, b.imageUrl, b.status, b.isActive ? 1 : 0, b.displayOrder, req.admin.sub);
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_look.create', entityType: 'cms_curated_look', entityId: ins.lastInsertRowid });
+    ).run(b.title, b.subtitle || null, b.imageUrl, b.status, b.isActive ? 1 : 0, b.displayOrder, req.admin.sub);
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_look.create', entityType: 'cms_curated_look', entityId: ins.lastInsertRowid });
   return sendSuccess(res, { id: ins.lastInsertRowid, ...b, hotspots: [] }, undefined, 201);
 });
 
-router.put('/admin/cms/looks/:id', requireRole(...CONTENT_WRITE), validate({ body: lookSchema }), (req, res, next) => {
+router.put('/admin/cms/looks/:id', requireRole(...CONTENT_WRITE), validate({ body: lookSchema }), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
   const b = req.body;
-  const upd = db
-    .prepare(
+  const upd = await db.prepare(
       `UPDATE cms_curated_looks
        SET title = ?, subtitle = ?, image_url = ?, status = ?, is_active = ?, display_order = ?,
            updated_by = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
        WHERE id = ?`
-    )
-    .run(b.title, b.subtitle || null, b.imageUrl, b.status, b.isActive ? 1 : 0, b.displayOrder, req.admin.sub, id);
+    ).run(b.title, b.subtitle || null, b.imageUrl, b.status, b.isActive ? 1 : 0, b.displayOrder, req.admin.sub, id);
   if (upd.changes === 0) return next(new AppError(404, 'LOOK_NOT_FOUND', 'Curated look not found.'));
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_look.update', entityType: 'cms_curated_look', entityId: id });
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_look.update', entityType: 'cms_curated_look', entityId: id });
   return sendSuccess(res, { id, ...b });
 });
 
-router.put('/admin/cms/looks/:id/hotspots', requireRole(...CONTENT_WRITE), validate({ body: hotspotsSchema }), (req, res, next) => {
+router.put('/admin/cms/looks/:id/hotspots', requireRole(...CONTENT_WRITE), validate({ body: hotspotsSchema }), async (req, res, next) => {
   const db = getDb();
   const lookId = Number(req.params.id);
-  const look = db.prepare('SELECT id FROM cms_curated_looks WHERE id = ?').get(lookId);
+  const look = await db.prepare('SELECT id FROM cms_curated_looks WHERE id = ?').get(lookId);
   if (!look) return next(new AppError(404, 'LOOK_NOT_FOUND', 'Curated look not found.'));
 
-  runInTransaction(db, () => {
-    db.prepare('DELETE FROM cms_look_hotspots WHERE look_id = ?').run(lookId);
+  await runInTransaction(db, async () => {
+    await db.prepare('DELETE FROM cms_look_hotspots WHERE look_id = ?').run(lookId);
     const ins = db.prepare(
       `INSERT INTO cms_look_hotspots (look_id, product_id, fallback_href, label, x_percent, y_percent, display_order)
        VALUES (?, ?, ?, ?, ?, ?, ?)`
     );
-    req.body.hotspots.forEach((h, idx) => {
-      ins.run(lookId, h.productId ?? null, h.fallbackHref || null, h.label, h.xPercent, h.yPercent, h.displayOrder ?? idx);
-    });
-    db.prepare("UPDATE cms_curated_looks SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?").run(lookId);
+    for (let idx = 0; idx < req.body.hotspots.length; idx++) { const h = req.body.hotspots[idx]; await ins.run(lookId, h.productId ?? null, h.fallbackHref || null, h.label, h.xPercent, h.yPercent, h.displayOrder ?? idx); }
+    await db.prepare("UPDATE cms_curated_looks SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?").run(lookId);
   });
 
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_look.hotspots_save', entityType: 'cms_curated_look', entityId: lookId });
-  return sendSuccess(res, loadLooksWithHotspots(db, false).find((l) => l.id === lookId));
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_look.hotspots_save', entityType: 'cms_curated_look', entityId: lookId });
+  return sendSuccess(res, await loadLooksWithHotspots(db, false).find((l) => l.id === lookId));
 });
 
-router.delete('/admin/cms/looks/:id', requireRole('super_admin'), (req, res, next) => {
+router.delete('/admin/cms/looks/:id', requireRole('super_admin'), async (req, res, next) => {
   const db = getDb();
-  const del = db.prepare('DELETE FROM cms_curated_looks WHERE id = ?').run(Number(req.params.id));
+  const del = await db.prepare('DELETE FROM cms_curated_looks WHERE id = ?').run(Number(req.params.id));
   if (del.changes === 0) return next(new AppError(404, 'LOOK_NOT_FOUND', 'Curated look not found.'));
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_look.delete', entityType: 'cms_curated_look', entityId: req.params.id });
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_look.delete', entityType: 'cms_curated_look', entityId: req.params.id });
   return sendSuccess(res, { deleted: true });
 });
 
@@ -907,7 +870,7 @@ const faqSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
-router.get('/admin/cms/faqs', requireRole(...ALL_ROLES), (_req, res) => {
+router.get('/admin/cms/faqs', requireRole(...ALL_ROLES), async (_req, res) => {
   const rows = getDb()
     .prepare(
       `SELECT f.id, f.question, f.answer, f.category, f.product_id AS productId,
@@ -920,40 +883,36 @@ router.get('/admin/cms/faqs', requireRole(...ALL_ROLES), (_req, res) => {
   return sendSuccess(res, rows);
 });
 
-router.post('/admin/cms/faqs', requireRole(...CONTENT_WRITE), validate({ body: faqSchema }), (req, res) => {
+router.post('/admin/cms/faqs', requireRole(...CONTENT_WRITE), validate({ body: faqSchema }), async (req, res) => {
   const db = getDb();
   const b = req.body;
-  const ins = db
-    .prepare(
+  const ins = await db.prepare(
       `INSERT INTO cms_faqs (question, answer, category, product_id, display_order, is_active)
        VALUES (?, ?, ?, ?, ?, ?)`
-    )
-    .run(b.question, b.answer, b.category, b.productId ?? null, b.displayOrder, b.isActive ? 1 : 0);
+    ).run(b.question, b.answer, b.category, b.productId ?? null, b.displayOrder, b.isActive ? 1 : 0);
   return sendSuccess(res, { id: ins.lastInsertRowid, ...b }, undefined, 201);
 });
 
-router.put('/admin/cms/faqs/:id', requireRole(...CONTENT_WRITE), validate({ body: faqSchema }), (req, res, next) => {
+router.put('/admin/cms/faqs/:id', requireRole(...CONTENT_WRITE), validate({ body: faqSchema }), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
   const b = req.body;
-  const upd = db
-    .prepare(
+  const upd = await db.prepare(
       `UPDATE cms_faqs SET question = ?, answer = ?, category = ?, product_id = ?, display_order = ?, is_active = ?,
               updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?`
-    )
-    .run(b.question, b.answer, b.category, b.productId ?? null, b.displayOrder, b.isActive ? 1 : 0, id);
+    ).run(b.question, b.answer, b.category, b.productId ?? null, b.displayOrder, b.isActive ? 1 : 0, id);
   if (upd.changes === 0) return next(new AppError(404, 'FAQ_NOT_FOUND', 'FAQ not found.'));
   return sendSuccess(res, { id, ...b });
 });
 
-router.delete('/admin/cms/faqs/:id', requireRole(...CONTENT_WRITE), (req, res, next) => {
+router.delete('/admin/cms/faqs/:id', requireRole(...CONTENT_WRITE), async (req, res, next) => {
   const db = getDb();
-  const del = db.prepare('DELETE FROM cms_faqs WHERE id = ?').run(Number(req.params.id));
+  const del = await db.prepare('DELETE FROM cms_faqs WHERE id = ?').run(Number(req.params.id));
   if (del.changes === 0) return next(new AppError(404, 'FAQ_NOT_FOUND', 'FAQ not found.'));
   return sendSuccess(res, { deleted: true });
 });
 
-router.get('/admin/cms/reviews', requireRole(...ALL_ROLES), (_req, res) => {
+router.get('/admin/cms/reviews', requireRole(...ALL_ROLES), async (_req, res) => {
   const rows = getDb()
     .prepare(
       `SELECT r.id, r.product_id AS productId, p.name AS productName, r.customer_name AS customerName,
@@ -973,24 +932,24 @@ const reviewPatchSchema = z.object({
   adminReply: z.string().trim().max(1000).nullable().optional(),
 });
 
-router.patch('/admin/cms/reviews/:id', requireRole(...CONTENT_WRITE), validate({ body: reviewPatchSchema }), (req, res, next) => {
+router.patch('/admin/cms/reviews/:id', requireRole(...CONTENT_WRITE), validate({ body: reviewPatchSchema }), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
-  const existing = db.prepare('SELECT id, status, is_featured, admin_reply FROM cms_reviews WHERE id = ?').get(id);
+  const existing = await db.prepare('SELECT id, status, is_featured, admin_reply FROM cms_reviews WHERE id = ?').get(id);
   if (!existing) return next(new AppError(404, 'REVIEW_NOT_FOUND', 'Review not found.'));
   const nextStatus = req.body.status ?? existing.status;
   const nextFeatured = req.body.isFeatured !== undefined ? (req.body.isFeatured ? 1 : 0) : existing.is_featured;
   const nextReply = req.body.adminReply !== undefined ? req.body.adminReply : existing.admin_reply;
-  db.prepare(
+  await db.prepare(
     `UPDATE cms_reviews SET status = ?, is_featured = ?, admin_reply = ?,
             updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?`
   ).run(nextStatus, nextFeatured, nextReply, id);
   return sendSuccess(res, { id, status: nextStatus, isFeatured: nextFeatured === 1, adminReply: nextReply });
 });
 
-router.delete('/admin/cms/reviews/:id', requireRole('super_admin'), (req, res, next) => {
+router.delete('/admin/cms/reviews/:id', requireRole('super_admin'), async (req, res, next) => {
   const db = getDb();
-  const del = db.prepare('DELETE FROM cms_reviews WHERE id = ?').run(Number(req.params.id));
+  const del = await db.prepare('DELETE FROM cms_reviews WHERE id = ?').run(Number(req.params.id));
   if (del.changes === 0) return next(new AppError(404, 'REVIEW_NOT_FOUND', 'Review not found.'));
   return sendSuccess(res, { deleted: true });
 });
@@ -1021,29 +980,25 @@ function slugifyHandle(input) {
 }
 
 /** GET /api/v1/admin/cms/theme/templates — All templates grouped by type with REAL SQL counts */
-router.get('/admin/cms/theme/templates', requireRole(...ALL_ROLES), (_req, res) => {
+router.get('/admin/cms/theme/templates', requireRole(...ALL_ROLES), async (_req, res) => {
   const db = getDb();
-  const payload = listTemplatesWithCounts(db);
+  const payload = await listTemplatesWithCounts(db);
   return sendSuccess(res, payload);
 });
 
 /** GET /api/v1/admin/cms/theme/templates/:id — Load single template draft + published + assigned IDs */
-router.get('/admin/cms/theme/templates/:id', requireRole(...ALL_ROLES), (req, res, next) => {
+router.get('/admin/cms/theme/templates/:id', requireRole(...ALL_ROLES), async (req, res, next) => {
   const db = getDb();
-  ensureDefaultTemplates(db);
+  await ensureDefaultTemplates(db);
   const id = Number(req.params.id);
-  const row = db
-    .prepare(
+  const row = await db.prepare(
       `SELECT id, resource_type AS resourceType, handle, name, is_default AS isDefault,
               draft_json AS draftJson, published_json AS publishedJson, updated_at AS updatedAt
        FROM theme_templates WHERE id = ?`
-    )
-    .get(id);
+    ).get(id);
   if (!row) return next(new AppError(404, 'TEMPLATE_NOT_FOUND', 'Theme template not found.'));
 
-  const assignedIds = db
-    .prepare('SELECT resource_id AS resourceId FROM theme_template_assignments WHERE template_id = ?')
-    .all(id)
+  const assignedIds = (await db.prepare('SELECT resource_id AS resourceId FROM theme_template_assignments WHERE template_id = ?').all(id))
     .map((r) => r.resourceId);
 
   const parse = (str) => {
@@ -1076,69 +1031,63 @@ router.get('/admin/cms/theme/templates/:id', requireRole(...ALL_ROLES), (req, re
 });
 
 /** POST /api/v1/admin/cms/theme/templates — Create custom template cloned from existing */
-router.post('/admin/cms/theme/templates', requireRole(...CONTENT_WRITE), validate({ body: createTemplateSchema }), (req, res) => {
+router.post('/admin/cms/theme/templates', requireRole(...CONTENT_WRITE), validate({ body: createTemplateSchema }), async (req, res) => {
   const db = getDb();
-  ensureDefaultTemplates(db);
+  await ensureDefaultTemplates(db);
   const { resourceType, name, cloneFromId } = req.body;
 
   let source = null;
   if (cloneFromId) {
-    source = db.prepare('SELECT draft_json, published_json FROM theme_templates WHERE id = ?').get(cloneFromId);
+    source = await db.prepare('SELECT draft_json, published_json FROM theme_templates WHERE id = ?').get(cloneFromId);
   }
   if (!source) {
-    source = db
-      .prepare('SELECT draft_json, published_json FROM theme_templates WHERE resource_type = ? AND is_default = 1 LIMIT 1')
-      .get(resourceType);
+    source = await db.prepare('SELECT draft_json, published_json FROM theme_templates WHERE resource_type = ? AND is_default = 1 LIMIT 1').get(resourceType);
   }
 
   let handle = slugifyHandle(name);
-  const clash = db
-    .prepare('SELECT id FROM theme_templates WHERE resource_type = ? AND handle = ?')
-    .get(resourceType, handle);
+  const clash = await db.prepare('SELECT id FROM theme_templates WHERE resource_type = ? AND handle = ?').get(resourceType, handle);
   if (clash) handle = `${handle}-${Date.now().toString().slice(-4)}`;
 
   const draftJson = source?.draft_json || '{"sections":[],"settings":null}';
   const publishedJson = draftJson;
-  const ins = db
-    .prepare(
+  const ins = await db.prepare(
       `INSERT INTO theme_templates (resource_type, handle, name, is_default, draft_json, published_json, updated_by)
        VALUES (?, ?, ?, 0, ?, ?, ?)`
-    )
-    .run(resourceType, handle, name, draftJson, publishedJson, req.admin.sub);
+    ).run(resourceType, handle, name, draftJson, publishedJson, req.admin.sub);
 
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'theme_template.create', entityType: 'theme_template', entityId: Number(ins.lastInsertRowid), meta: { resourceType, name, handle } });
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'theme_template.create', entityType: 'theme_template', entityId: Number(ins.lastInsertRowid), meta: { resourceType, name, handle } });
   return sendSuccess(res, { id: Number(ins.lastInsertRowid), resourceType, handle, name, isDefault: false, assignedCount: 0 }, undefined, 201);
 });
 
 /** PATCH /api/v1/admin/cms/theme/templates/:id — Rename template */
-router.patch('/admin/cms/theme/templates/:id', requireRole(...CONTENT_WRITE), validate({ body: renameTemplateSchema }), (req, res, next) => {
+router.patch('/admin/cms/theme/templates/:id', requireRole(...CONTENT_WRITE), validate({ body: renameTemplateSchema }), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
-  const existing = db.prepare('SELECT id FROM theme_templates WHERE id = ?').get(id);
+  const existing = await db.prepare('SELECT id FROM theme_templates WHERE id = ?').get(id);
   if (!existing) return next(new AppError(404, 'TEMPLATE_NOT_FOUND', 'Theme template not found.'));
-  db.prepare(
+  await db.prepare(
     "UPDATE theme_templates SET name = ?, updated_by = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
   ).run(req.body.name, req.admin.sub, id);
   return sendSuccess(res, { id, name: req.body.name });
 });
 
 /** PUT /api/v1/admin/cms/theme/templates/:id/draft — Save draft JSON */
-router.put('/admin/cms/theme/templates/:id/draft', requireRole(...CONTENT_WRITE), (req, res, next) => {
+router.put('/admin/cms/theme/templates/:id/draft', requireRole(...CONTENT_WRITE), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
-  const existing = db.prepare('SELECT id, resource_type FROM theme_templates WHERE id = ?').get(id);
+  const existing = await db.prepare('SELECT id, resource_type FROM theme_templates WHERE id = ?').get(id);
   if (!existing) return next(new AppError(404, 'TEMPLATE_NOT_FOUND', 'Theme template not found.'));
   const sections = Array.isArray(req.body?.sections) ? req.body.sections : [];
   const settings = req.body?.settings && typeof req.body.settings === 'object' ? req.body.settings : null;
   const seo = req.body?.seo && typeof req.body.seo === 'object' ? req.body.seo : null;
   const json = JSON.stringify({ sections, settings, seo });
-  runInTransaction(db, () => {
-    db.prepare(
+  await runInTransaction(db, async () => {
+    await db.prepare(
       "UPDATE theme_templates SET draft_json = ?, updated_by = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
     ).run(json, req.admin.sub, id);
     // Keep legacy cms_theme_drafts in sync for home/default
     if (existing.resource_type === 'home') {
-      db.prepare(
+      await db.prepare(
         `INSERT INTO cms_theme_drafts (page_key, draft_json, published_json, updated_by, updated_at)
          VALUES ('home', ?, '[]', ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
          ON CONFLICT(page_key) DO UPDATE SET draft_json = excluded.draft_json, updated_by = excluded.updated_by, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
@@ -1149,36 +1098,36 @@ router.put('/admin/cms/theme/templates/:id/draft', requireRole(...CONTENT_WRITE)
 });
 
 /** POST /api/v1/admin/cms/theme/templates/:id/publish — Publish draft -> live (+ snapshot) */
-router.post('/admin/cms/theme/templates/:id/publish', requireRole(...CONTENT_WRITE), (req, res, next) => {
+router.post('/admin/cms/theme/templates/:id/publish', requireRole(...CONTENT_WRITE), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
-  const row = db.prepare('SELECT id, resource_type, draft_json FROM theme_templates WHERE id = ?').get(id);
+  const row = await db.prepare('SELECT id, resource_type, draft_json FROM theme_templates WHERE id = ?').get(id);
   if (!row) return next(new AppError(404, 'TEMPLATE_NOT_FOUND', 'Theme template not found.'));
   let versionId = null;
-  runInTransaction(db, () => {
-    db.prepare(
+  await runInTransaction(db, async () => {
+    await db.prepare(
       "UPDATE theme_templates SET published_json = draft_json, updated_by = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
     ).run(req.admin.sub, id);
-    versionId = saveTemplateVersionSnapshot(db, id, req.admin.sub, req.body?.note || 'Published from Theme Editor');
+    versionId = await saveTemplateVersionSnapshot(db, id, req.admin.sub, req.body?.note || 'Published from Theme Editor');
     if (row.resource_type === 'home') {
-      db.prepare(
+      await db.prepare(
         `INSERT INTO cms_theme_drafts (page_key, draft_json, published_json, updated_by, updated_at)
          VALUES ('home', ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
          ON CONFLICT(page_key) DO UPDATE SET draft_json = excluded.draft_json, published_json = excluded.published_json, updated_by = excluded.updated_by, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
       ).run(row.draft_json, row.draft_json, req.admin.sub);
     }
   });
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'theme_template.publish', entityType: 'theme_template', entityId: id, meta: { versionId } });
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'theme_template.publish', entityType: 'theme_template', entityId: id, meta: { versionId } });
   return sendSuccess(res, { id, versionId, publishedAt: new Date().toISOString() });
 });
 
 /** POST /api/v1/admin/cms/theme/templates/:id/discard — Revert draft to published */
-router.post('/admin/cms/theme/templates/:id/discard', requireRole(...CONTENT_WRITE), (req, res, next) => {
+router.post('/admin/cms/theme/templates/:id/discard', requireRole(...CONTENT_WRITE), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
-  const row = db.prepare('SELECT id, published_json FROM theme_templates WHERE id = ?').get(id);
+  const row = await db.prepare('SELECT id, published_json FROM theme_templates WHERE id = ?').get(id);
   if (!row) return next(new AppError(404, 'TEMPLATE_NOT_FOUND', 'Theme template not found.'));
-  db.prepare(
+  await db.prepare(
     "UPDATE theme_templates SET draft_json = published_json, updated_by = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
   ).run(req.admin.sub, id);
   let parsed = { sections: [], settings: null };
@@ -1190,35 +1139,35 @@ router.post('/admin/cms/theme/templates/:id/discard', requireRole(...CONTENT_WRI
 });
 
 /** GET /api/v1/admin/cms/theme/templates/:id/versions — Snapshot history for rollback */
-router.get('/admin/cms/theme/templates/:id/versions', requireRole(...ALL_ROLES), (req, res) => {
+router.get('/admin/cms/theme/templates/:id/versions', requireRole(...ALL_ROLES), async (req, res) => {
   const db = getDb();
   const id = Number(req.params.id);
-  return sendSuccess(res, listTemplateVersions(db, id, 25));
+  return sendSuccess(res, await listTemplateVersions(db, id, 25));
 });
 
 /** POST /api/v1/admin/cms/theme/templates/:id/versions/:versionId/restore — Restore snapshot into draft */
-router.post('/admin/cms/theme/templates/:id/versions/:versionId/restore', requireRole(...CONTENT_WRITE), (req, res, next) => {
+router.post('/admin/cms/theme/templates/:id/versions/:versionId/restore', requireRole(...CONTENT_WRITE), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
   const versionId = Number(req.params.versionId);
-  const restored = restoreTemplateVersion(db, id, versionId, req.admin.sub);
+  const restored = await restoreTemplateVersion(db, id, versionId, req.admin.sub);
   if (!restored) return next(new AppError(404, 'VERSION_NOT_FOUND', 'Theme version snapshot not found.'));
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'theme_template.restore_version', entityType: 'theme_template', entityId: id, meta: { versionId } });
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'theme_template.restore_version', entityType: 'theme_template', entityId: id, meta: { versionId } });
   return sendSuccess(res, restored);
 });
 
 /** PUT /api/v1/admin/cms/theme/templates/:id/assignments — Assign resources to template */
-router.put('/admin/cms/theme/templates/:id/assignments', requireRole(...CONTENT_WRITE), validate({ body: assignmentsSchema }), (req, res, next) => {
+router.put('/admin/cms/theme/templates/:id/assignments', requireRole(...CONTENT_WRITE), validate({ body: assignmentsSchema }), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
-  const tmpl = db.prepare('SELECT id, resource_type, is_default FROM theme_templates WHERE id = ?').get(id);
+  const tmpl = await db.prepare('SELECT id, resource_type, is_default FROM theme_templates WHERE id = ?').get(id);
   if (!tmpl) return next(new AppError(404, 'TEMPLATE_NOT_FOUND', 'Theme template not found.'));
   if (!['product', 'collection', 'page', 'article'].includes(tmpl.resource_type)) {
     return next(new AppError(400, 'NOT_ASSIGNABLE', 'This template type cannot have individual resource assignments.'));
   }
 
-  runInTransaction(db, () => {
-    db.prepare('DELETE FROM theme_template_assignments WHERE template_id = ?').run(id);
+  await runInTransaction(db, async () => {
+    await db.prepare('DELETE FROM theme_template_assignments WHERE template_id = ?').run(id);
     if (tmpl.is_default !== 1) {
       const upsert = db.prepare(
         `INSERT INTO theme_template_assignments (resource_type, resource_id, template_id)
@@ -1226,38 +1175,36 @@ router.put('/admin/cms/theme/templates/:id/assignments', requireRole(...CONTENT_
          ON CONFLICT(resource_type, resource_id) DO UPDATE SET template_id = excluded.template_id`
       );
       for (const rid of req.body.resourceIds) {
-        upsert.run(tmpl.resource_type, rid, id);
+        await upsert.run(tmpl.resource_type, rid, id);
       }
     }
   });
 
-  const payload = listTemplatesWithCounts(db);
+  const payload = await listTemplatesWithCounts(db);
   return sendSuccess(res, { id, assignedIds: req.body.resourceIds, grouped: payload.grouped });
 });
 
 /** DELETE /api/v1/admin/cms/theme/templates/:id — Delete non-default custom template */
-router.delete('/admin/cms/theme/templates/:id', requireRole(...CONTENT_WRITE), (req, res, next) => {
+router.delete('/admin/cms/theme/templates/:id', requireRole(...CONTENT_WRITE), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
-  const tmpl = db.prepare('SELECT id, is_default FROM theme_templates WHERE id = ?').get(id);
+  const tmpl = await db.prepare('SELECT id, is_default FROM theme_templates WHERE id = ?').get(id);
   if (!tmpl) return next(new AppError(404, 'TEMPLATE_NOT_FOUND', 'Theme template not found.'));
   if (tmpl.is_default === 1) {
     return next(new AppError(400, 'CANNOT_DELETE_DEFAULT', 'Default templates cannot be deleted.'));
   }
-  runInTransaction(db, () => {
-    db.prepare('DELETE FROM theme_template_assignments WHERE template_id = ?').run(id);
-    db.prepare('DELETE FROM theme_templates WHERE id = ?').run(id);
+  await runInTransaction(db, async () => {
+    await db.prepare('DELETE FROM theme_template_assignments WHERE template_id = ?').run(id);
+    await db.prepare('DELETE FROM theme_templates WHERE id = ?').run(id);
   });
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'theme_template.delete', entityType: 'theme_template', entityId: id });
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'theme_template.delete', entityType: 'theme_template', entityId: id });
   return sendSuccess(res, { deleted: true });
 });
 
-router.get('/admin/cms/theme/:pageKey', requireRole(...ALL_ROLES), (req, res) => {
+router.get('/admin/cms/theme/:pageKey', requireRole(...ALL_ROLES), async (req, res) => {
   const db = getDb();
   const pageKey = String(req.params.pageKey);
-  const row = db
-    .prepare('SELECT draft_json AS draftJson, published_json AS publishedJson, updated_at AS updatedAt FROM cms_theme_drafts WHERE page_key = ?')
-    .get(pageKey);
+  const row = await db.prepare('SELECT draft_json AS draftJson, published_json AS publishedJson, updated_at AS updatedAt FROM cms_theme_drafts WHERE page_key = ?').get(pageKey);
   if (!row) {
     return sendSuccess(res, { pageKey, draft: [], published: [], settings: null, hasDraftChanges: false, updatedAt: null });
   }
@@ -1276,13 +1223,13 @@ router.get('/admin/cms/theme/:pageKey', requireRole(...ALL_ROLES), (req, res) =>
   });
 });
 
-router.put('/admin/cms/theme/:pageKey', requireRole(...CONTENT_WRITE), (req, res) => {
+router.put('/admin/cms/theme/:pageKey', requireRole(...CONTENT_WRITE), async (req, res) => {
   const db = getDb();
   const pageKey = String(req.params.pageKey);
   const sections = Array.isArray(req.body?.sections) ? req.body.sections : [];
   const settings = req.body?.settings && typeof req.body.settings === 'object' ? req.body.settings : null;
   const json = settings ? JSON.stringify({ sections, settings }) : JSON.stringify(sections);
-  db.prepare(
+  await db.prepare(
     `INSERT INTO cms_theme_drafts (page_key, draft_json, published_json, updated_by, updated_at)
      VALUES (?, ?, '[]', ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
      ON CONFLICT(page_key) DO UPDATE SET
@@ -1290,16 +1237,16 @@ router.put('/admin/cms/theme/:pageKey', requireRole(...CONTENT_WRITE), (req, res
        updated_by = excluded.updated_by,
        updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
   ).run(pageKey, json, req.admin.sub);
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_theme.save_draft', entityType: 'cms_theme', meta: { pageKey, count: sections.length } });
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_theme.save_draft', entityType: 'cms_theme', meta: { pageKey, count: sections.length } });
   return sendSuccess(res, { pageKey, draft: sections, settings, saved: true });
 });
 
-router.post('/admin/cms/theme/:pageKey/publish', requireRole(...CONTENT_WRITE), (req, res) => {
+router.post('/admin/cms/theme/:pageKey/publish', requireRole(...CONTENT_WRITE), async (req, res) => {
   const db = getDb();
   const pageKey = String(req.params.pageKey);
-  const row = db.prepare('SELECT draft_json FROM cms_theme_drafts WHERE page_key = ?').get(pageKey);
+  const row = await db.prepare('SELECT draft_json FROM cms_theme_drafts WHERE page_key = ?').get(pageKey);
   const draftJson = row?.draft_json || '[]';
-  db.prepare(
+  await db.prepare(
     `INSERT INTO cms_theme_drafts (page_key, draft_json, published_json, updated_by, updated_at)
      VALUES (?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
      ON CONFLICT(page_key) DO UPDATE SET
@@ -1307,16 +1254,16 @@ router.post('/admin/cms/theme/:pageKey/publish', requireRole(...CONTENT_WRITE), 
        updated_by = excluded.updated_by,
        updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
   ).run(pageKey, draftJson, draftJson, req.admin.sub);
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_theme.publish', entityType: 'cms_theme', meta: { pageKey } });
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_theme.publish', entityType: 'cms_theme', meta: { pageKey } });
   return sendSuccess(res, { pageKey, published: JSON.parse(draftJson), publishedAt: new Date().toISOString() });
 });
 
-router.post('/admin/cms/theme/:pageKey/discard', requireRole(...CONTENT_WRITE), (req, res) => {
+router.post('/admin/cms/theme/:pageKey/discard', requireRole(...CONTENT_WRITE), async (req, res) => {
   const db = getDb();
   const pageKey = String(req.params.pageKey);
-  const row = db.prepare('SELECT published_json FROM cms_theme_drafts WHERE page_key = ?').get(pageKey);
+  const row = await db.prepare('SELECT published_json FROM cms_theme_drafts WHERE page_key = ?').get(pageKey);
   const publishedJson = row?.published_json || '[]';
-  db.prepare(
+  await db.prepare(
     `UPDATE cms_theme_drafts SET draft_json = published_json, updated_by = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
      WHERE page_key = ?`
   ).run(req.admin.sub, pageKey);

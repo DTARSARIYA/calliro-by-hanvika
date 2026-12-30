@@ -11,7 +11,7 @@ const TRACKING_STAGES = ['confirmed', 'crafting', 'certified', 'shipped', 'deliv
  * GET /api/v1/orders/track?orderNumber=...&contact=...
  * Public lookup requires BOTH exact orderNumber AND matching customer email or phone.
  */
-router.get('/orders/track', (req, res, next) => {
+router.get('/orders/track', async (req, res, next) => {
   const orderNumber = String(req.query.orderNumber || '').trim().toUpperCase();
   const rawContact = String(req.query.contact || '').trim();
 
@@ -25,8 +25,7 @@ router.get('/orders/track', (req, res, next) => {
   const isEmail = rawContact.includes('@');
   const contact = normalizeTarget(rawContact, isEmail ? 'email' : 'phone');
 
-  const order = db
-    .prepare(
+  const order = await db.prepare(
       `SELECT o.id, o.order_number AS orderNumber, o.status, o.created_at AS createdAt,
               c.email, c.phone
        FROM orders o
@@ -42,8 +41,7 @@ router.get('/orders/track', (req, res, next) => {
     );
   }
 
-  const history = db
-    .prepare(
+  const history = await db.prepare(
       `SELECT status, note, created_at AS createdAt
        FROM order_status_history
        WHERE order_id = ?
@@ -51,8 +49,7 @@ router.get('/orders/track', (req, res, next) => {
     )
     .all(order.id);
 
-  const shipment = db
-    .prepare(
+  const shipment = await db.prepare(
       `SELECT courier_partner AS courierPartner, awb_tracking_id AS awbTrackingId,
               tracking_url AS trackingUrl, estimated_delivery_date AS estimatedDeliveryDate,
               shipped_at AS shippedAt, delivered_at AS deliveredAt, status

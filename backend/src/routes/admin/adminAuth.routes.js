@@ -28,8 +28,7 @@ router.post('/admin/auth/login', otpLimiter, validate({ body: loginSchema }), as
     }
 
     const db = getDb();
-    const admin = db
-      .prepare(
+    const admin = await db.prepare(
         `SELECT u.id, u.name, u.email, u.password_hash, u.is_active,
                 r.name AS role, r.permissions_json
          FROM admin_users u
@@ -47,11 +46,11 @@ router.post('/admin/auth/login', otpLimiter, validate({ body: loginSchema }), as
       throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid admin email or password.');
     }
 
-    db.prepare(
+    await db.prepare(
       "UPDATE admin_users SET last_login_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
     ).run(admin.id);
 
-    logAdminAction(db, {
+    await logAdminAction(db, {
       adminUserId: admin.id,
       action: 'admin.login',
       entityType: 'admin_user',
@@ -85,10 +84,9 @@ router.post('/admin/auth/login', otpLimiter, validate({ body: loginSchema }), as
   }
 });
 
-router.get('/admin/auth/me', requireAdminAuth, (req, res, next) => {
+router.get('/admin/auth/me', requireAdminAuth, async (req, res, next) => {
   const db = getDb();
-  const admin = db
-    .prepare(
+  const admin = await db.prepare(
       `SELECT u.id, u.name, u.email, u.last_login_at AS lastLoginAt,
               r.name AS role, r.permissions_json
        FROM admin_users u

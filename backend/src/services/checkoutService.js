@@ -4,8 +4,8 @@ import { calculatePriceBreakup } from './pricingService.js';
 import { evaluateCoupon } from './couponService.js';
 import { checkPincodeServiceability } from './shippingService.js';
 
-function getApprovedSetting(db, key) {
-  const row = db
+async function getApprovedSetting(db, key) {
+  const row = await db
     .prepare("SELECT value_json, approval_status FROM store_settings WHERE key = ?")
     .get(key);
   if (!row || row.approval_status !== 'Approved' || row.value_json === null) return null;
@@ -21,10 +21,10 @@ function getApprovedSetting(db, key) {
  * Never trusts frontend prices.
  * Blocks demo items and missing pricing/GST configurations from payment.
  */
-export function buildCheckoutQuote(db, cart, options = {}) {
+export async function buildCheckoutQuote(db, cart, options = {}) {
   const { pincode = null, buyerStateCode = null } = options;
 
-  const rawItems = db
+  const rawItems = await db
     .prepare(
       `SELECT
          ci.id AS cartItemId,
@@ -54,8 +54,8 @@ export function buildCheckoutQuote(db, cart, options = {}) {
     throw new AppError(400, 'EMPTY_CART', 'Your bag is empty.');
   }
 
-  const sellerStateCode = getApprovedSetting(db, 'seller_state_code');
-  const pincodeCheck = pincode ? checkPincodeServiceability(db, pincode) : null;
+  const sellerStateCode = await getApprovedSetting(db, 'seller_state_code');
+  const pincodeCheck = pincode ? await checkPincodeServiceability(db, pincode) : null;
   const resolvedBuyerState = buyerStateCode || pincodeCheck?.stateCode || null;
 
   const blockingReasons = [];
@@ -68,7 +68,8 @@ export function buildCheckoutQuote(db, cart, options = {}) {
   let igstPaise = 0;
   let canCalculateTotals = true;
 
-  const items = rawItems.map((row) => {
+  const items = [];
+  for (const row of rawItems) {
     const product = {
       id: row.id,
       is_demo: row.is_demo,
@@ -98,7 +99,7 @@ export function buildCheckoutQuote(db, cart, options = {}) {
       );
     }
 
-    const breakup = calculatePriceBreakup(db, product, variant, {
+    const breakup = await calculatePriceBreakup(db, product, variant, {
       buyerStateCode: resolvedBuyerState,
       sellerStateCode,
     });
@@ -118,7 +119,7 @@ export function buildCheckoutQuote(db, cart, options = {}) {
       igstPaise += (breakup.igstPaise ?? 0) * row.quantity;
     }
 
-    return {
+    items.push({
       cartItemId: row.cartItemId,
       productId: row.id,
       variantId: row.variant_id,
@@ -134,8 +135,8 @@ export function buildCheckoutQuote(db, cart, options = {}) {
       unitBreakup: breakup,
       lineTotalPaise:
         breakup.status === 'calculated' ? breakup.finalTotalPaise * row.quantity : null,
-    };
-  });
+    });
+  }
 
   // Coupon evaluation
   let couponInfo = null;
@@ -146,7 +147,7 @@ export function buildCheckoutQuote(db, cart, options = {}) {
 
   if (cart.coupon_code) {
     try {
-      couponInfo = evaluateCoupon(db, cart.coupon_code, grossBeforeGst);
+      couponInfo = await evaluateCoupon(db, cart.coupon_code, grossBeforeGst);
       discountPaise = couponInfo.discountPaise || 0;
     } catch (err) {
       blockingReasons.push(err.message);
@@ -154,7 +155,7 @@ export function buildCheckoutQuote(db, cart, options = {}) {
   }
 
   // Shipping threshold is strictly from approved settings (never invented)
-  const freeShippingThreshold = getApprovedSetting(db, 'free_shipping_threshold_paise');
+  const freeShippingThreshold = await getApprovedSetting(db, 'free_shipping_threshold_paise');
   const shippingPaise = 0;
 
   let taxableAmountPaise = null;

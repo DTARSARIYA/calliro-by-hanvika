@@ -10,7 +10,7 @@ const router = Router();
  * Verifies exact HMAC-SHA256 webhook signature over raw body
  * and processes events idempotently using `webhook_events`.
  */
-router.post('/webhooks/razorpay', (req, res, next) => {
+router.post('/webhooks/razorpay', async (req, res, next) => {
   try {
     const signature = req.headers['x-razorpay-signature'];
     const eventId = req.headers['x-razorpay-event-id'] || req.body?.event_id;
@@ -29,28 +29,26 @@ router.post('/webhooks/razorpay', (req, res, next) => {
     const resolvedEventId = String(eventId || `${eventType}:${Date.now()}`);
 
     // Idempotency check
-    const existing = db
-      .prepare('SELECT id FROM webhook_events WHERE event_id = ?')
+    const existing = await db.prepare('SELECT id FROM webhook_events WHERE event_id = ?')
       .get(resolvedEventId);
     if (existing) {
       return sendSuccess(res, { duplicate: true, eventId: resolvedEventId });
     }
 
-    runInTransaction(db, () => {
-      db.prepare(
+    await runInTransaction(db, async () => {
+      await db.prepare(
         `INSERT INTO webhook_events (provider, event_id, event_type, payload_json)
          VALUES ('razorpay', ?, ?, ?)`
       ).run(resolvedEventId, eventType, JSON.stringify(req.body));
 
       const entity = req.body?.payload?.payment?.entity;
       if (entity?.order_id) {
-        const payment = db
-          .prepare('SELECT * FROM payments WHERE razorpay_order_id = ?')
+        const payment = await db.prepare('SELECT * FROM payments WHERE razorpay_order_id = ?')
           .get(entity.order_id);
 
         if (payment) {
           if (eventType === 'payment.captured' && payment.status !== 'captured') {
-            db.prepare(
+            await db.prepare(
               `UPDATE payments
                SET razorpay_payment_id = COALESCE(razorpay_payment_id, ?),
                    method = COALESCE(method, ?),
@@ -60,19 +58,19 @@ router.post('/webhooks/razorpay', (req, res, next) => {
                WHERE id = ?`
             ).run(entity.id || null, entity.method || null, JSON.stringify(entity), payment.id);
 
-            db.prepare(
+            await db.prepare(
               `UPDATE orders
                SET status = CASE WHEN status = 'pending_payment' THEN 'confirmed' ELSE status END,
                    updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
                WHERE id = ?`
             ).run(payment.order_id);
 
-            db.prepare(
+            await db.prepare(
               `INSERT INTO order_status_history (order_id, status, note)
                VALUES (?, 'confirmed', 'Confirmed via verified Razorpay webhook.')`
             ).run(payment.order_id);
           } else if (eventType === 'payment.failed' && payment.status !== 'captured') {
-            db.prepare(
+            await db.prepare(
               `UPDATE payments
                SET status = 'failed',
                    raw_payload_json = ?,

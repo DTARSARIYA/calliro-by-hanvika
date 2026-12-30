@@ -32,17 +32,15 @@ const wishlistAddSchema = z.object({
 });
 
 // --- Profile ---
-router.get('/account/profile', (req, res, next) => {
+router.get('/account/profile', async (req, res, next) => {
   const db = getDb();
-  const c = db
-    .prepare(
+  const c = await db.prepare(
       `SELECT id, full_name AS fullName, email, phone,
               is_email_verified AS isEmailVerified,
               is_phone_verified AS isPhoneVerified,
               created_at AS createdAt
        FROM customers WHERE id = ?`
-    )
-    .get(req.customer.sub);
+    ).get(req.customer.sub);
   if (!c) return next(new AppError(404, 'CUSTOMER_NOT_FOUND', 'Customer not found.'));
   return sendSuccess(res, {
     ...c,
@@ -51,51 +49,43 @@ router.get('/account/profile', (req, res, next) => {
   });
 });
 
-router.put('/account/profile', validate({ body: profileSchema }), (req, res) => {
+router.put('/account/profile', validate({ body: profileSchema }), async (req, res) => {
   const db = getDb();
-  db.prepare(
+  await db.prepare(
     "UPDATE customers SET full_name = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
   ).run(req.body.fullName, req.customer.sub);
 
-  const updated = db
-    .prepare('SELECT id, full_name AS fullName, email, phone FROM customers WHERE id = ?')
-    .get(req.customer.sub);
+  const updated = await db.prepare('SELECT id, full_name AS fullName, email, phone FROM customers WHERE id = ?').get(req.customer.sub);
   return sendSuccess(res, updated);
 });
 
 // --- Addresses ---
-router.get('/account/addresses', (req, res) => {
+router.get('/account/addresses', async (req, res) => {
   const db = getDb();
-  const rows = db
-    .prepare(
+  const rows = (await db.prepare(
       `SELECT id, label, recipient_name AS recipientName, phone, line1, line2,
               city, state, state_code AS stateCode, pincode, is_default AS isDefault
        FROM addresses
        WHERE customer_id = ?
        ORDER BY is_default DESC, id DESC`
-    )
-    .all(req.customer.sub)
+    ).all(req.customer.sub))
     .map((r) => ({ ...r, isDefault: r.isDefault === 1 }));
   return sendSuccess(res, rows);
 });
 
-router.post('/account/addresses', validate({ body: addressSchema }), (req, res) => {
+router.post('/account/addresses', validate({ body: addressSchema }), async (req, res) => {
   const db = getDb();
   const b = req.body;
-  const createdId = runInTransaction(db, () => {
-    const existingCount = db
-      .prepare('SELECT COUNT(*) AS c FROM addresses WHERE customer_id = ?')
-      .get(req.customer.sub).c;
+  const createdId = await runInTransaction(db, async () => {
+    const existingCount = (await db.prepare('SELECT COUNT(*) AS c FROM addresses WHERE customer_id = ?').get(req.customer.sub)).c;
     const makeDefault = b.isDefault || existingCount === 0 ? 1 : 0;
     if (makeDefault === 1) {
-      db.prepare('UPDATE addresses SET is_default = 0 WHERE customer_id = ?').run(req.customer.sub);
+      await db.prepare('UPDATE addresses SET is_default = 0 WHERE customer_id = ?').run(req.customer.sub);
     }
-    return db
-      .prepare(
+    return await db.prepare(
         `INSERT INTO addresses (customer_id, label, recipient_name, phone, line1, line2, city, state, state_code, pincode, is_default)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      )
-      .run(
+      ).run(
         req.customer.sub,
         b.label,
         b.recipientName,
@@ -120,22 +110,20 @@ router.post('/account/addresses', validate({ body: addressSchema }), (req, res) 
   return sendSuccess(res, { ...addr, isDefault: addr.isDefault === 1 }, undefined, 201);
 });
 
-router.put('/account/addresses/:id', validate({ body: addressSchema }), (req, res, next) => {
+router.put('/account/addresses/:id', validate({ body: addressSchema }), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
-  const existing = db
-    .prepare('SELECT id FROM addresses WHERE id = ? AND customer_id = ?')
-    .get(id, req.customer.sub);
+  const existing = await db.prepare('SELECT id FROM addresses WHERE id = ? AND customer_id = ?').get(id, req.customer.sub);
   if (!existing) {
     return next(new AppError(404, 'ADDRESS_NOT_FOUND', 'Address not found.'));
   }
 
   const b = req.body;
-  runInTransaction(db, () => {
+  await runInTransaction(db, async () => {
     if (b.isDefault) {
-      db.prepare('UPDATE addresses SET is_default = 0 WHERE customer_id = ?').run(req.customer.sub);
+      await db.prepare('UPDATE addresses SET is_default = 0 WHERE customer_id = ?').run(req.customer.sub);
     }
-    db.prepare(
+    await db.prepare(
       `UPDATE addresses
        SET label = ?, recipient_name = ?, phone = ?, line1 = ?, line2 = ?,
            city = ?, state = ?, state_code = ?, pincode = ?,
@@ -158,22 +146,18 @@ router.put('/account/addresses/:id', validate({ body: addressSchema }), (req, re
     );
   });
 
-  const addr = db
-    .prepare(
+  const addr = await db.prepare(
       `SELECT id, label, recipient_name AS recipientName, phone, line1, line2,
               city, state, state_code AS stateCode, pincode, is_default AS isDefault
        FROM addresses WHERE id = ?`
-    )
-    .get(id);
+    ).get(id);
   return sendSuccess(res, { ...addr, isDefault: addr.isDefault === 1 });
 });
 
-router.delete('/account/addresses/:id', (req, res, next) => {
+router.delete('/account/addresses/:id', async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
-  const resDel = db
-    .prepare('DELETE FROM addresses WHERE id = ? AND customer_id = ?')
-    .run(id, req.customer.sub);
+  const resDel = await db.prepare('DELETE FROM addresses WHERE id = ? AND customer_id = ?').run(id, req.customer.sub);
   if (resDel.changes === 0) {
     return next(new AppError(404, 'ADDRESS_NOT_FOUND', 'Address not found.'));
   }
@@ -181,7 +165,7 @@ router.delete('/account/addresses/:id', (req, res, next) => {
 });
 
 // --- Persistent Wishlist ---
-router.get('/account/wishlist', (req, res) => {
+router.get('/account/wishlist', async (req, res) => {
   const db = getDb();
   const rows = db
     .prepare(
@@ -200,16 +184,14 @@ router.get('/account/wishlist', (req, res) => {
   return sendSuccess(res, rows);
 });
 
-router.post('/account/wishlist', validate({ body: wishlistAddSchema }), (req, res, next) => {
+router.post('/account/wishlist', validate({ body: wishlistAddSchema }), async (req, res, next) => {
   const db = getDb();
-  const product = db
-    .prepare('SELECT id FROM products WHERE id = ?')
-    .get(req.body.productId);
+  const product = await db.prepare('SELECT id FROM products WHERE id = ?').get(req.body.productId);
   if (!product) {
     return next(new AppError(404, 'PRODUCT_NOT_FOUND', 'Product not found.'));
   }
 
-  db.prepare(
+  await db.prepare(
     `INSERT INTO wishlists (customer_id, product_id, variant_id)
      VALUES (?, ?, ?)
      ON CONFLICT(customer_id, product_id) DO UPDATE SET variant_id = excluded.variant_id`
@@ -218,9 +200,9 @@ router.post('/account/wishlist', validate({ body: wishlistAddSchema }), (req, re
   return sendSuccess(res, { saved: true, productId: req.body.productId }, undefined, 201);
 });
 
-router.delete('/account/wishlist/:productId', (req, res) => {
+router.delete('/account/wishlist/:productId', async (req, res) => {
   const db = getDb();
-  db.prepare('DELETE FROM wishlists WHERE customer_id = ? AND product_id = ?').run(
+  await db.prepare('DELETE FROM wishlists WHERE customer_id = ? AND product_id = ?').run(
     req.customer.sub,
     Number(req.params.productId)
   );
@@ -228,10 +210,9 @@ router.delete('/account/wishlist/:productId', (req, res) => {
 });
 
 // --- Customer Order History & Details (strict ownership) ---
-router.get('/account/orders', (req, res) => {
+router.get('/account/orders', async (req, res) => {
   const db = getDb();
-  const rows = db
-    .prepare(
+  const rows = await db.prepare(
       `SELECT o.id, o.order_number AS orderNumber, o.status,
               o.total_paise AS totalPaise, o.currency, o.created_at AS createdAt,
               s.courier_partner AS courierPartner, s.awb_tracking_id AS awbTrackingId
@@ -239,55 +220,44 @@ router.get('/account/orders', (req, res) => {
        LEFT JOIN shipments s ON s.order_id = o.id
        WHERE o.customer_id = ?
        ORDER BY o.id DESC`
-    )
-    .all(req.customer.sub);
+    ).all(req.customer.sub);
   return sendSuccess(res, rows);
 });
 
-router.get('/account/orders/:orderNumber', (req, res, next) => {
+router.get('/account/orders/:orderNumber', async (req, res, next) => {
   const db = getDb();
-  const order = db
-    .prepare('SELECT * FROM orders WHERE order_number = ? AND customer_id = ?')
-    .get(req.params.orderNumber, req.customer.sub);
+  const order = await db.prepare('SELECT * FROM orders WHERE order_number = ? AND customer_id = ?').get(req.params.orderNumber, req.customer.sub);
 
   if (!order) {
     return next(new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.'));
   }
 
-  const items = db
-    .prepare(
+  const items = (await db.prepare(
       `SELECT id, sku, title, metal_purity AS metalPurity, ring_size AS ringSize,
               quantity, unit_breakup_json AS unitBreakupJson, line_total_paise AS lineTotalPaise
        FROM order_items WHERE order_id = ?`
-    )
-    .all(order.id)
+    ).all(order.id))
     .map((i) => ({ ...i, unitBreakup: JSON.parse(i.unitBreakupJson) }));
 
-  const history = db
-    .prepare(
+  const history = await db.prepare(
       `SELECT status, note, created_at AS createdAt
        FROM order_status_history
        WHERE order_id = ?
        ORDER BY id ASC`
-    )
-    .all(order.id);
+    ).all(order.id);
 
-  const payment = db
-    .prepare(
+  const payment = await db.prepare(
       `SELECT provider, razorpay_order_id AS razorpayOrderId, razorpay_payment_id AS razorpayPaymentId,
               method, amount_paise AS amountPaise, currency, status
        FROM payments WHERE order_id = ? ORDER BY id DESC LIMIT 1`
-    )
-    .get(order.id);
+    ).get(order.id);
 
-  const shipment = db
-    .prepare(
+  const shipment = await db.prepare(
       `SELECT courier_partner AS courierPartner, awb_tracking_id AS awbTrackingId,
               tracking_url AS trackingUrl, estimated_delivery_date AS estimatedDeliveryDate,
               shipped_at AS shippedAt, delivered_at AS deliveredAt, status
        FROM shipments WHERE order_id = ? ORDER BY id DESC LIMIT 1`
-    )
-    .get(order.id);
+    ).get(order.id);
 
   return sendSuccess(res, {
     orderNumber: order.order_number,

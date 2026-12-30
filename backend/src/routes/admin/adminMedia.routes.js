@@ -27,22 +27,19 @@ const CATALOG_WRITE = ['super_admin', 'catalog_manager'];
 const ALL_ROLES = ['super_admin', 'catalog_manager', 'order_manager', 'support'];
 
 // --- Single Product Detail for Admin Edit Page ---
-router.get('/admin/products/:id', requireRole(...ALL_ROLES), (req, res, next) => {
+router.get('/admin/products/:id', requireRole(...ALL_ROLES), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
-  const product = db
-    .prepare(
+  const product = await db.prepare(
       `SELECT p.*, c.name AS category_name, c.slug AS category_slug
        FROM products p
        JOIN categories c ON c.id = p.category_id
        WHERE p.id = ?`
-    )
-    .get(id);
+    ).get(id);
 
   if (!product) return next(new AppError(404, 'PRODUCT_NOT_FOUND', 'Product not found.'));
 
-  const variants = db
-    .prepare(
+  const variants = (await db.prepare(
       `SELECT id, sku, metal_type AS metalType, metal_purity AS metalPurity,
               ring_size AS ringSize, metal_weight_grams AS metalWeightGrams,
               diamond_carat AS diamondCarat, diamond_shape AS diamondShape,
@@ -53,8 +50,7 @@ router.get('/admin/products/:id', requireRole(...ALL_ROLES), (req, res, next) =>
        FROM product_variants
        WHERE product_id = ?
        ORDER BY is_default DESC, id ASC`
-    )
-    .all(id)
+    ).all(id))
     .map((v) => ({
       ...v,
       isReadyToShip: v.isReadyToShip === 1,
@@ -62,15 +58,13 @@ router.get('/admin/products/:id', requireRole(...ALL_ROLES), (req, res, next) =>
       isActive: v.isActive === 1,
     }));
 
-  const images = db
-    .prepare(
+  const images = await db.prepare(
       `SELECT id, variant_id AS variantId, url, alt_text AS altText,
               asset_type AS assetType, display_order AS displayOrder
        FROM product_images
        WHERE product_id = ?
        ORDER BY display_order ASC, id ASC`
-    )
-    .all(id);
+    ).all(id);
 
   return sendSuccess(res, {
     id: product.id,
@@ -116,27 +110,25 @@ router.put(
   '/admin/products/:productId/variants/:variantId',
   requireRole(...CATALOG_WRITE),
   validate({ body: variantUpdateSchema }),
-  (req, res, next) => {
+  async (req, res, next) => {
     const db = getDb();
     const productId = Number(req.params.productId);
     const variantId = Number(req.params.variantId);
     const b = req.body;
-    const upd = db
-      .prepare(
+    const upd = await db.prepare(
         `UPDATE product_variants
          SET sku = ?, metal_type = ?, metal_purity = ?, ring_size = ?,
              metal_weight_grams = ?, diamond_carat = ?, diamond_shape = ?,
              stock_qty = ?, is_ready_to_ship = ?, is_default = ?,
              updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
          WHERE id = ? AND product_id = ?`
-      )
-      .run(
+      ).run(
         b.sku, b.metalType, b.metalPurity, b.ringSize || null,
         b.metalWeightGrams ?? null, b.diamondCarat ?? null, b.diamondShape || null,
         b.stockQty, b.isReadyToShip ? 1 : 0, b.isDefault ? 1 : 0, variantId, productId
       );
     if (upd.changes === 0) return next(new AppError(404, 'VARIANT_NOT_FOUND', 'Variant not found.'));
-    logAdminAction(db, { adminUserId: req.admin.sub, action: 'variant.update', entityType: 'product_variant', entityId: variantId });
+    await logAdminAction(db, { adminUserId: req.admin.sub, action: 'variant.update', entityType: 'product_variant', entityId: variantId });
     return sendSuccess(res, { id: variantId, productId, ...b });
   }
 );
@@ -144,19 +136,17 @@ router.put(
 router.delete(
   '/admin/products/:productId/variants/:variantId',
   requireRole(...CATALOG_WRITE),
-  (req, res, next) => {
+  async (req, res, next) => {
     const db = getDb();
-    const del = db
-      .prepare('DELETE FROM product_variants WHERE id = ? AND product_id = ?')
-      .run(Number(req.params.variantId), Number(req.params.productId));
+    const del = await db.prepare('DELETE FROM product_variants WHERE id = ? AND product_id = ?').run(Number(req.params.variantId), Number(req.params.productId));
     if (del.changes === 0) return next(new AppError(404, 'VARIANT_NOT_FOUND', 'Variant not found.'));
-    logAdminAction(db, { adminUserId: req.admin.sub, action: 'variant.delete', entityType: 'product_variant', entityId: req.params.variantId });
+    await logAdminAction(db, { adminUserId: req.admin.sub, action: 'variant.delete', entityType: 'product_variant', entityId: req.params.variantId });
     return sendSuccess(res, { deleted: true });
   }
 );
 
 // --- Product Images (Local Dev Storage Adapter + Safe URL Support + Reorder + Delete) ---
-router.get('/admin/products/:productId/images', requireRole(...ALL_ROLES), (req, res) => {
+router.get('/admin/products/:productId/images', requireRole(...ALL_ROLES), async (req, res) => {
   const db = getDb();
   const rows = db
     .prepare(
@@ -187,7 +177,7 @@ router.post(
     try {
       const db = getDb();
       const productId = Number(req.params.productId);
-      const exists = db.prepare('SELECT id FROM products WHERE id = ?').get(productId);
+      const exists = await db.prepare('SELECT id FROM products WHERE id = ?').get(productId);
       if (!exists) return next(new AppError(404, 'PRODUCT_NOT_FOUND', 'Product not found.'));
 
       let finalUrl = req.body.url || '';
@@ -232,9 +222,7 @@ router.post(
         throw new AppError(400, 'IMAGE_REQUIRED', 'Provide either an uploaded file (dataUrl) or a valid image URL.');
       }
 
-      const maxOrder = db
-        .prepare('SELECT COALESCE(MAX(display_order), -1) AS m FROM product_images WHERE product_id = ?')
-        .get(productId).m;
+      const maxOrder = (await db.prepare('SELECT COALESCE(MAX(display_order), -1) AS m FROM product_images WHERE product_id = ?').get(productId)).m;
 
       const ins = db
         .prepare(
@@ -243,7 +231,7 @@ router.post(
         )
         .run(productId, finalUrl, req.body.altText || null, req.body.assetType, maxOrder + 1);
 
-      logAdminAction(db, {
+      await logAdminAction(db, {
         adminUserId: req.admin.sub,
         action: 'product_image.create',
         entityType: 'product',
@@ -279,18 +267,16 @@ router.patch(
       imageIds: z.array(z.number().int().positive()).min(1),
     }),
   }),
-  (req, res) => {
+  async (req, res) => {
     const db = getDb();
     const productId = Number(req.params.productId);
-    runInTransaction(db, () => {
+    await runInTransaction(db, async () => {
       const upd = db.prepare(
         'UPDATE product_images SET display_order = ? WHERE id = ? AND product_id = ?'
       );
-      req.body.imageIds.forEach((imgId, idx) => {
-        upd.run(idx, imgId, productId);
-      });
+      for (let idx = 0; idx < req.body.imageIds.length; idx++) { await upd.run(idx, req.body.imageIds[idx], productId); }
     });
-    logAdminAction(db, {
+    await logAdminAction(db, {
       adminUserId: req.admin.sub,
       action: 'product_image.reorder',
       entityType: 'product',
@@ -313,7 +299,7 @@ router.delete(
       .get(imageId, productId);
     if (!existing) return next(new AppError(404, 'IMAGE_NOT_FOUND', 'Image not found.'));
 
-    db.prepare('DELETE FROM product_images WHERE id = ? AND product_id = ?').run(imageId, productId);
+    await db.prepare('DELETE FROM product_images WHERE id = ? AND product_id = ?').run(imageId, productId);
 
     // Clean up Cloudinary asset safely, or legacy local file under /uploads/products/
     if (existing.url && /^https?:\/\/res\.cloudinary\.com\//i.test(existing.url)) {
@@ -330,7 +316,7 @@ router.delete(
       }
     }
 
-    logAdminAction(db, { adminUserId: req.admin.sub, action: 'product_image.delete', entityType: 'product', entityId: productId, meta: { imageId } });
+    await logAdminAction(db, { adminUserId: req.admin.sub, action: 'product_image.delete', entityType: 'product', entityId: productId, meta: { imageId } });
     return sendSuccess(res, { deleted: true });
   }
 );

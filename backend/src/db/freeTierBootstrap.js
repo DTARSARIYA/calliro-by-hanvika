@@ -253,16 +253,16 @@ const PUBLIC_MENUS = [
  * Idempotent, safe public demo bootstrap for ephemeral environments (e.g. Render Free Tier).
  * NEVER inserts real customer data, orders, OTPs, phone numbers, or weak hardcoded admin passwords.
  */
-export function runFreeTierBootstrap(db) {
+export async function runFreeTierBootstrap(db) {
   let seededProducts = 0;
 
-  runInTransaction(db, () => {
+  await runInTransaction(db, async () => {
     // 1. RBAC roles
     const insertRole = db.prepare(
       `INSERT OR IGNORE INTO admin_roles (name, description, permissions_json) VALUES (?, ?, ?)`
     );
     for (const r of ROLES) {
-      insertRole.run(r.name, r.description, JSON.stringify(r.permissions));
+      await insertRole.run(r.name, r.description, JSON.stringify(r.permissions));
     }
 
     // 2. All 11 India P0 categories
@@ -271,7 +271,7 @@ export function runFreeTierBootstrap(db) {
        VALUES (?, ?, ?, ?, 1)`
     );
     for (const c of CATEGORIES) {
-      insertCat.run(c.name, c.slug, c.description, c.order);
+      await insertCat.run(c.name, c.slug, c.description, c.order);
     }
 
     // 3. Public navigation menus
@@ -280,7 +280,7 @@ export function runFreeTierBootstrap(db) {
        VALUES (?, ?, ?, 1)`
     );
     for (const m of PUBLIC_MENUS) {
-      insertMenu.run(m.key, m.title, JSON.stringify(m.items));
+      await insertMenu.run(m.key, m.title, JSON.stringify(m.items));
     }
 
     // 4. Safe public showcase products (ONLY if slug does not already exist)
@@ -307,15 +307,15 @@ export function runFreeTierBootstrap(db) {
 
     const seededIds = [];
     for (const p of PUBLIC_DEMO_PRODUCTS) {
-      const existing = getProdBySlug.get(p.slug);
+      const existing = await getProdBySlug.get(p.slug);
       if (existing) {
         seededIds.push({ id: existing.id, name: p.name, slug: p.slug });
         continue;
       }
-      const cat = getCatId.get(p.categorySlug);
+      const cat = await getCatId.get(p.categorySlug);
       if (!cat) continue;
 
-      const ins = insertProd.run(
+      const ins = await insertProd.run(
         cat.id,
         p.name,
         p.slug,
@@ -327,7 +327,7 @@ export function runFreeTierBootstrap(db) {
         p.hasIgiCert
       );
       const productId = Number(ins.lastInsertRowid);
-      insertVariant.run(
+      await insertVariant.run(
         productId,
         p.sku,
         p.metalType,
@@ -341,26 +341,28 @@ export function runFreeTierBootstrap(db) {
         p.priceRupees * 100,
         p.stockQty
       );
-      insertImage.run(productId, p.imageUrl, p.imageAlt);
+      await insertImage.run(productId, p.imageUrl, p.imageAlt);
       seededProducts += 1;
       seededIds.push({ id: productId, name: p.name, slug: p.slug });
     }
 
     // 5. Public FAQs (only if table is empty)
-    const faqCount = db.prepare('SELECT COUNT(*) AS c FROM cms_faqs').get().c;
+    const faqCount = (await db.prepare('SELECT COUNT(*) AS c FROM cms_faqs').get()).c;
     if (faqCount === 0) {
       const insertFaq = db.prepare(
         `INSERT INTO cms_faqs (question, answer, category, display_order, is_active)
          VALUES (?, ?, ?, ?, 1)`
       );
-      PUBLIC_FAQS.forEach((f, idx) => insertFaq.run(f.question, f.answer, f.category, idx));
+      for (let idx = 0; idx < PUBLIC_FAQS.length; idx++) {
+        const f = PUBLIC_FAQS[idx];
+        await insertFaq.run(f.question, f.answer, f.category, idx);
+      }
     }
 
     // 6. Curated Look using bundled /images/calliro/curated-look.jpg (only if table is empty)
-    const lookCount = db.prepare('SELECT COUNT(*) AS c FROM cms_curated_looks').get().c;
+    const lookCount = (await db.prepare('SELECT COUNT(*) AS c FROM cms_curated_looks').get()).c;
     if (lookCount === 0 && seededIds.length >= 4) {
-      const lookIns = db
-        .prepare(
+      const lookIns = await db.prepare(
           `INSERT INTO cms_curated_looks (title, subtitle, image_url, status, is_active, display_order)
            VALUES (?, ?, ?, 'published', 1, 0)`
         )
@@ -380,21 +382,21 @@ export function runFreeTierBootstrap(db) {
         `INSERT INTO cms_look_hotspots (look_id, product_id, label, x_percent, y_percent, display_order)
          VALUES (?, ?, ?, ?, ?, ?)`
       );
-      seededIds.slice(0, 4).forEach((prod, i) => {
-        insertHs.run(lookId, prod.id, prod.name, coords[i][0], coords[i][1], i);
-      });
+      for (let i = 0; i < Math.min(4, seededIds.length); i++) {
+        const prod = seededIds[i];
+        await insertHs.run(lookId, prod.id, prod.name, coords[i][0], coords[i][1], i);
+      }
     }
 
     // 7. Optional env-var admin account (strictly skipped if unset; zero hardcoded passwords)
     if (env.seedAdminEmail && env.seedAdminPassword && env.seedAdminPassword.length >= 8) {
-      const existingAdmin = db
-        .prepare('SELECT id FROM admin_users WHERE lower(email) = lower(?)')
+      const existingAdmin = await db.prepare('SELECT id FROM admin_users WHERE lower(email) = lower(?)')
         .get(env.seedAdminEmail);
       if (!existingAdmin) {
-        const superRole = db.prepare("SELECT id FROM admin_roles WHERE name = 'super_admin'").get();
+        const superRole = await db.prepare("SELECT id FROM admin_roles WHERE name = 'super_admin'").get();
         if (superRole) {
           const hash = bcrypt.hashSync(env.seedAdminPassword, 10);
-          db.prepare(
+          await db.prepare(
             `INSERT INTO admin_users (name, email, password_hash, role_id, is_active)
              VALUES (?, ?, ?, ?, 1)`
           ).run('Calliro Admin', env.seedAdminEmail, hash, superRole.id);
@@ -409,7 +411,7 @@ export function runFreeTierBootstrap(db) {
   });
 
   // 8. Default OS 2.0 theme templates (idempotent helper)
-  ensureDefaultTemplates(db);
+  await ensureDefaultTemplates(db);
 
   console.log(
     `[Calliro Free-Tier Bootstrap] Ready (newly seeded public products: ${seededProducts}).`

@@ -84,4 +84,10 @@ export const env = {
         (process.env.CLOUDINARY_API_SECRET || '').trim()
     ),
   },
+
+  turso: {
+    url: (process.env.TURSO_DATABASE_URL || '').trim(),
+    authToken: (process.env.TURSO_AUTH_TOKEN || '').trim(),
+    isConfigured: Boolean((process.env.TURSO_DATABASE_URL || '').trim()),
+  },
 };
