@@ -37,6 +37,11 @@ export const env = {
   // Safety gate: live checkout stays disabled until client supplies credentials & approves rules
   checkoutLiveEnabled: process.env.CHECKOUT_LIVE_ENABLED === 'true',
 
+  // Opt-in ephemeral demo bootstrap for Render Free Tier (never enabled by default)
+  allowAutoSeedDb: process.env.ALLOW_AUTO_SEED_DB === 'true',
+  seedAdminEmail: (process.env.SEED_ADMIN_EMAIL || '').trim(),
+  seedAdminPassword: process.env.SEED_ADMIN_PASSWORD || '',
+
   razorpay: {
     mode: process.env.RAZORPAY_MODE || 'sandbox',
     keyId: process.env.RAZORPAY_KEY_ID || '',
