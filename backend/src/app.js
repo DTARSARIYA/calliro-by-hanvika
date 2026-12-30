@@ -24,29 +24,47 @@ import adminCmsSuiteRoutes from './routes/admin/adminCmsSuite.routes.js';
 export function createApp() {
   const app = express();
 
+  // Trust Render / reverse-proxy X-Forwarded-For headers for rate-limiting & client IP
+  app.set('trust proxy', 1);
+
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
     })
   );
-  const allowedOrigins = env.frontendOrigin
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
-  if (env.nodeEnv !== 'production') {
-    if (!allowedOrigins.includes('http://localhost:3000')) allowedOrigins.push('http://localhost:3000');
-    if (!allowedOrigins.includes('http://127.0.0.1:3000')) allowedOrigins.push('http://127.0.0.1:3000');
-  }
+  const normalizeOrigin = (value) => value.trim().replace(/\/+$/, '');
+  const allowedOrigins = Array.from(
+    new Set(
+      [
+        'https://calliro-ind.vercel.app',
+        ...env.frontendOrigin.split(','),
+        ...(env.nodeEnv !== 'production'
+          ? ['http://localhost:3000', 'http://127.0.0.1:3000']
+          : []),
+      ]
+        .map(normalizeOrigin)
+        .filter(Boolean)
+    )
+  );
 
   app.use(
     cors({
       origin: (origin, cb) => {
-        if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
-        return cb(new Error('Not allowed by CORS'));
+        if (!origin) return cb(null, true);
+        if (allowedOrigins.includes(normalizeOrigin(origin))) return cb(null, true);
+        return cb(new Error(`Not allowed by CORS: ${origin}`));
       },
       credentials: true,
+      methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'x-cart-token'],
     })
   );
+
+  // Lightweight unthrottled health endpoints for Render health checks
+  const simpleHealthHandler = (_req, res) =>
+    res.status(200).json({ ok: true, status: 'healthy', service: 'calliro-india-backend' });
+  app.get('/health', simpleHealthHandler);
+  app.get('/api/health', simpleHealthHandler);
 
   // Capture raw body for exact Razorpay webhook HMAC-SHA256 signature verification
   app.use(
@@ -58,7 +76,18 @@ export function createApp() {
     })
   );
   app.use(express.urlencoded({ extended: true, limit: '2mb' }));
-  app.use('/uploads', express.static(UPLOADS_ROOT, { fallthrough: true }));
+  app.use(
+    '/uploads',
+    express.static(UPLOADS_ROOT, {
+      fallthrough: true,
+      acceptRanges: true,
+      maxAge: '7d',
+      setHeaders: (res) => {
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      },
+    })
+  );
   app.use('/api', apiLimiter);
 
   app.use('/api/v1', metaRoutes);

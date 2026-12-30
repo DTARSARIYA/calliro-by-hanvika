@@ -169,6 +169,11 @@ export default function ThemeCustomizerPage() {
         if (res.data.settings) {
           setThemeSettings({ ...DEFAULT_THEME_SETTINGS, ...res.data.settings });
         }
+        setTemplateSeo({
+          metaTitle: res.data.seo?.metaTitle || '',
+          metaDescription: res.data.seo?.metaDescription || '',
+          ogImage: res.data.seo?.ogImage || '',
+        });
         let loadedSections =
           res.data.draft && res.data.draft.length > 0
             ? res.data.draft
@@ -294,7 +299,7 @@ export default function ThemeCustomizerPage() {
         window.location.origin
       );
     },
-    [inspectMode, textEditMode]
+    [inspectMode, textEditMode, templateSeo]
   );
 
   useEffect(() => {

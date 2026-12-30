@@ -29,7 +29,7 @@ export default function AboutPage() {
   }, []);
 
   useDocumentMeta(
-    seo?.metaTitle || cmsPage?.seoTitle || cmsPage?.title || 'About Calliro by Hanvika',
+    seo?.metaTitle || cmsPage?.seoTitle || cmsPage?.title || mainSection?.heading || 'About Calliro by Hanvika',
     seo?.metaDescription || cmsPage?.seoDescription || undefined
   );
   return (

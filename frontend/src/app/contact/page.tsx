@@ -33,7 +33,7 @@ export default function ContactPage() {
   }, []);
 
   useDocumentMeta(
-    seo?.metaTitle || cmsPage?.seoTitle || cmsPage?.title || 'Contact Us | Calliro by Hanvika',
+    seo?.metaTitle || cmsPage?.seoTitle || cmsPage?.title || mainSection?.heading || 'Contact Us | Calliro by Hanvika',
     seo?.metaDescription || cmsPage?.seoDescription || undefined
   );
 

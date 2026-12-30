@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: calliro-india-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: node src/server.js
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: FRONTEND_ORIGIN
+        value: https://calliro-ind.vercel.app
+      - key: DB_PATH
+        value: /var/data/calliro_india.db
+      - key: UPLOADS_DIR
+        value: /var/data/uploads
+      - key: CHECKOUT_LIVE_ENABLED
+        value: "false"
+      - key: JWT_SECRET
+        sync: false
+      - key: ADMIN_JWT_SECRET
+        sync: false
+      - key: RAZORPAY_MODE
+        value: sandbox
+      - key: SHIPPING_PROVIDER
+        value: unconfigured
+      - key: OTP_PROVIDER
+        value: local_dev_console
+      - key: STORAGE_PROVIDER
+        value: local_dev_fallback
+    disk:
+      name: calliro-data
+      mountPath: /var/data
+      sizeGB: 1

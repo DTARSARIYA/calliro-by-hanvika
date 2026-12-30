@@ -188,8 +188,8 @@ export function HeroCarousel({
 
   const visibilityClass = `${sectionAdvanced?.hideOnDesktop ? 'lg:hidden' : ''} ${sectionAdvanced?.hideOnMobile ? 'hidden sm:block' : ''}`;
 
-  // While theme/CMS is loading or no safe slide exists yet: show Hero Skeleton ONLY (zero old photo flash!)
-  if (loading || !currentSlide) {
+  // While theme/CMS is loading: show Hero Skeleton ONLY (zero old photo flash!)
+  if (loading) {
     return (
       <section
         aria-busy="true"
@@ -204,6 +204,46 @@ export function HeroCarousel({
         >
           <Skeleton rounded="none" className="absolute inset-0 h-full w-full" />
         </div>
+      </section>
+    );
+  }
+
+  // Graceful brand-consistent fallback when API is unreachable or returns zero slides
+  if (!currentSlide) {
+    return (
+      <section
+        aria-label="Calliro by Hanvika hero showcase"
+        className={`relative w-full overflow-hidden border-b border-hairline bg-[#003049] ${visibilityClass}`}
+        style={{
+          backgroundColor: sectionStyle?.backgroundColor || '#003049',
+        }}
+      >
+        <Container
+          className="relative z-10 flex min-h-[340px] flex-col justify-center py-16 sm:min-h-[460px] sm:py-20 lg:min-h-[520px]"
+          style={{
+            minHeight: sectionStyle?.minHeightPx ? `${sectionStyle.minHeightPx}px` : undefined,
+          }}
+        >
+          <div className="flex max-w-2xl flex-col items-start text-left">
+            <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-[#FFFFFF]/75">
+              Calliro by Hanvika
+            </p>
+            <h1 className="font-display text-4xl font-normal leading-[1.08] text-[#FFFFFF] sm:text-5xl lg:text-6xl">
+              Lab-Grown Diamond Fine Jewellery
+            </h1>
+            <p className="mt-5 max-w-lg text-sm leading-relaxed text-[#FFFFFF]/80 sm:text-base">
+              Timeless silhouettes crafted with certified lab-grown diamonds, transparent INR pricing, and private consultations.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/jewelry" className={buttonClasses('ivory', 'lg')}>
+                Explore Jewellery
+              </Link>
+              <Link href="/appointments" className={buttonClasses('ivory-outline', 'lg')}>
+                Book a Visit
+              </Link>
+            </div>
+          </div>
+        </Container>
       </section>
     );
   }

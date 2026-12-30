@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { env } from './config/env.js';
 import { getDb, closeDb } from './config/db.js';
 import { runMigrations } from './db/migrate.js';
@@ -7,10 +8,13 @@ import { createApp } from './app.js';
 // Safety guard: never silently create an empty SQLite database in production
 if (env.isProduction && process.env.DB_PATH && !fs.existsSync(env.dbPath)) {
   console.error(
-    '[Calliro India API] Refusing to start: configured production DB_PATH file does not exist. Mount or copy the existing SQLite database before starting.'
+    `[Calliro India API] Refusing to start: configured production DB_PATH does not exist at "${env.dbPath}". Mount your Render Persistent Disk and copy calliro_india.db there (or update DB_PATH) before starting.`
   );
   process.exit(1);
 }
+
+// Ensure uploads directory tree exists on fresh container/disk mounts
+fs.mkdirSync(path.join(env.uploadsDir, 'media'), { recursive: true });
 
 const db = getDb();
 const appliedMigrations = runMigrations(db);

@@ -1,7 +1,14 @@
 import type { ApiEnvelope } from '@/types';
 
-export const API_BASE =
-  ((import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:5000/api/v1').replace(/\/+$/, '');
+const configuredApiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
+
+if (import.meta.env.PROD && !configuredApiUrl) {
+  console.warn(
+    '[Calliro API] VITE_API_URL is not set in this production build. Falling back to http://localhost:5000/api/v1.'
+  );
+}
+
+export const API_BASE = (configuredApiUrl || 'http://localhost:5000/api/v1').replace(/\/+$/, '');
 
 export const API_ORIGIN = API_BASE.replace(/\/api\/v1$/, '');
 
