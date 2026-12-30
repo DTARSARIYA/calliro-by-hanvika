@@ -195,8 +195,7 @@ const pageSchema = z.object({
 });
 
 router.get('/admin/cms/pages', requireRole(...ALL_ROLES), async (_req, res) => {
-  const rows = getDb()
-    .prepare(
+  const rows = await getDb().prepare(
       `SELECT id, slug, title, excerpt, body_html AS bodyHtml, template, status,
               seo_title AS seoTitle, seo_description AS seoDescription,
               published_at AS publishedAt, updated_at AS updatedAt
@@ -207,8 +206,7 @@ router.get('/admin/cms/pages', requireRole(...ALL_ROLES), async (_req, res) => {
 });
 
 router.get('/admin/cms/pages/:id', requireRole(...ALL_ROLES), async (req, res, next) => {
-  const row = getDb()
-    .prepare(
+  const row = await getDb().prepare(
       `SELECT id, slug, title, excerpt, body_html AS bodyHtml, template, status,
               seo_title AS seoTitle, seo_description AS seoDescription,
               published_at AS publishedAt, updated_at AS updatedAt
@@ -313,22 +311,20 @@ const blogSchema = z.object({
 });
 
 router.get('/admin/cms/blog', requireRole(...ALL_ROLES), async (_req, res) => {
-  const rows = getDb()
-    .prepare(
+  const rows = (
+    await getDb().prepare(
       `SELECT id, slug, title, excerpt, body_html AS bodyHtml, cover_image_url AS coverImageUrl,
               author_name AS authorName, category, tags_json AS tagsJson, status,
               seo_title AS seoTitle, seo_description AS seoDescription,
               published_at AS publishedAt, updated_at AS updatedAt
        FROM cms_blog_posts ORDER BY updated_at DESC, id DESC`
-    )
-    .all()
-    .map((r) => ({ ...r, tags: JSON.parse(r.tagsJson || '[]'), tagsJson: undefined }));
+    ).all()
+  ).map((r) => ({ ...r, tags: JSON.parse(r.tagsJson || '[]'), tagsJson: undefined }));
   return sendSuccess(res, rows, { total: rows.length });
 });
 
 router.get('/admin/cms/blog/:id', requireRole(...ALL_ROLES), async (req, res, next) => {
-  const r = getDb()
-    .prepare(
+  const r = await getDb().prepare(
       `SELECT id, slug, title, excerpt, body_html AS bodyHtml, cover_image_url AS coverImageUrl,
               author_name AS authorName, category, tags_json AS tagsJson, status,
               seo_title AS seoTitle, seo_description AS seoDescription,
@@ -450,8 +446,7 @@ const menuUpdateSchema = z.object({
 });
 
 router.get('/admin/cms/menus', requireRole(...ALL_ROLES), async (_req, res) => {
-  const rows = getDb()
-    .prepare(
+  const rows = await getDb().prepare(
       `SELECT id, menu_key AS menuKey, title, items_json AS itemsJson, is_active AS isActive, updated_at AS updatedAt
        FROM cms_navigation_menus ORDER BY id ASC`
     )
@@ -871,14 +866,12 @@ const faqSchema = z.object({
 });
 
 router.get('/admin/cms/faqs', requireRole(...ALL_ROLES), async (_req, res) => {
-  const rows = getDb()
-    .prepare(
+  const rows = (await getDb().prepare(
       `SELECT f.id, f.question, f.answer, f.category, f.product_id AS productId,
               f.display_order AS displayOrder, f.is_active AS isActive, p.name AS productName
        FROM cms_faqs f LEFT JOIN products p ON p.id = f.product_id
        ORDER BY f.category ASC, f.display_order ASC, f.id DESC`
-    )
-    .all()
+    ).all())
     .map((r) => ({ ...r, isActive: r.isActive === 1 }));
   return sendSuccess(res, rows);
 });
@@ -913,15 +906,13 @@ router.delete('/admin/cms/faqs/:id', requireRole(...CONTENT_WRITE), async (req, 
 });
 
 router.get('/admin/cms/reviews', requireRole(...ALL_ROLES), async (_req, res) => {
-  const rows = getDb()
-    .prepare(
+  const rows = (await getDb().prepare(
       `SELECT r.id, r.product_id AS productId, p.name AS productName, r.customer_name AS customerName,
               r.rating, r.title, r.body, r.status, r.is_featured AS isFeatured, r.admin_reply AS adminReply,
               r.created_at AS createdAt
        FROM cms_reviews r LEFT JOIN products p ON p.id = r.product_id
        ORDER BY r.id DESC`
-    )
-    .all()
+    ).all())
     .map((r) => ({ ...r, isFeatured: r.isFeatured === 1 }));
   return sendSuccess(res, rows);
 });

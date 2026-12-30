@@ -545,7 +545,7 @@ export async function saveTemplateVersionSnapshot(db, templateId, adminUserId = 
 }
 
 export async function listTemplateVersions(db, templateId, limit = 20) {
-  const hasTable = db
+  const hasTable = await db
     .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'theme_versions'")
     .get();
   if (!hasTable) return [];

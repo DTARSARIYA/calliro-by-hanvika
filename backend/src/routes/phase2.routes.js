@@ -327,7 +327,7 @@ router.post('/concierge/recommend', validate({ body: quizSchema }), async (req, 
     params.push(b.preferredShape);
   }
 
-  const rows = await db.prepare(
+  const rows = (await db.prepare(
       `SELECT p.id, p.name, p.slug, p.occasion, p.is_demo AS isDemo,
               c.name AS categoryName, c.slug AS categorySlug
        FROM products p
@@ -336,7 +336,7 @@ router.post('/concierge/recommend', validate({ body: quizSchema }), async (req, 
        ORDER BY p.is_featured DESC, p.id DESC
        LIMIT 6`
     )
-    .all(...params)
+    .all(...params))
     .map((r) => ({ ...r, isDemo: r.isDemo === 1 }));
 
   await db.prepare(

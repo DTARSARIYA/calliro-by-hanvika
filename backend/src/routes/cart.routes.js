@@ -101,7 +101,7 @@ export async function mergeGuestCartIntoCustomer(db, rawGuestToken, customerId) 
     let userCart = await db.prepare('SELECT * FROM carts WHERE customer_id = ?').get(customerId);
     if (!userCart) {
       const ins = await db.prepare('INSERT INTO carts (customer_id) VALUES (?)').run(customerId);
-      userCart = db
+      userCart = await db
         .prepare('SELECT * FROM carts WHERE id = ?')
         .get(ins.lastInsertRowid);
     }

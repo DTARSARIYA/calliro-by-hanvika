@@ -518,7 +518,7 @@ router.get('/search/autocomplete', async (req, res) => {
     )
     .all(like, like);
 
-  const products = await db.prepare(
+  const products = (await db.prepare(
       `SELECT DISTINCT p.id, p.name, p.slug, p.is_demo AS isDemo, c.name AS categoryName, c.slug AS categorySlug
        FROM products p
        JOIN categories c ON c.id = p.category_id
@@ -528,7 +528,7 @@ router.get('/search/autocomplete', async (req, res) => {
        ORDER BY p.is_featured DESC, p.name ASC
        LIMIT 8`
     )
-    .all(like, like, like, like, like, like)
+    .all(like, like, like, like, like, like))
     .map((r) => ({ ...r, isDemo: r.isDemo === 1 }));
 
   return sendSuccess(res, { products, categories });

@@ -124,8 +124,7 @@ router.get('/cms/theme/:pageKey', async (req, res) => {
 
 /** GET /api/v1/cms/pages/:slug — Published CMS page */
 router.get('/cms/pages/:slug', async (req, res, next) => {
-  const row = getDb()
-    .prepare(
+  const row = await getDb().prepare(
       `SELECT id, slug, title, excerpt, body_html AS bodyHtml, template,
               seo_title AS seoTitle, seo_description AS seoDescription, published_at AS publishedAt
        FROM cms_pages WHERE slug = ? AND status = 'published'`
@@ -137,21 +136,19 @@ router.get('/cms/pages/:slug', async (req, res, next) => {
 
 /** GET /api/v1/cms/blog — Published Style Guide / Blog articles */
 router.get('/cms/blog', async (_req, res) => {
-  const rows = getDb()
-    .prepare(
+  const rows = (
+    await getDb().prepare(
       `SELECT id, slug, title, excerpt, cover_image_url AS coverImageUrl, author_name AS authorName,
               category, tags_json AS tagsJson, published_at AS publishedAt
        FROM cms_blog_posts WHERE status = 'published' ORDER BY published_at DESC, id DESC`
-    )
-    .all()
-    .map((r) => ({ ...r, tags: JSON.parse(r.tagsJson || '[]'), tagsJson: undefined }));
+    ).all()
+  ).map((r) => ({ ...r, tags: JSON.parse(r.tagsJson || '[]'), tagsJson: undefined }));
   return sendSuccess(res, rows, { total: rows.length });
 });
 
 /** GET /api/v1/cms/blog/:slug — Single published article */
 router.get('/cms/blog/:slug', async (req, res, next) => {
-  const r = getDb()
-    .prepare(
+  const r = await getDb().prepare(
       `SELECT id, slug, title, excerpt, body_html AS bodyHtml, cover_image_url AS coverImageUrl,
               author_name AS authorName, category, tags_json AS tagsJson,
               seo_title AS seoTitle, seo_description AS seoDescription, published_at AS publishedAt
@@ -164,8 +161,7 @@ router.get('/cms/blog/:slug', async (req, res, next) => {
 
 /** GET /api/v1/cms/menus/:menuKey — Active navigation menu */
 router.get('/cms/menus/:menuKey', async (req, res) => {
-  const row = getDb()
-    .prepare(
+  const row = await getDb().prepare(
       'SELECT menu_key AS menuKey, title, items_json AS itemsJson FROM cms_navigation_menus WHERE menu_key = ? AND is_active = 1'
     )
     .get(String(req.params.menuKey));
@@ -195,8 +191,7 @@ router.get('/cms/looks', async (_req, res) => {
 
 /** GET /api/v1/cms/faqs — Active FAQs */
 router.get('/cms/faqs', async (_req, res) => {
-  const rows = getDb()
-    .prepare(
+  const rows = await getDb().prepare(
       'SELECT id, question, answer, category, product_id AS productId FROM cms_faqs WHERE is_active = 1 ORDER BY category ASC, display_order ASC'
     )
     .all();

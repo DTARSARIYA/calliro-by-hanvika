@@ -170,7 +170,7 @@ router.get('/admin/products', requireRole(...ALL_ROLES), async (req, res) => {
   }
   const where = clauses.join(' AND ');
 
-  const rows = db
+  const rows = (await db
     .prepare(
       `SELECT p.id, p.name, p.slug, p.category_id AS categoryId, c.name AS categoryName,
               p.occasion, p.is_ready_to_ship AS isReadyToShip, p.is_featured AS isFeatured,
@@ -187,7 +187,7 @@ router.get('/admin/products', requireRole(...ALL_ROLES), async (req, res) => {
        GROUP BY p.id
        ORDER BY p.id DESC`
     )
-    .all(...params)
+    .all(...params))
     .map((r) => ({
       ...r,
       isReadyToShip: r.isReadyToShip === 1,
@@ -344,7 +344,7 @@ const diamondSchema = z.object({
 
 router.get('/admin/diamonds', requireRole(...ALL_ROLES), async (_req, res) => {
   const db = getDb();
-  const rows = db
+  const rows = (await db
     .prepare(
       `SELECT id, sku, shape, carat, color, clarity, cut,
               growth_method AS growthMethod, cert_lab AS certLab,
@@ -352,7 +352,7 @@ router.get('/admin/diamonds', requireRole(...ALL_ROLES), async (_req, res) => {
               price_paise AS pricePaise, is_demo AS isDemo, status
        FROM diamonds ORDER BY id DESC`
     )
-    .all()
+    .all())
     .map((r) => ({ ...r, isDemo: r.isDemo === 1 }));
   return sendSuccess(res, rows, { total: rows.length });
 });
@@ -361,7 +361,7 @@ router.post('/admin/diamonds', requireRole(...CATALOG_WRITE), validate({ body: d
   try {
     const db = getDb();
     const b = req.body;
-    const ins = db
+    const ins = await db
       .prepare(
         `INSERT INTO diamonds (sku, shape, carat, color, clarity, cut, growth_method, cert_lab, cert_number, cert_pdf_url, price_paise, is_demo, status)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`

@@ -148,7 +148,7 @@ router.delete(
 // --- Product Images (Local Dev Storage Adapter + Safe URL Support + Reorder + Delete) ---
 router.get('/admin/products/:productId/images', requireRole(...ALL_ROLES), async (req, res) => {
   const db = getDb();
-  const rows = db
+  const rows = await db
     .prepare(
       `SELECT id, variant_id AS variantId, url, alt_text AS altText,
               asset_type AS assetType, display_order AS displayOrder
@@ -224,7 +224,7 @@ router.post(
 
       const maxOrder = (await db.prepare('SELECT COALESCE(MAX(display_order), -1) AS m FROM product_images WHERE product_id = ?').get(productId)).m;
 
-      const ins = db
+      const ins = await db
         .prepare(
           `INSERT INTO product_images (product_id, url, alt_text, asset_type, display_order)
            VALUES (?, ?, ?, ?, ?)`
@@ -294,7 +294,7 @@ router.delete(
     const db = getDb();
     const productId = Number(req.params.productId);
     const imageId = Number(req.params.imageId);
-    const existing = db
+    const existing = await db
       .prepare('SELECT id, url, asset_type AS assetType FROM product_images WHERE id = ? AND product_id = ?')
       .get(imageId, productId);
     if (!existing) return next(new AppError(404, 'IMAGE_NOT_FOUND', 'Image not found.'));

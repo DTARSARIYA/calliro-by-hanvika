@@ -134,7 +134,7 @@ router.post('/admin/pricing/gst-configs', requireRole('super_admin'), validate({
 // --- Orders & Shipments ---
 router.get('/admin/orders', requireRole('super_admin', 'order_manager', 'support'), async (_req, res) => {
   const db = getDb();
-  const rows = db
+  const rows = await db
     .prepare(
       `SELECT o.id, o.order_number AS orderNumber, o.status, o.total_paise AS totalPaise,
               o.currency, o.created_at AS createdAt, c.full_name AS customerName,
@@ -463,14 +463,14 @@ const cmsSchema = z.object({
 
 router.get('/admin/cms/sections', requireRole('super_admin', 'catalog_manager'), async (_req, res) => {
   const db = getDb();
-  const rows = db
+  const rows = (await db
     .prepare(
       `SELECT id, page_key AS pageKey, section_type AS sectionType, title, subtitle,
               media_url AS mediaUrl, cta_label AS ctaLabel, cta_href AS ctaHref,
               display_order AS displayOrder, is_active AS isActive
        FROM cms_sections ORDER BY display_order ASC, id ASC`
     )
-    .all()
+    .all())
     .map((r) => ({ ...r, isActive: r.isActive === 1 }));
   return sendSuccess(res, rows);
 });
@@ -478,7 +478,7 @@ router.get('/admin/cms/sections', requireRole('super_admin', 'catalog_manager'),
 router.post('/admin/cms/sections', requireRole('super_admin', 'catalog_manager'), validate({ body: cmsSchema }), async (req, res) => {
   const db = getDb();
   const b = req.body;
-  const ins = db
+  const ins = await db
     .prepare(
       `INSERT INTO cms_sections (page_key, section_type, title, subtitle, media_url, cta_label, cta_href, display_order, is_active)
        VALUES ('home', ?, ?, ?, ?, ?, ?, ?, ?)`
@@ -510,7 +510,7 @@ router.get('/admin/reports/sales/summary', requireRole('super_admin', 'order_man
     params.push(to);
   }
 
-  const rows = db
+  const rows = await db
     .prepare(
       `SELECT o.order_number AS orderNumber, o.status, o.currency,
               o.taxable_amount_paise AS taxableAmountPaise,

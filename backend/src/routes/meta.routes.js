@@ -8,7 +8,15 @@ const router = Router();
 router.get('/health', async (_req, res) => {
   const db = getDb();
   const row = await db.prepare('SELECT 1 AS ok').get();
-  const journalRow = await db.prepare('PRAGMA journal_mode').get();
+  let journalMode = db.isRemote ? 'turso_managed' : 'unknown';
+  if (!db.isRemote) {
+    try {
+      const journalRow = await db.prepare('PRAGMA journal_mode').get();
+      journalMode = journalRow?.journal_mode || 'unknown';
+    } catch {
+      journalMode = 'unknown';
+    }
+  }
 
   return sendSuccess(res, {
     status: row?.ok === 1 ? 'healthy' : 'degraded',
@@ -17,9 +25,10 @@ router.get('/health', async (_req, res) => {
     currency: 'INR',
     environment: env.nodeEnv,
     database: {
-      filename: 'calliro_india.db',
+      mode: db.mode,
+      filename: db.isRemote ? 'turso' : 'calliro_india.db',
       connected: row?.ok === 1,
-      journalMode: journalRow?.journal_mode || 'unknown',
+      journalMode,
     },
     checkoutLiveEnabled: env.checkoutLiveEnabled,
     timestamp: new Date().toISOString(),

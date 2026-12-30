@@ -100,7 +100,7 @@ router.post('/account/addresses', validate({ body: addressSchema }), async (req,
       ).lastInsertRowid;
   });
 
-  const addr = db
+  const addr = await db
     .prepare(
       `SELECT id, label, recipient_name AS recipientName, phone, line1, line2,
               city, state, state_code AS stateCode, pincode, is_default AS isDefault
@@ -167,7 +167,7 @@ router.delete('/account/addresses/:id', async (req, res, next) => {
 // --- Persistent Wishlist ---
 router.get('/account/wishlist', async (req, res) => {
   const db = getDb();
-  const rows = db
+  const rows = await db
     .prepare(
       `SELECT w.id, w.product_id AS productId, w.variant_id AS variantId,
               p.name, p.slug, p.is_demo AS isDemo, p.occasion,
