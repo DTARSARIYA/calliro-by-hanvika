@@ -11,12 +11,11 @@ import {
 import Link from '@/compat/link';
 import { buttonClasses } from '@/components/ui/Button';
 import { ProductCard } from '@/components/catalog/ProductCard';
-import { ScrollReveal } from '@/components/ui/ScrollReveal';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
-import { apiFetch } from '@/lib/api';
+import { resolveMediaUrl } from '@/lib/api';
 import { formatInrFromPaise } from '@/lib/format';
 import type { ProductListItem } from '@/types';
 import type { ThemeSection } from '@/types/theme';
@@ -66,19 +65,19 @@ function cleanDisplayTitle(name: string): string {
 }
 
 const SCATTER_SLOTS_BOLD = [
-  { aspect: 'aspect-[4/5]', widthCls: 'w-[235px] xl:w-[258px]', offsetCls: 'mt-0', drift: -18, floatCls: 'calliro-card-float-a', dur: '6.4s', delay: '0s' },
-  { aspect: 'aspect-square', widthCls: 'w-[258px] xl:w-[280px]', offsetCls: 'mt-28 xl:mt-32', drift: 22, floatCls: 'calliro-card-float-b', dur: '7.1s', delay: '-1.6s' },
-  { aspect: 'aspect-[4/5]', widthCls: 'w-[228px] xl:w-[248px]', offsetCls: 'mt-10 xl:mt-12', drift: -16, floatCls: 'calliro-card-float-a', dur: '5.9s', delay: '-0.8s' },
-  { aspect: 'aspect-square', widthCls: 'w-[266px] xl:w-[288px]', offsetCls: 'mt-32 xl:mt-36', drift: 20, floatCls: 'calliro-card-float-b', dur: '7.5s', delay: '-2.2s' },
-  { aspect: 'aspect-[4/5]', widthCls: 'w-[240px] xl:w-[262px]', offsetCls: 'mt-4 xl:mt-6', drift: -20, floatCls: 'calliro-card-float-a', dur: '6.7s', delay: '-1.2s' },
-  { aspect: 'aspect-square', widthCls: 'w-[250px] xl:w-[272px]', offsetCls: 'mt-24 xl:mt-28', drift: 16, floatCls: 'calliro-card-float-b', dur: '6.1s', delay: '-2.9s' },
+  { aspect: 'aspect-[4/5]', isTall: true, floatCls: 'calliro-card-float-a', dur: '6.4s', delay: '0s' },
+  { aspect: 'aspect-square', isTall: false, floatCls: 'calliro-card-float-b', dur: '7.1s', delay: '-1.6s' },
+  { aspect: 'aspect-[4/5]', isTall: true, floatCls: 'calliro-card-float-a', dur: '5.9s', delay: '-0.8s' },
+  { aspect: 'aspect-square', isTall: false, floatCls: 'calliro-card-float-b', dur: '7.5s', delay: '-2.2s' },
+  { aspect: 'aspect-[4/5]', isTall: true, floatCls: 'calliro-card-float-a', dur: '6.7s', delay: '-1.2s' },
+  { aspect: 'aspect-square', isTall: false, floatCls: 'calliro-card-float-b', dur: '6.1s', delay: '-2.9s' },
 ];
 
 const SCATTER_SLOTS_SUBTLE = [
-  { aspect: 'aspect-[4/5]', widthCls: 'w-[240px] xl:w-[262px]', offsetCls: 'mt-0', drift: -10, floatCls: 'calliro-card-float-a', dur: '6.4s', delay: '0s' },
-  { aspect: 'aspect-square', widthCls: 'w-[252px] xl:w-[274px]', offsetCls: 'mt-10', drift: 12, floatCls: 'calliro-card-float-b', dur: '7.1s', delay: '-1.6s' },
-  { aspect: 'aspect-[4/5]', widthCls: 'w-[235px] xl:w-[255px]', offsetCls: 'mt-4', drift: -10, floatCls: 'calliro-card-float-a', dur: '5.9s', delay: '-0.8s' },
-  { aspect: 'aspect-square', widthCls: 'w-[256px] xl:w-[278px]', offsetCls: 'mt-14', drift: 12, floatCls: 'calliro-card-float-b', dur: '7.5s', delay: '-2.2s' },
+  { aspect: 'aspect-[4/5]', isTall: true, floatCls: 'calliro-card-float-a', dur: '6.4s', delay: '0s' },
+  { aspect: 'aspect-[10/11]', isTall: false, floatCls: 'calliro-card-float-b', dur: '7.1s', delay: '-1.6s' },
+  { aspect: 'aspect-[4/5]', isTall: true, floatCls: 'calliro-card-float-a', dur: '5.9s', delay: '-0.8s' },
+  { aspect: 'aspect-[10/11]', isTall: false, floatCls: 'calliro-card-float-b', dur: '7.5s', delay: '-2.2s' },
 ];
 
 function ScatteredProductCard({
@@ -91,7 +90,8 @@ function ScatteredProductCard({
   floatCls,
   floatDur,
   floatDelay,
-  showActionsOnTouch = false,
+  tileRadius = 'soft',
+  imageFit = 'cover',
 }: {
   product: ProductListItem;
   aspectClass: string;
@@ -102,7 +102,8 @@ function ScatteredProductCard({
   floatCls?: string;
   floatDur?: string;
   floatDelay?: string;
-  showActionsOnTouch?: boolean;
+  tileRadius?: 'sharp' | 'soft';
+  imageFit?: 'cover' | 'contain';
 }) {
   const navigate = useNavigate();
   const { token } = useAuth();
@@ -115,11 +116,16 @@ function ScatteredProductCard({
   const [added, setAdded] = useState(false);
 
   const title = cleanDisplayTitle(product.name);
-  const imageSrc = product.primaryImage?.url || null;
+  const rawImageSrc = product.primaryImage?.url || null;
+  const imageSrc = rawImageSrc ? resolveMediaUrl(rawImageSrc) : null;
   const pricePaise = product.displayPricePaise;
   const hasPrice = typeof pricePaise === 'number' && pricePaise > 0;
   const href = `/products/${product.slug}`;
   const isCutout = product.slug === 'vespera-classic-tennis-bracelet';
+  const useContain = isCutout || imageFit === 'contain';
+
+  const outerRadius = tileRadius === 'sharp' ? 'rounded-none' : 'rounded-[12px] sm:rounded-[15px] lg:rounded-[16px]';
+  const innerRadius = tileRadius === 'sharp' ? 'rounded-none' : 'rounded-[9px] sm:rounded-[11px]';
 
   async function handleWishlist(e: MouseEvent<HTMLButtonElement>) {
     e.preventDefault();
@@ -166,11 +172,11 @@ function ScatteredProductCard({
       onFocus={onEnter}
       onBlur={onLeave}
       style={{
-        opacity: isDimmed ? 0.5 : 1,
-        filter: isDimmed ? 'blur(1.2px)' : 'none',
-        transform: isActive ? 'translateY(-5px) scale(1.035)' : 'translateY(0) scale(1)',
+        opacity: isDimmed ? 0.52 : 1,
+        filter: isDimmed ? 'blur(1px)' : 'none',
+        transform: isActive ? 'translateY(-4px) scale(1.03)' : 'translateY(0) scale(1)',
         transition:
-          'opacity 300ms ease, filter 300ms ease, transform 300ms cubic-bezier(0.22, 1, 0.36, 1)',
+          'opacity 280ms ease, filter 280ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
       className={`group relative ${isActive ? 'z-20' : 'z-10'}`}
     >
@@ -181,28 +187,31 @@ function ScatteredProductCard({
           animationDelay: floatDelay,
           animationPlayState: isActive ? 'paused' : 'running',
           boxShadow: isActive
-            ? '0 20px 44px rgba(0, 48, 73, 0.16)'
-            : '0 12px 32px rgba(0, 48, 73, 0.07)',
+            ? '0 20px 42px rgba(0, 48, 73, 0.16)'
+            : '0 10px 28px rgba(0, 48, 73, 0.07)',
         }}
-        className={`flex flex-col rounded-[16px] border border-[var(--color-hairline)] bg-[#FFFFFF] p-2.5 transition-shadow duration-300 focus-visible:outline-none lg:p-3 ${
+        className={`flex flex-col border border-[var(--color-hairline)] bg-[#FFFFFF] p-1.5 sm:p-2 lg:p-2.5 transition-shadow duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003049]/35 ${outerRadius} ${
           floatCls || ''
         }`}
       >
         {/* Rounded Inner Image Well */}
-        <div className={`relative w-full overflow-hidden rounded-[11px] bg-[var(--color-surface-soft)] ${aspectClass}`}>
+        <div
+          className={`relative w-full overflow-hidden bg-[var(--color-surface-soft)] ${aspectClass} ${innerRadius}`}
+        >
           {imageSrc ? (
             <img
               src={imageSrc}
               alt={product.primaryImage?.altText || title}
               loading="lazy"
+              decoding="async"
               className={`h-full w-full transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05] ${
-                isCutout
-                  ? 'object-contain object-center p-4 mix-blend-multiply'
+                useContain
+                  ? 'object-contain object-center p-2.5 sm:p-4 mix-blend-multiply'
                   : 'object-cover object-center'
               }`}
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center text-xs uppercase tracking-[0.12em] text-[#527283]">
+            <div className="flex h-full w-full items-center justify-center text-[10px] uppercase tracking-[0.12em] text-[#527283] sm:text-xs">
               Calliro
             </div>
           )}
@@ -214,17 +223,13 @@ function ScatteredProductCard({
             disabled={wishBusy}
             aria-label={wishlisted ? `Remove ${title} from wishlist` : `Save ${title} to wishlist`}
             aria-pressed={wishlisted}
-            className={`absolute right-2.5 top-2.5 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#003049]/15 bg-white/90 text-[#003049] backdrop-blur-sm transition-opacity duration-200 hover:bg-white ${
-              showActionsOnTouch
-                ? 'opacity-100'
-                : 'opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100'
-            }`}
+            className="absolute right-1.5 top-1.5 z-10 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-[#003049]/15 bg-white/92 text-[#003049] backdrop-blur-sm transition-all duration-200 hover:bg-white sm:right-2 sm:top-2 sm:h-7 sm:w-7 lg:h-8 lg:w-8 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
           >
             {wishBusy ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin stroke-[1.75]" />
+              <Loader2 className="h-3 w-3 animate-spin stroke-[1.75] sm:h-3.5 sm:w-3.5" />
             ) : (
               <Heart
-                className={`h-3.5 w-3.5 stroke-[1.75] ${
+                className={`h-3 w-3 stroke-[1.75] sm:h-3.5 sm:w-3.5 ${
                   wishlisted ? 'fill-[#003049] text-[#003049]' : ''
                 }`}
               />
@@ -232,13 +237,13 @@ function ScatteredProductCard({
           </button>
         </div>
 
-        {/* Full Readable Title (line-clamp-2, zero awkward cutoff!) + Price + Quick-Add Bag */}
-        <div className="flex flex-1 flex-col px-1 pb-0.5 pt-3">
-          <h3 className="line-clamp-2 font-sans text-[13.5px] font-semibold leading-snug text-[#000000] transition-colors group-hover:text-[#003049]">
+        {/* Readable Title + INR Price + Quick-Add Bag */}
+        <div className="flex flex-1 flex-col px-0.5 pb-0.5 pt-2 sm:px-1 sm:pt-2.5">
+          <h3 className="line-clamp-2 font-sans text-[11px] font-semibold leading-snug text-[#000000] transition-colors group-hover:text-[#003049] sm:text-[12.5px] lg:text-[13.5px]">
             {title}
           </h3>
-          <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-            <span className="tabular-nums font-sans text-[14px] font-bold leading-none text-[#000000]">
+          <div className="mt-auto flex items-center justify-between gap-1.5 pt-1.5 sm:gap-2 sm:pt-2">
+            <span className="tabular-nums font-sans text-[11.5px] font-bold leading-none text-[#000000] sm:text-[13px] lg:text-[14px]">
               {hasPrice ? formatInrFromPaise(pricePaise) : 'Price on request'}
             </span>
             <button
@@ -246,18 +251,18 @@ function ScatteredProductCard({
               onClick={handleQuickAdd}
               disabled={adding}
               aria-label={`Add ${title} to bag`}
-              className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[9px] border transition-colors duration-200 ${
+              className={`flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-[7px] border transition-colors duration-200 sm:h-7 sm:w-7 sm:rounded-[8px] lg:h-8 lg:w-8 lg:rounded-[9px] ${
                 added
                   ? 'border-[#003049] bg-[#FFFFFF] text-[#003049]'
                   : 'border-[#003049] bg-[#003049] text-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#003049]'
               }`}
             >
               {adding ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin stroke-[2]" />
+                <Loader2 className="h-3 w-3 animate-spin stroke-[2] sm:h-3.5 sm:w-3.5" />
               ) : added ? (
-                <Check className="h-3.5 w-3.5 stroke-[2.2]" />
+                <Check className="h-3 w-3 stroke-[2.2] sm:h-3.5 sm:w-3.5" />
               ) : (
-                <ShoppingBag className="h-4 w-4 stroke-[1.75]" />
+                <ShoppingBag className="h-3 w-3 stroke-[1.8] sm:h-3.5 sm:w-3.5 lg:h-4 lg:w-4" />
               )}
             </button>
           </div>
@@ -286,26 +291,18 @@ export function PinnedHorizontalProducts({
 
   const layoutStyle = cfg.layoutStyle || DEFAULT_PINNED_PRODUCTS_SETTINGS.layoutStyle;
   const layoutMode = cfg.layoutMode || DEFAULT_PINNED_PRODUCTS_SETTINGS.layoutMode;
-  const sideImageUrl = cfg.sideImageUrl || DEFAULT_SIDE_IMAGE;
+  const sideImageUrl = resolveMediaUrl(cfg.sideImageUrl || DEFAULT_SIDE_IMAGE);
   const showWatermark = cfg.showWatermark !== false;
   const scatterIntensity = cfg.scatterIntensity || DEFAULT_PINNED_PRODUCTS_SETTINGS.scatterIntensity;
   const hoverSpotlight = cfg.hoverSpotlight !== false;
-  const runwayMultiplier =
-    typeof cfg.runwayMultiplier === 'number'
-      ? clamp(cfg.runwayMultiplier, 0.8, 1.6)
-      : DEFAULT_PINNED_PRODUCTS_SETTINGS.runwayMultiplier;
   const cardWidthPx =
     typeof cfg.cardWidthPx === 'number'
-      ? clamp(cfg.cardWidthPx, 240, 380)
+      ? clamp(cfg.cardWidthPx, 220, 340)
       : DEFAULT_PINNED_PRODUCTS_SETTINGS.cardWidthPx;
-  const stickyOffset =
-    typeof cfg.stickyHeaderOffsetPx === 'number'
-      ? cfg.stickyHeaderOffsetPx
-      : DEFAULT_PINNED_PRODUCTS_SETTINGS.stickyHeaderOffsetPx;
   const showProgressBar = cfg.showProgressBar !== false;
   const showArrows = cfg.showArrows !== false;
   const showCategoryTabs = cfg.showCategoryTabs !== false;
-  const enableParallax = cfg.enableParallax !== false;
+  const tileRadius = cfg.tileRadius || DEFAULT_PINNED_PRODUCTS_SETTINGS.tileRadius;
 
   const imageRatio = cfg.imageRatio || 'portrait';
   const imageFit = cfg.imageFit || 'cover';
@@ -326,18 +323,17 @@ export function PinnedHorizontalProducts({
     ? themeSection?.ctaHref || '/jewelry'
     : `/jewelry/${encodeURIComponent(activeTabObj.slug)}`;
 
-  const sectionRef = useRef<HTMLElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const tileRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const progressBarRef = useRef<HTMLDivElement | null>(null);
   const tabListRef = useRef<HTMLDivElement | null>(null);
   const tabButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
 
-  const [isDesktop, setIsDesktop] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [overflowDist, setOverflowDist] = useState(0);
-  const [progressState, setProgressState] = useState(0);
+  const [scrollState, setScrollState] = useState({
+    progress: 0,
+    canScrollLeft: false,
+    canScrollRight: false,
+    hasOverflow: false,
+  });
   const [tabKey, setTabKey] = useState(0);
   const [activeCardId, setActiveCardId] = useState<number | null>(null);
   const [tabIndicator, setTabIndicator] = useState<{ left: number; width: number; ready: boolean }>({
@@ -388,139 +384,85 @@ export function PinnedHorizontalProducts({
   }, [updateTabIndicator, showCategoryTabs, tabs]);
 
   useEffect(() => {
-    const checkEnv = () => {
-      setIsDesktop(window.innerWidth >= 1024);
+    const checkMotion = () => {
       setReducedMotion(
         window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
           document.documentElement.dataset.animations === 'off'
       );
     };
-    checkEnv();
-    window.addEventListener('resize', checkEnv);
-    return () => window.removeEventListener('resize', checkEnv);
+    checkMotion();
+    window.addEventListener('resize', checkMotion);
+    return () => window.removeEventListener('resize', checkMotion);
   }, []);
 
-  const canPin = layoutMode === 'sticky_horizontal' && isDesktop && !reducedMotion;
-
-  const measureOverflow = useCallback(() => {
-    if (!viewportRef.current || !trackRef.current) {
-      setOverflowDist(0);
+  const syncScrollMetrics = useCallback(() => {
+    const el = viewportRef.current;
+    if (!el) {
+      setScrollState({ progress: 0, canScrollLeft: false, canScrollRight: false, hasOverflow: false });
       return;
     }
-    const dist = Math.max(0, trackRef.current.scrollWidth - viewportRef.current.clientWidth);
-    setOverflowDist(dist);
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const hasOverflow = maxScroll > 4;
+    const progress = hasOverflow ? clamp(el.scrollLeft / maxScroll, 0, 1) : 1;
+    setScrollState({
+      progress,
+      canScrollLeft: hasOverflow && el.scrollLeft > 4,
+      canScrollRight: hasOverflow && el.scrollLeft < maxScroll - 4,
+      hasOverflow,
+    });
   }, []);
 
   useEffect(() => {
-    measureOverflow();
-    if (!viewportRef.current || !trackRef.current) return;
-    const ro = new ResizeObserver(() => measureOverflow());
-    ro.observe(viewportRef.current);
-    ro.observe(trackRef.current);
-    return () => ro.disconnect();
-  }, [measureOverflow, products, cardWidthPx, layoutMode, layoutStyle, isDesktop, scatterIntensity]);
+    syncScrollMetrics();
+    const el = viewportRef.current;
+    if (!el) return;
 
-  const shouldActuallyPin = canPin && overflowDist > 24;
-  const runwayTravel = shouldActuallyPin ? Math.round(overflowDist * runwayMultiplier) : 0;
+    const onScroll = () => syncScrollMetrics();
+    el.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', syncScrollMetrics);
 
-  // Silky native sticky horizontal scroll + opposing vertical parallax drift
-  useEffect(() => {
-    if (!shouldActuallyPin) {
-      if (trackRef.current) trackRef.current.style.transform = 'translate3d(0, 0, 0)';
-      tileRefs.current.forEach((el) => {
-        if (el) el.style.transform = 'translate3d(0, 0, 0)';
-      });
-      if (progressBarRef.current) progressBarRef.current.style.transform = 'scaleX(0)';
-      setProgressState(0);
-      return;
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncScrollMetrics) : null;
+    if (ro) {
+      ro.observe(el);
+      if (el.firstElementChild) ro.observe(el.firstElementChild);
     }
 
-    let rafId = 0;
-    let currentX = 0;
-    let targetX = 0;
-
-    const update = () => {
-      rafId = 0;
-      const section = sectionRef.current;
-      const track = trackRef.current;
-      if (!section || !track) return;
-
-      const rect = section.getBoundingClientRect();
-      const pinnedHeight = Math.max(460, window.innerHeight - stickyOffset);
-      const maxTravel = Math.max(1, rect.height - pinnedHeight);
-      const p = clamp((stickyOffset - rect.top) / maxTravel, 0, 1);
-
-      targetX = p * overflowDist;
-      const delta = targetX - currentX;
-      currentX = Math.abs(delta) < 0.5 ? targetX : currentX + delta * 0.22;
-
-      track.style.transform = `translate3d(-${currentX.toFixed(2)}px, 0, 0)`;
-
-      if (enableParallax && layoutStyle === 'editorial_collage') {
-        const centered = p - 0.5;
-        tileRefs.current.forEach((el, idx) => {
-          if (!el) return;
-          const slot = slots[idx % slots.length];
-          const y = centered * slot.drift * 2;
-          el.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0)`;
-        });
-      }
-
-      if (progressBarRef.current) {
-        progressBarRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
-      }
-      setProgressState(p);
-
-      if (Math.abs(targetX - currentX) >= 0.5) {
-        rafId = window.requestAnimationFrame(update);
-      }
-    };
-
-    const onScroll = () => {
-      if (!rafId) rafId = window.requestAnimationFrame(update);
-    };
-
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      if (rafId) window.cancelAnimationFrame(rafId);
+      el.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', syncScrollMetrics);
+      ro?.disconnect();
     };
-  }, [shouldActuallyPin, overflowDist, stickyOffset, runwayTravel, enableParallax, layoutStyle, slots]);
+  }, [syncScrollMetrics, products.length, layoutStyle, scatterIntensity, cardWidthPx, tabKey]);
 
   function handleTabClick(slug: string) {
     onTabChange(slug);
     setTabKey((k) => k + 1);
     setActiveCardId(null);
-    if (trackRef.current) {
-      trackRef.current.style.transform = 'translate3d(0, 0, 0)';
+    if (viewportRef.current) {
+      viewportRef.current.scrollTo({ left: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
     }
-    if (progressBarRef.current) {
-      progressBarRef.current.style.transform = 'scaleX(0)';
-    }
-    if (sectionRef.current && shouldActuallyPin) {
-      const rect = sectionRef.current.getBoundingClientRect();
-      if (rect.top < stickyOffset - 8) {
-        const targetY = window.scrollY + rect.top - stickyOffset;
-        window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
+    const btn = tabButtonRefs.current.get(slug);
+    if (btn && tabListRef.current) {
+      const list = tabListRef.current;
+      const btnLeft = btn.offsetLeft;
+      const btnRight = btnLeft + btn.offsetWidth;
+      if (btnLeft < list.scrollLeft + 12 || btnRight > list.scrollLeft + list.clientWidth - 12) {
+        list.scrollTo({
+          left: Math.max(0, btnLeft - list.clientWidth / 2 + btn.offsetWidth / 2),
+          behavior: reducedMotion ? 'auto' : 'smooth',
+        });
       }
     }
   }
 
   function stepCarousel(dir: -1 | 1) {
-    if (shouldActuallyPin && sectionRef.current) {
-      const rect = sectionRef.current.getBoundingClientRect();
-      const pinnedHeight = Math.max(460, window.innerHeight - stickyOffset);
-      const maxTravel = Math.max(1, rect.height - pinnedHeight);
-      const stepPx = Math.max(cardWidthPx + 40, maxTravel / Math.max(1, products.length - 1));
-      const sectionStart = window.scrollY + rect.top - stickyOffset;
-      const nextY = clamp(window.scrollY + dir * stepPx, sectionStart, sectionStart + maxTravel);
-      window.scrollTo({ top: nextY, behavior: 'smooth' });
-    } else if (viewportRef.current) {
-      viewportRef.current.scrollBy({ left: dir * (cardWidthPx + 32), behavior: 'smooth' });
-    }
+    const el = viewportRef.current;
+    if (!el) return;
+    const firstCard = el.querySelector<HTMLElement>('[data-carousel-card]');
+    const cardStep = firstCard
+      ? firstCard.offsetWidth + (window.innerWidth >= 1024 ? 28 : window.innerWidth >= 640 ? 18 : 12)
+      : Math.max(180, el.clientWidth * 0.72);
+    el.scrollBy({ left: dir * cardStep, behavior: reducedMotion ? 'auto' : 'smooth' });
   }
 
   const pieceCountLabel = `${String(products.length).padStart(2, '0')} ${
@@ -535,7 +477,7 @@ export function PinnedHorizontalProducts({
         data-section-type="featured_products"
         data-section-label="Featured Pieces"
         style={{ backgroundColor: 'color-mix(in srgb, #003049 2.5%, #FFFFFF)' }}
-        className="relative z-10 w-full overflow-x-clip border-y border-[color:var(--color-hairline)] py-16 lg:py-24"
+        className="relative z-10 w-full overflow-x-clip border-y border-[color:var(--color-hairline)] py-14 sm:py-16 lg:py-24"
       >
         {showWatermark && (
           <div
@@ -544,7 +486,7 @@ export function PinnedHorizontalProducts({
           >
             <span
               style={{
-                fontSize: 'clamp(3.5rem, 13vw, 12.5rem)',
+                fontSize: 'clamp(3rem, 13vw, 12.5rem)',
                 color: 'rgba(0, 48, 73, 0.04)',
               }}
               className="max-w-full whitespace-nowrap text-center font-display uppercase leading-none tracking-[0.06em] md:tracking-[0.12em]"
@@ -553,9 +495,9 @@ export function PinnedHorizontalProducts({
             </span>
           </div>
         )}
-        <div className="relative z-10 mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
+        <div className="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12">
           <div className="mb-8 text-center">
-            <h2 className="font-display text-[36px] uppercase text-[#003049] sm:text-[46px]">
+            <h2 className="font-display text-[32px] uppercase text-[#003049] sm:text-[46px]">
               {heading}
             </h2>
             <p className="mx-auto mt-2 max-w-lg font-sans text-sm text-[#003049]/72">
@@ -563,7 +505,7 @@ export function PinnedHorizontalProducts({
             </p>
           </div>
           {loading ? (
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
+            <div className="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4 lg:gap-6">
               {Array.from({ length: 4 }).map((_, i) => (
                 <div
                   key={i}
@@ -576,7 +518,7 @@ export function PinnedHorizontalProducts({
               ))}
             </div>
           ) : error ? (
-            <div className="flex min-h-[280px] flex-col items-center justify-center px-6 py-16 text-center">
+            <div className="flex min-h-[260px] flex-col items-center justify-center px-6 py-14 text-center">
               <p className="font-display text-2xl font-normal text-[#003049]">
                 Unable to load products right now
               </p>
@@ -592,7 +534,7 @@ export function PinnedHorizontalProducts({
               )}
             </div>
           ) : products.length > 0 ? (
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
+            <div className="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4 lg:gap-6">
               {products.map((p) => (
                 <ProductCard
                   key={p.id}
@@ -605,7 +547,7 @@ export function PinnedHorizontalProducts({
               ))}
             </div>
           ) : (
-            <div className="flex min-h-[340px] flex-col items-center justify-center px-6 py-20 text-center">
+            <div className="flex min-h-[280px] flex-col items-center justify-center px-6 py-16 text-center">
               <p className="font-display text-2xl font-normal text-[#003049]">
                 No Published Products Yet
               </p>
@@ -621,275 +563,260 @@ export function PinnedHorizontalProducts({
     );
   }
 
+  // Unified all-screen proportional 2-column horizontal editorial carousel (360px → 1920px)
+  const promoCardRadius = tileRadius === 'sharp' ? 'rounded-none' : 'rounded-[12px] sm:rounded-[16px] lg:rounded-[18px]';
+  const progressBarFill = scrollState.hasOverflow ? Math.max(0.08, scrollState.progress) : 1;
+
   return (
     <section
-      ref={sectionRef}
       data-section-id={themeSection?.id || 'sec-featured'}
       data-section-type="featured_products"
       data-section-label="Featured Pieces"
       style={{
         backgroundColor: 'var(--section-bg, color-mix(in srgb, #003049 2.5%, #FFFFFF))',
-        ...(shouldActuallyPin
-          ? { height: `calc((100vh - ${stickyOffset}px) + ${runwayTravel}px)` }
-          : undefined),
       }}
-      className="relative z-10 mt-0 w-full overflow-x-clip border-y border-[color:var(--section-border,var(--color-hairline))]"
+      className="relative z-10 mt-0 w-full overflow-x-clip border-y border-[color:var(--section-border,var(--color-hairline))] py-6 sm:py-10 lg:py-14 xl:py-16"
     >
       <div
-        style={
-          shouldActuallyPin
-            ? { top: `${stickyOffset}px`, height: `calc(100vh - ${stickyOffset}px)` }
-            : undefined
-        }
-        className={
-          shouldActuallyPin
-            ? 'sticky z-10 flex flex-col justify-center overflow-x-clip py-6'
-            : 'relative z-10 py-16 lg:py-24'
-        }
+        style={{
+          paddingLeft: 'clamp(10px, 2.6vw, 48px)',
+          paddingRight: 'clamp(10px, 2.6vw, 48px)',
+          gap: 'clamp(10px, 2.2vw, 38px)',
+        }}
+        className="relative z-10 mx-auto flex w-full max-w-[1480px] flex-row items-stretch"
       >
-        <div className="relative z-10 mx-auto flex w-full max-w-[1480px] flex-col gap-8 px-4 sm:px-6 lg:flex-row lg:items-center lg:gap-10 lg:px-10 xl:px-14">
-          {/* LEFT ANCHOR COLUMN: Tall Lifestyle Editorial Image */}
-          <div className="relative w-full shrink-0 lg:w-[31%] xl:w-[32%]">
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[14px] bg-[#002235] shadow-[0_18px_48px_rgba(0,48,73,0.12)] lg:aspect-auto lg:h-[580px] lg:rounded-[16px] xl:h-[640px]">
-              <img
-                src={sideImageUrl}
-                alt={heading}
-                className="h-full w-full object-cover object-center transition-transform duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.03]"
-              />
-              {/* Deep-navy bottom vignette */}
-              <div
-                aria-hidden="true"
-                style={{
-                  background:
-                    'linear-gradient(to top, rgba(0, 28, 46, 0.86) 0%, rgba(0, 28, 46, 0.36) 44%, transparent 74%)',
-                }}
-                className="pointer-events-none absolute inset-0"
-              />
-              <div className="absolute inset-x-0 bottom-0 p-6 lg:p-8">
-                <p className="font-sans text-[11px] font-medium uppercase tracking-[0.18em] text-white/80">
-                  {eyebrow} &middot; {pieceCountLabel}
+        {/* LEFT ANCHOR COLUMN: Always-visible Dark Rounded Promo Card */}
+        <div
+          style={{
+            width: 'clamp(112px, 30vw, 390px)',
+            minHeight: 'clamp(290px, 44vw, 560px)',
+          }}
+          className="relative shrink-0 self-stretch"
+        >
+          <div
+            className={`relative h-full w-full overflow-hidden bg-[#002235] shadow-[0_14px_38px_rgba(0,48,73,0.12)] ${promoCardRadius}`}
+          >
+            <img
+              src={sideImageUrl}
+              alt={heading}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover object-center transition-transform duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.03]"
+            />
+            {/* Deep-navy bottom vignette */}
+            <div
+              aria-hidden="true"
+              style={{
+                background:
+                  'linear-gradient(to top, rgba(0, 28, 46, 0.90) 0%, rgba(0, 28, 46, 0.48) 46%, rgba(0, 28, 46, 0.08) 78%, transparent 100%)',
+              }}
+              className="pointer-events-none absolute inset-0"
+            />
+            <div
+              style={{
+                padding: 'clamp(10px, 2.1vw, 32px)',
+              }}
+              className="absolute inset-x-0 bottom-0"
+            >
+              <p
+                style={{ fontSize: 'clamp(7.5px, 0.8vw, 11px)' }}
+                className="font-sans font-medium uppercase leading-snug tracking-[0.12em] text-white/82 sm:tracking-[0.16em]"
+              >
+                {eyebrow} <span aria-hidden="true">&middot;</span> {pieceCountLabel}
+              </p>
+              <h2
+                style={{ fontSize: 'clamp(15px, 3vw, 44px)' }}
+                className="mt-1 font-display font-normal uppercase leading-[1.03] tracking-[0.02em] text-white sm:mt-2 sm:tracking-[0.03em]"
+              >
+                {heading}
+              </h2>
+              {subtitle && (
+                <p
+                  style={{ fontSize: 'clamp(9px, 1vw, 13.5px)' }}
+                  className="mt-1.5 line-clamp-3 max-w-[300px] font-sans leading-snug text-white/85 sm:mt-2.5 sm:line-clamp-4 sm:leading-relaxed lg:line-clamp-none"
+                >
+                  {subtitle}
                 </p>
-                <h2 className="mt-2 font-display text-[32px] font-normal uppercase leading-[1.02] tracking-[0.03em] text-white lg:text-[40px] xl:text-[44px]">
-                  {heading}
-                </h2>
-                {subtitle && (
-                  <p className="mt-2.5 max-w-[300px] font-sans text-[13px] leading-relaxed text-white/85 lg:text-[13.5px]">
-                    {subtitle}
-                  </p>
-                )}
-              </div>
+              )}
             </div>
           </div>
+        </div>
 
-          {/* RIGHT STAGE: Category Tabs + Bigger Scattered Collage + Bottom Action Bar */}
-          <div
-            style={{ containerType: 'inline-size' }}
-            className="relative flex min-w-0 flex-1 flex-col justify-between lg:h-[580px] xl:h-[640px]"
-          >
-            {/* Right-stage background watermark (strictly centered in open space right of the image card) */}
-            {showWatermark && (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 z-0 flex select-none items-center justify-center overflow-hidden"
+        {/* RIGHT STAGE: Filter Tabs + Alternating Horizontal Carousel + Bottom Controls */}
+        <div
+          style={{ containerType: 'inline-size' }}
+          className="relative flex min-w-0 flex-1 flex-col justify-between gap-2.5 sm:gap-3.5 lg:gap-4"
+        >
+          {/* Right-stage background watermark */}
+          {showWatermark && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-0 flex select-none items-center justify-center overflow-hidden"
+            >
+              <span
+                style={{
+                  fontSize: 'clamp(2.2rem, 15.5cqw, 11.5rem)',
+                  color: 'var(--section-watermark, rgba(0, 48, 73, 0.045))',
+                }}
+                className="max-w-full whitespace-nowrap px-2 text-center font-display uppercase leading-none tracking-[0.05em]"
               >
-                <span
-                  style={{
-                    fontSize: 'clamp(2.8rem, 16.5cqw, 11.5rem)',
-                    color: 'var(--section-watermark, rgba(0, 48, 73, 0.045))',
-                  }}
-                  className="max-w-full whitespace-nowrap px-4 text-center font-display uppercase leading-none tracking-[0.05em]"
-                >
-                  CALLIRO
-                </span>
-              </div>
-            )}
+                CALLIRO
+              </span>
+            </div>
+          )}
 
-            {/* Top Strip: Category Filter Tabs */}
-            {showCategoryTabs && tabs.length > 1 && (
-              <div className="relative z-10 mb-5 flex items-end justify-between gap-6 border-b border-[color:var(--color-hairline)] lg:mb-3">
-                <div
-                  ref={tabListRef}
-                  role="tablist"
-                  aria-label="Filter featured pieces by category"
-                  className="no-scrollbar relative -mx-4 flex min-w-0 flex-1 items-center gap-7 overflow-x-auto px-4 md:mx-0 md:px-0 lg:gap-9 xl:gap-11"
-                >
-                  {tabs.map((t) => {
-                    const isSelected = activeTab === t.slug;
-                    return (
-                      <button
-                        key={t.slug}
-                        ref={(el) => {
-                          if (el) {
-                            tabButtonRefs.current.set(t.slug, el);
-                          } else {
-                            tabButtonRefs.current.delete(t.slug);
-                          }
-                        }}
-                        type="button"
-                        role="tab"
-                        aria-selected={isSelected}
-                        onClick={() => handleTabClick(t.slug)}
-                        className={`inline-flex min-h-[48px] shrink-0 cursor-pointer items-end whitespace-nowrap pt-2 pb-4 font-sans text-[15px] leading-tight tracking-[0.01em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003049]/30 focus-visible:ring-offset-2 lg:text-[16px] xl:text-[17px] ${
-                          isSelected
-                            ? 'font-semibold text-[#003049]'
-                            : 'font-medium text-[#003049]/60 hover:text-[#003049]'
-                        }`}
-                      >
-                        {t.label}
-                      </button>
-                    );
-                  })}
-                  <span
-                    aria-hidden="true"
-                    style={{
-                      transform: `translate3d(${tabIndicator.left}px, 0, 0)`,
-                      width: `${tabIndicator.width}px`,
-                      opacity: tabIndicator.ready ? 1 : 0,
-                      transition: reducedMotion
-                        ? 'none'
-                        : 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1), width 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease',
-                    }}
-                    className="pointer-events-none absolute bottom-0 left-0 h-[3px] rounded-full bg-[#003049]"
-                  />
-                </div>
-                <span className="hidden shrink-0 pb-4 font-sans text-[12px] font-medium uppercase tracking-[0.14em] tabular-nums text-[#003049]/55 md:flex">
-                  {products.length} {products.length === 1 ? 'PIECE' : 'PIECES'}
-                </span>
-              </div>
-            )}
-
-            {/* Middle Area: BIGGER Scattered Collage Track (Desktop) / 2-Col Staggered Masonry (Mobile) */}
-            {loading ? (
+          {/* Top Strip: Single-line Scrollable Category Filter Tabs + Piece Count */}
+          {showCategoryTabs && tabs.length > 1 && (
+            <div className="relative z-10 flex items-end justify-between gap-3 border-b border-[color:var(--color-hairline)] sm:gap-5">
               <div
-                role="status"
-                aria-busy="true"
-                className="relative z-10 flex flex-1 items-center gap-6 overflow-hidden py-4 lg:gap-8"
+                ref={tabListRef}
+                role="tablist"
+                aria-label="Filter featured pieces by category"
+                className="no-scrollbar relative flex min-w-0 flex-1 items-center gap-3.5 overflow-x-auto sm:gap-6 lg:gap-8 xl:gap-10"
               >
-                <span className="sr-only">Loading featured pieces…</span>
-                {Array.from({ length: 3 }).map((_, idx) => (
-                  <div
-                    key={idx}
-                    className={`w-[235px] shrink-0 rounded-[16px] border border-[var(--color-hairline)] bg-white p-3 xl:w-[258px] ${
-                      idx === 1 ? 'lg:mt-16' : 'mt-0'
-                    }`}
-                  >
-                    <Skeleton
-                      rounded="md"
-                      className={idx % 2 === 0 ? 'aspect-[4/5] w-full' : 'aspect-square w-full'}
-                    />
-                    <Skeleton className="mt-3 h-4 w-3/4" />
-                    <div className="mt-2.5 flex items-center justify-between">
-                      <Skeleton className="h-4 w-20" />
-                      <Skeleton rounded="md" className="h-8 w-8" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : error ? (
-              <div className="relative z-10 flex min-h-[340px] flex-1 flex-col items-center justify-center px-6 py-20 text-center">
-                <p className="font-display text-2xl font-normal text-[#003049]">
-                  Unable to load featured pieces
-                </p>
-                <p className="mt-2 max-w-md font-sans text-sm text-[#003049]/70">{error}</p>
-                {onRetry && (
-                  <button
-                    type="button"
-                    onClick={onRetry}
-                    className={buttonClasses('primary', 'sm', 'mt-6 cursor-pointer')}
-                  >
-                    Retry
-                  </button>
-                )}
-              </div>
-            ) : products.length > 0 ? (
-              layoutStyle === 'editorial_collage' ? (
-                <>
-                  {/* Desktop (>=1024px) */}
-                  <div
-                    ref={viewportRef}
-                    className={
-                      shouldActuallyPin
-                        ? 'relative z-10 hidden flex-1 items-center overflow-x-clip py-3 lg:flex'
-                        : 'no-scrollbar relative z-10 hidden flex-1 items-center overflow-x-auto snap-x snap-mandatory py-3 lg:flex'
-                    }
-                  >
-                    <div
-                      key={`desk-tab-${tabKey}`}
-                      ref={trackRef}
-                      className="anim-fade-in flex flex-nowrap items-start gap-8 pl-2 pr-10 will-change-transform lg:gap-10"
+                {tabs.map((t) => {
+                  const isSelected = activeTab === t.slug;
+                  return (
+                    <button
+                      key={t.slug}
+                      ref={(el) => {
+                        if (el) {
+                          tabButtonRefs.current.set(t.slug, el);
+                        } else {
+                          tabButtonRefs.current.delete(t.slug);
+                        }
+                      }}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      onClick={() => handleTabClick(t.slug)}
+                      style={{ fontSize: 'clamp(11px, 1.2vw, 16px)' }}
+                      className={`inline-flex min-h-[34px] shrink-0 cursor-pointer items-end whitespace-nowrap pb-2 pt-1 font-sans leading-tight tracking-[0.01em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003049]/30 sm:min-h-[42px] sm:pb-3 lg:min-h-[46px] lg:pb-3.5 ${
+                        isSelected
+                          ? 'font-semibold text-[#003049]'
+                          : 'font-medium text-[#003049]/60 hover:text-[#003049]'
+                      }`}
                     >
-                      {products.map((p, idx) => {
-                        const slot = slots[idx % slots.length];
-                        const isActive = activeCardId === p.id;
-                        const isDimmed = hoverSpotlight && activeCardId !== null && !isActive;
-                        return (
-                          <div
-                            key={p.id}
-                            ref={(el) => {
-                              tileRefs.current[idx] = el;
-                            }}
-                            className={`shrink-0 snap-start ${slot.widthCls} ${slot.offsetCls}`}
-                          >
-                            <ScatteredProductCard
-                              product={p}
-                              aspectClass={slot.aspect}
-                              isActive={isActive}
-                              isDimmed={isDimmed}
-                              onEnter={() => setActiveCardId(p.id)}
-                              onLeave={() => setActiveCardId(null)}
-                              floatCls={reducedMotion ? undefined : slot.floatCls}
-                              floatDur={slot.dur}
-                              floatDelay={slot.delay}
-                            />
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+                      {t.label}
+                    </button>
+                  );
+                })}
+                <span
+                  aria-hidden="true"
+                  style={{
+                    transform: `translate3d(${tabIndicator.left}px, 0, 0)`,
+                    width: `${tabIndicator.width}px`,
+                    opacity: tabIndicator.ready ? 1 : 0,
+                    transition: reducedMotion
+                      ? 'none'
+                      : 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease',
+                  }}
+                  className="pointer-events-none absolute bottom-0 left-0 h-[2.5px] rounded-full bg-[#003049] sm:h-[3px]"
+                />
+              </div>
+              <span className="hidden shrink-0 pb-3 font-sans text-[11px] font-medium uppercase tracking-[0.14em] tabular-nums text-[#003049]/55 sm:inline-flex lg:pb-3.5 lg:text-[12px]">
+                {products.length} {products.length === 1 ? 'PIECE' : 'PIECES'}
+              </span>
+            </div>
+          )}
 
-                  {/* Mobile & Tablet (<1024px): 2-Column Boldly Staggered Collage */}
-                  <div
-                    key={`mob-tab-${tabKey}`}
-                    className="relative z-10 grid grid-cols-2 items-start gap-3.5 sm:gap-5 lg:hidden"
-                  >
-                    {products.map((p, idx) => (
-                      <ScrollReveal
-                        key={p.id}
-                        variant="fade-up"
-                        delay={(idx % 4) * 60}
-                        className={idx % 2 === 1 ? 'mt-10' : 'mt-0'}
-                      >
-                        <ScatteredProductCard
-                          product={p}
-                          aspectClass={idx % 3 === 0 ? 'aspect-square' : 'aspect-[4/5]'}
-                          isActive={false}
-                          isDimmed={false}
-                          showActionsOnTouch
-                        />
-                      </ScrollReveal>
-                    ))}
-                  </div>
-                </>
-              ) : (
+          {/* Middle Area: Unified Smooth Horizontal Alternating-Height Carousel */}
+          {loading ? (
+            <div
+              role="status"
+              aria-busy="true"
+              className="relative z-10 flex flex-1 items-center gap-3 overflow-hidden py-2 sm:gap-4 lg:gap-7"
+            >
+              <span className="sr-only">Loading featured pieces…</span>
+              {Array.from({ length: 4 }).map((_, idx) => (
                 <div
-                  ref={viewportRef}
-                  className={
-                    shouldActuallyPin
-                      ? 'relative z-10 overflow-x-clip py-3'
-                      : 'no-scrollbar relative z-10 overflow-x-auto snap-x snap-mandatory py-3'
-                  }
+                  key={idx}
+                  style={{ width: 'clamp(132px, 20vw, 264px)' }}
+                  className="shrink-0 rounded-[14px] border border-[var(--color-hairline)] bg-white p-2 sm:p-2.5"
                 >
+                  <Skeleton
+                    rounded="md"
+                    className={idx % 2 === 0 ? 'aspect-[4/5] w-full' : 'aspect-square w-full'}
+                  />
+                  <Skeleton className="mt-2.5 h-3.5 w-3/4" />
+                  <div className="mt-2 flex items-center justify-between">
+                    <Skeleton className="h-3.5 w-14 sm:w-20" />
+                    <Skeleton rounded="md" className="h-6 w-6 sm:h-8 sm:w-8" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : error ? (
+            <div className="relative z-10 flex min-h-[180px] flex-1 flex-col items-center justify-center px-3 py-10 text-center sm:px-6 sm:py-16">
+              <p className="font-display text-lg font-normal text-[#003049] sm:text-2xl">
+                Unable to load featured pieces
+              </p>
+              <p className="mt-1.5 max-w-md font-sans text-xs text-[#003049]/70 sm:text-sm">
+                {error}
+              </p>
+              {onRetry && (
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  className={buttonClasses('primary', 'sm', 'mt-4 cursor-pointer sm:mt-6')}
+                >
+                  Retry
+                </button>
+              )}
+            </div>
+          ) : products.length > 0 ? (
+            <div className="relative z-10 min-w-0 flex-1 overflow-hidden">
+              <div
+                ref={viewportRef}
+                className="no-scrollbar flex h-full w-full items-center overflow-x-auto scroll-smooth snap-x snap-mandatory py-2 sm:py-3"
+              >
+                {layoutStyle === 'editorial_collage' ? (
                   <div
-                    ref={trackRef}
-                    className="flex flex-nowrap items-stretch gap-5 pl-1 pr-6 will-change-transform"
+                    key={`collage-tab-${tabKey}`}
+                    className="anim-fade-in flex flex-nowrap items-center gap-3 pl-0.5 pr-4 sm:gap-[18px] sm:pr-6 lg:gap-7 lg:pr-10"
+                  >
+                    {products.map((p, idx) => {
+                      const slot = slots[idx % slots.length];
+                      const isActive = activeCardId === p.id;
+                      const isDimmed = hoverSpotlight && activeCardId !== null && !isActive;
+                      return (
+                        <div
+                          key={p.id}
+                          data-carousel-card
+                          style={{
+                            width: 'clamp(132px, 20vw, 264px)',
+                            marginTop: slot.isTall ? '0px' : 'clamp(8px, 1.4vw, 24px)',
+                          }}
+                          className="shrink-0 snap-start"
+                        >
+                          <ScatteredProductCard
+                            product={p}
+                            aspectClass={slot.aspect}
+                            isActive={isActive}
+                            isDimmed={isDimmed}
+                            onEnter={() => setActiveCardId(p.id)}
+                            onLeave={() => setActiveCardId(null)}
+                            floatCls={reducedMotion ? undefined : slot.floatCls}
+                            floatDur={slot.dur}
+                            floatDelay={slot.delay}
+                            tileRadius={tileRadius}
+                            imageFit={imageFit}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div
+                    key={`classic-tab-${tabKey}`}
+                    className="anim-fade-in flex flex-nowrap items-stretch gap-3 pl-0.5 pr-4 sm:gap-[18px] sm:pr-6 lg:gap-6 lg:pr-8"
                   >
                     {products.map((p) => (
                       <div
                         key={p.id}
-                        style={{ width: isDesktop ? `${cardWidthPx}px` : undefined }}
-                        className={`shrink-0 snap-start ${
-                          isDesktop ? '' : 'w-[68vw] max-w-[290px]'
-                        }`}
+                        data-carousel-card
+                        style={{ width: `clamp(136px, 21vw, ${cardWidthPx}px)` }}
+                        className="shrink-0 snap-start"
                       >
                         <ProductCard
                           product={p}
@@ -901,57 +828,67 @@ export function PinnedHorizontalProducts({
                       </div>
                     ))}
                   </div>
-                </div>
-              )
-            ) : (
-              <div className="relative z-10 flex min-h-[340px] flex-1 flex-col items-center justify-center px-6 py-20 text-center">
-                <p className="font-display text-2xl font-normal text-[#003049]">
-                  No Published Products Yet
-                </p>
-              </div>
-            )}
-
-            {/* Bottom Action Bar: Scroll Progress + < > Arrows + VIEW ALL JEWELLERY Pill BELOW cards */}
-            <div className="relative z-10 mt-8 flex flex-col items-center gap-4 lg:mt-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="hidden min-w-0 flex-1 items-center gap-3 lg:flex">
-                {showProgressBar && products.length > 0 && (
-                  <div className="h-[2px] flex-1 overflow-hidden rounded-full bg-[var(--color-hairline)]">
-                    <div
-                      ref={progressBarRef}
-                      style={{
-                        transform: `scaleX(${shouldActuallyPin ? progressState : 1})`,
-                        transformOrigin: 'left center',
-                      }}
-                      className="h-full w-full bg-[#003049]"
-                    />
-                  </div>
-                )}
-                {showArrows && products.length > 1 && (
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => stepCarousel(-1)}
-                      aria-label="Previous products"
-                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[var(--color-hairline)] bg-white text-[#003049] transition-colors hover:border-[#003049] hover:bg-[#003049] hover:text-white"
-                    >
-                      <ChevronLeft className="h-4 w-4 stroke-[1.6]" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => stepCarousel(1)}
-                      aria-label="Next products"
-                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[var(--color-hairline)] bg-white text-[#003049] transition-colors hover:border-[#003049] hover:bg-[#003049] hover:text-white"
-                    >
-                      <ChevronRight className="h-4 w-4 stroke-[1.6]" />
-                    </button>
-                  </div>
                 )}
               </div>
-
-              <Link href={ctaHref} className={buttonClasses('primary', 'md', 'shrink-0 lg:ml-4')}>
-                {ctaLabel}
-              </Link>
             </div>
+          ) : (
+            <div className="relative z-10 flex min-h-[180px] flex-1 flex-col items-center justify-center px-3 py-10 text-center sm:px-6 sm:py-16">
+              <p className="font-display text-lg font-normal text-[#003049] sm:text-2xl">
+                No Published Products Yet
+              </p>
+            </div>
+          )}
+
+          {/* Bottom Controls Bar: Live Scroll Progress + < > Arrows + VIEW ALL JEWELLERY Pill */}
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pt-1 sm:flex-nowrap sm:gap-3 lg:pt-2">
+            <div className="flex min-w-[60px] flex-1 items-center gap-2 sm:gap-3">
+              {showProgressBar && products.length > 0 && (
+                <div className="h-[2px] min-w-[28px] flex-1 overflow-hidden rounded-full bg-[var(--color-hairline)]">
+                  <div
+                    style={{
+                      transform: `scaleX(${progressBarFill.toFixed(4)})`,
+                      transformOrigin: 'left center',
+                      transition: reducedMotion ? 'none' : 'transform 160ms ease-out',
+                    }}
+                    className="h-full w-full bg-[#003049]"
+                  />
+                </div>
+              )}
+              {showArrows && products.length > 1 && (
+                <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => stepCarousel(-1)}
+                    disabled={!scrollState.canScrollLeft}
+                    aria-label="Previous products"
+                    className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-[var(--color-hairline)] bg-white text-[#003049] transition-colors hover:border-[#003049] hover:bg-[#003049] hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-[var(--color-hairline)] disabled:hover:bg-white disabled:hover:text-[#003049] sm:h-7 sm:w-7 lg:h-8 lg:w-8"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5 stroke-[1.7] lg:h-4 lg:w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => stepCarousel(1)}
+                    disabled={!scrollState.canScrollRight}
+                    aria-label="Next products"
+                    className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-[var(--color-hairline)] bg-white text-[#003049] transition-colors hover:border-[#003049] hover:bg-[#003049] hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-[var(--color-hairline)] disabled:hover:bg-white disabled:hover:text-[#003049] sm:h-7 sm:w-7 lg:h-8 lg:w-8"
+                  >
+                    <ChevronRight className="h-3.5 w-3.5 stroke-[1.7] lg:h-4 lg:w-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <Link
+              href={ctaHref}
+              style={{ fontSize: 'clamp(9px, 0.9vw, 12px)' }}
+              className={buttonClasses(
+                'primary',
+                'sm',
+                'ml-auto shrink-0 whitespace-nowrap !px-3 !py-1.5 sm:!px-5 sm:!py-2.5 lg:!px-6'
+              )}
+            >
+              {ctaLabel}
+            </Link>
           </div>
         </div>
       </div>
