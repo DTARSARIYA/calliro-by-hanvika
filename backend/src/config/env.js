@@ -73,4 +73,15 @@ export const env = {
       process.env.S3_BUCKET && process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY
     ),
   },
+
+  cloudinary: {
+    cloudName: (process.env.CLOUDINARY_CLOUD_NAME || '').trim(),
+    apiKey: (process.env.CLOUDINARY_API_KEY || '').trim(),
+    apiSecret: (process.env.CLOUDINARY_API_SECRET || '').trim(),
+    isConfigured: Boolean(
+      (process.env.CLOUDINARY_CLOUD_NAME || '').trim() &&
+        (process.env.CLOUDINARY_API_KEY || '').trim() &&
+        (process.env.CLOUDINARY_API_SECRET || '').trim()
+    ),
+  },
 };

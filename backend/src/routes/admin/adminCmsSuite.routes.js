@@ -6,6 +6,11 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { getDb, runInTransaction } from '../../config/db.js';
 import { env } from '../../config/env.js';
+import {
+  deleteFromCloudinary,
+  isCloudinaryConfigured,
+  uploadDataUrlToCloudinary,
+} from '../../config/cloudinary.js';
 import { requireAdminAuth, requireRole } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { AppError, sendSuccess } from '../../middleware/errorHandler.js';
@@ -547,7 +552,7 @@ const mediaUploadSchema = z.object({
   folder: z.string().trim().min(1).max(60).default('general'),
 });
 
-router.post('/admin/cms/media/upload', requireRole(...CONTENT_WRITE), validate({ body: mediaUploadSchema }), (req, res, next) => {
+router.post('/admin/cms/media/upload', requireRole(...CONTENT_WRITE), validate({ body: mediaUploadSchema }), async (req, res, next) => {
   try {
     const db = getDb();
     const { dataUrl, originalFilename, altText, folder } = req.body;
@@ -598,23 +603,49 @@ router.post('/admin/cms/media/upload', requireRole(...CONTENT_WRITE), validate({
       .slice(0, 50) || mediaType;
     const safeName = `${baseClean}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}${ext}`;
 
-    fs.mkdirSync(MEDIA_UPLOADS_DIR, { recursive: true });
-    fs.writeFileSync(path.join(MEDIA_UPLOADS_DIR, safeName), buffer);
+    let url;
+    let storageMode = 'local_dev_fallback';
+    let width = null;
+    let height = null;
+    if (isCloudinaryConfigured()) {
+      const uploaded = await uploadDataUrlToCloudinary(dataUrl, {
+        folder: 'calliro/media',
+        resourceType: mediaType === 'video' ? 'video' : 'image',
+      });
+      url = uploaded.url;
+      width = uploaded.width ?? null;
+      height = uploaded.height ?? null;
+      storageMode = 'cloudinary';
+    } else {
+      fs.mkdirSync(MEDIA_UPLOADS_DIR, { recursive: true });
+      fs.writeFileSync(path.join(MEDIA_UPLOADS_DIR, safeName), buffer);
+      url = `/uploads/media/${safeName}`;
+    }
 
-    const url = `/uploads/media/${safeName}`;
     const ins = db
       .prepare(
-        `INSERT INTO cms_media_assets (filename, url, mime_type, media_type, size_bytes, alt_text, folder, created_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO cms_media_assets (filename, url, mime_type, media_type, size_bytes, width, height, alt_text, folder, created_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      .run(originalFilename, url, mimeType, mediaType, buffer.length, altText || baseClean.replace(/-/g, ' '), folder, req.admin.sub);
+      .run(
+        originalFilename,
+        url,
+        mimeType,
+        mediaType,
+        buffer.length,
+        width,
+        height,
+        altText || baseClean.replace(/-/g, ' '),
+        folder,
+        req.admin.sub
+      );
 
     logAdminAction(db, {
       adminUserId: req.admin.sub,
       action: 'cms_media.upload',
       entityType: 'cms_media_asset',
       entityId: ins.lastInsertRowid,
-      meta: { safeName, mediaType, sizeBytes: buffer.length, folder },
+      meta: { safeName, mediaType, sizeBytes: buffer.length, folder, storageMode },
     });
 
     return sendSuccess(
@@ -627,8 +658,11 @@ router.post('/admin/cms/media/upload', requireRole(...CONTENT_WRITE), validate({
         mediaType,
         size: buffer.length,
         sizeBytes: buffer.length,
+        width,
+        height,
         altText: altText || baseClean.replace(/-/g, ' '),
         folder,
+        storageMode,
       },
       undefined,
       201
@@ -721,10 +755,10 @@ router.patch('/admin/cms/media/:id', requireRole(...CONTENT_WRITE), (req, res, n
   return sendSuccess(res, { id, altText, folder });
 });
 
-router.delete('/admin/cms/media/:id', requireRole('super_admin'), (req, res, next) => {
+router.delete('/admin/cms/media/:id', requireRole('super_admin'), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
-  const asset = db.prepare('SELECT id, url FROM cms_media_assets WHERE id = ?').get(id);
+  const asset = db.prepare('SELECT id, url, media_type AS mediaType FROM cms_media_assets WHERE id = ?').get(id);
   if (!asset) return next(new AppError(404, 'MEDIA_NOT_FOUND', 'Media asset not found.'));
 
   const productRefs = db.prepare('SELECT COUNT(*) AS c FROM product_images WHERE url = ?').get(asset.url).c;
@@ -741,6 +775,9 @@ router.delete('/admin/cms/media/:id', requireRole('super_admin'), (req, res, nex
     );
   }
   db.prepare('DELETE FROM cms_media_assets WHERE id = ?').run(id);
+  if (asset.url && /^https?:\/\/res\.cloudinary\.com\//i.test(asset.url)) {
+    await deleteFromCloudinary(asset.url, asset.mediaType === 'video' ? 'video' : 'image');
+  }
   logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms_media.delete', entityType: 'cms_media_asset', entityId: id });
   return sendSuccess(res, { deleted: true });
 });

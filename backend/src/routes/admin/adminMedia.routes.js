@@ -5,6 +5,11 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { getDb, runInTransaction } from '../../config/db.js';
 import { env } from '../../config/env.js';
+import {
+  deleteFromCloudinary,
+  isCloudinaryConfigured,
+  uploadDataUrlToCloudinary,
+} from '../../config/cloudinary.js';
 import { requireAdminAuth, requireRole } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { AppError, sendSuccess } from '../../middleware/errorHandler.js';
@@ -178,7 +183,7 @@ router.post(
   '/admin/products/:productId/images',
   requireRole(...CATALOG_WRITE),
   validate({ body: imageUploadSchema }),
-  (req, res, next) => {
+  async (req, res, next) => {
     try {
       const db = getDb();
       const productId = Number(req.params.productId);
@@ -193,7 +198,7 @@ router.post(
         if (!match) {
           throw new AppError(400, 'INVALID_DATA_URL', 'Expected a valid base64 data URL.');
         }
-        const mimeType = match[1];
+        const mimeType = match[1].toLowerCase().trim();
         const buffer = Buffer.from(match[2], 'base64');
         const validated = validateUploadMetadata({
           kind: mimeType === 'application/pdf' ? 'pdf' : 'image',
@@ -202,12 +207,25 @@ router.post(
           originalFilename: req.body.originalFilename || `upload.${mimeType.split('/')[1] || 'jpg'}`,
         });
 
-        const targetDir = path.join(UPLOADS_ROOT, 'products');
-        fs.mkdirSync(targetDir, { recursive: true });
-        fs.writeFileSync(path.join(targetDir, validated.safeName), buffer);
-
-        finalUrl = `/uploads/products/${validated.safeName}`;
-        storageMode = env.storage.isConfigured ? env.storage.provider : 'local_dev_fallback';
+        if (isCloudinaryConfigured()) {
+          const resourceType = mimeType.startsWith('video/')
+            ? 'video'
+            : mimeType.startsWith('image/')
+              ? 'image'
+              : 'auto';
+          const uploaded = await uploadDataUrlToCloudinary(req.body.dataUrl, {
+            folder: 'calliro/products',
+            resourceType,
+          });
+          finalUrl = uploaded.url;
+          storageMode = 'cloudinary';
+        } else {
+          const targetDir = path.join(UPLOADS_ROOT, 'products');
+          fs.mkdirSync(targetDir, { recursive: true });
+          fs.writeFileSync(path.join(targetDir, validated.safeName), buffer);
+          finalUrl = `/uploads/products/${validated.safeName}`;
+          storageMode = env.storage.isConfigured ? env.storage.provider : 'local_dev_fallback';
+        }
       }
 
       if (!finalUrl) {
@@ -286,19 +304,21 @@ router.patch(
 router.delete(
   '/admin/products/:productId/images/:imageId',
   requireRole(...CATALOG_WRITE),
-  (req, res, next) => {
+  async (req, res, next) => {
     const db = getDb();
     const productId = Number(req.params.productId);
     const imageId = Number(req.params.imageId);
     const existing = db
-      .prepare('SELECT id, url FROM product_images WHERE id = ? AND product_id = ?')
+      .prepare('SELECT id, url, asset_type AS assetType FROM product_images WHERE id = ? AND product_id = ?')
       .get(imageId, productId);
     if (!existing) return next(new AppError(404, 'IMAGE_NOT_FOUND', 'Image not found.'));
 
     db.prepare('DELETE FROM product_images WHERE id = ? AND product_id = ?').run(imageId, productId);
 
-    // Clean up local uploaded file if stored under /uploads/products/
-    if (existing.url && existing.url.includes('/uploads/products/')) {
+    // Clean up Cloudinary asset safely, or legacy local file under /uploads/products/
+    if (existing.url && /^https?:\/\/res\.cloudinary\.com\//i.test(existing.url)) {
+      await deleteFromCloudinary(existing.url, existing.assetType === 'video' ? 'video' : 'image');
+    } else if (existing.url && !/^https?:\/\//i.test(existing.url) && existing.url.includes('/uploads/products/')) {
       const filename = path.basename(existing.url.split('/uploads/products/')[1]);
       const fullPath = path.join(UPLOADS_ROOT, 'products', filename);
       if (fs.existsSync(fullPath)) {
