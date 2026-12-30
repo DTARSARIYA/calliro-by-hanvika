@@ -36,6 +36,7 @@ export function createApp() {
   const allowedOrigins = Array.from(
     new Set(
       [
+        'https://calliro-by-hanvika.vercel.app',
         'https://calliro-ind.vercel.app',
         ...env.frontendOrigin.split(','),
         ...(env.nodeEnv !== 'production'

@@ -206,7 +206,7 @@ router.post(
         fs.mkdirSync(targetDir, { recursive: true });
         fs.writeFileSync(path.join(targetDir, validated.safeName), buffer);
 
-        finalUrl = `http://localhost:${env.port}/uploads/products/${validated.safeName}`;
+        finalUrl = `/uploads/products/${validated.safeName}`;
         storageMode = env.storage.isConfigured ? env.storage.provider : 'local_dev_fallback';
       }
 

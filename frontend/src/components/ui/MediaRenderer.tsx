@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { resolveMediaUrl } from '@/lib/api';
 
 const VIDEO_EXT_RE = /\.(mp4|webm|mov|m4v|ogv)(?:[?#].*)?$/i;
 
@@ -37,11 +38,13 @@ export function MediaRenderer({
 }: MediaRendererProps) {
   const [videoFailed, setVideoFailed] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const isVideo = isVideoMedia(src, mediaType);
+  const resolvedSrc = resolveMediaUrl(src);
+  const resolvedPoster = poster ? resolveMediaUrl(poster) : undefined;
+  const isVideo = isVideoMedia(resolvedSrc, mediaType);
 
   useEffect(() => {
     setVideoFailed(false);
-  }, [src]);
+  }, [resolvedSrc]);
 
   useEffect(() => {
     if (!isVideo || !isDecorative || !videoRef.current) return;
@@ -51,14 +54,14 @@ export function MediaRenderer({
     if (prefersReduced) {
       videoRef.current.pause();
     }
-  }, [isVideo, isDecorative, src]);
+  }, [isVideo, isDecorative, resolvedSrc]);
 
   if (isVideo && !videoFailed) {
     return (
       <video
         ref={videoRef}
-        src={src}
-        poster={poster || undefined}
+        src={resolvedSrc}
+        poster={resolvedPoster}
         playsInline
         muted={muted}
         autoPlay={autoPlay && muted}
@@ -72,9 +75,9 @@ export function MediaRenderer({
     );
   }
 
-  if (isVideo && videoFailed && poster) {
-    return <img src={poster} alt={alt} className={className} style={style} />;
+  if (isVideo && videoFailed && resolvedPoster) {
+    return <img src={resolvedPoster} alt={alt} className={className} style={style} />;
   }
 
-  return <img src={src} alt={alt} className={className} style={style} />;
+  return <img src={resolvedSrc} alt={alt} className={className} style={style} />;
 }

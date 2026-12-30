@@ -34,7 +34,7 @@ import { SmoothImage } from '@/components/ui/SmoothImage';
 import { ProductCard } from '@/components/catalog/ProductCard';
 import { ReviewModal } from '@/components/catalog/ReviewModal';
 import { RecentlyViewed, recordRecentlyViewed } from '@/components/catalog/RecentlyViewed';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, resolveMediaUrl } from '@/lib/api';
 import { formatBpsAsPercent, formatInrFromPaise, formatMetalType } from '@/lib/format';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
@@ -601,7 +601,7 @@ export function PdpView({
                   {isVideoMedia(activeImage?.url, activeImage?.assetType) ? (
                     <MediaRenderer
                       key={activeImage?.url}
-                      src={activeImage?.url || ''}
+                      src={resolveMediaUrl(activeImage?.url)}
                       alt={activeImage?.altText || displayTitle}
                       mediaType="video"
                       autoPlay
@@ -620,7 +620,7 @@ export function PdpView({
                     >
                       <SmoothImage
                         key={activeImage?.url}
-                        src={activeImage?.url || ''}
+                        src={resolveMediaUrl(activeImage?.url)}
                         alt={activeImage?.altText || displayTitle}
                         priority
                         className="h-full w-full object-cover object-center transition-transform duration-700 ease-out sm:group-hover:scale-[1.04]"
@@ -709,14 +709,14 @@ export function PdpView({
                           >
                             {isVid ? (
                               <>
-                                <video src={img.url} preload="metadata" muted className="h-full w-full object-cover" />
+                                <video src={resolveMediaUrl(img.url)} preload="metadata" muted className="h-full w-full object-cover" />
                                 <span className="absolute inset-0 flex items-center justify-center bg-black/25">
                                   <Play className="h-4 w-4 fill-white text-white" />
                                 </span>
                               </>
                             ) : (
                               <img
-                                src={img.url}
+                                src={resolveMediaUrl(img.url)}
                                 alt={img.altText || `${displayTitle} thumbnail ${idx + 1}`}
                                 className="h-full w-full object-cover object-center"
                               />
@@ -753,7 +753,7 @@ export function PdpView({
                       className="aspect-[4/5] w-full shrink-0 snap-center overflow-hidden"
                     >
                       <SmoothImage
-                        src={img.url}
+                        src={resolveMediaUrl(img.url)}
                         alt={img.altText || `${displayTitle} view ${idx + 1}`}
                         priority={idx === 0}
                         className="h-full w-full object-cover object-center"
@@ -1795,7 +1795,7 @@ export function PdpView({
           )}
 
           <img
-            src={activeImage.url}
+            src={resolveMediaUrl(activeImage.url)}
             alt={activeImage.altText || displayTitle}
             onClick={(e) => e.stopPropagation()}
             className="anim-scale-in max-h-[88vh] max-w-[92vw] object-contain"

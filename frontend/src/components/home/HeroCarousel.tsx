@@ -5,6 +5,7 @@ import { Container } from '@/components/ui/Container';
 import { buttonClasses } from '@/components/ui/Button';
 import { isVideoMedia } from '@/components/ui/MediaRenderer';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { resolveMediaUrl } from '@/lib/api';
 import type { HeroSlide, SectionAdvancedSettings, SectionStyleSettings } from '@/types/theme';
 
 export interface CmsHeroInput {
@@ -78,11 +79,11 @@ export function HeroCarousel({
     ctaHref: s.ctaHref || '/jewelry',
     secondaryLabel: s.secondaryLabel || '',
     secondaryHref: s.secondaryHref || '/appointments',
-    desktopImage: isSafeHeroMedia(s.desktopImage) ? s.desktopImage : null,
+    desktopImage: isSafeHeroMedia(s.desktopImage) ? resolveMediaUrl(s.desktopImage) : null,
     mobileImage: isSafeHeroMedia(s.mobileImage)
-      ? s.mobileImage
+      ? resolveMediaUrl(s.mobileImage)
       : isSafeHeroMedia(s.desktopImage)
-        ? s.desktopImage
+        ? resolveMediaUrl(s.desktopImage)
         : null,
     textAlign: s.textAlign || 'left',
     overlayOpacity: typeof s.overlayOpacity === 'number' ? s.overlayOpacity : 55,
@@ -100,8 +101,8 @@ export function HeroCarousel({
       ctaHref: h.ctaHref || '/jewelry',
       secondaryLabel: 'Book a Visit',
       secondaryHref: '/appointments',
-      desktopImage: h.mediaUrl || null,
-      mobileImage: h.mediaUrl || null,
+      desktopImage: h.mediaUrl ? resolveMediaUrl(h.mediaUrl) : null,
+      mobileImage: h.mediaUrl ? resolveMediaUrl(h.mediaUrl) : null,
       textAlign: 'left',
       overlayOpacity: 55,
       textColor: 'light',

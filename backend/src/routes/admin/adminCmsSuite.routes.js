@@ -601,7 +601,7 @@ router.post('/admin/cms/media/upload', requireRole(...CONTENT_WRITE), validate({
     fs.mkdirSync(MEDIA_UPLOADS_DIR, { recursive: true });
     fs.writeFileSync(path.join(MEDIA_UPLOADS_DIR, safeName), buffer);
 
-    const url = `http://localhost:${env.port}/uploads/media/${safeName}`;
+    const url = `/uploads/media/${safeName}`;
     const ins = db
       .prepare(
         `INSERT INTO cms_media_assets (filename, url, mime_type, media_type, size_bytes, alt_text, folder, created_by)

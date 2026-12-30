@@ -12,6 +12,28 @@ export const API_BASE = (configuredApiUrl || 'http://localhost:5000/api/v1').rep
 
 export const API_ORIGIN = API_BASE.replace(/\/api\/v1$/, '');
 
+const LOCAL_UPLOADS_RE = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(\/uploads\/.+)$/i;
+
+/**
+ * Resolves backend-hosted `/uploads/...` URLs (including legacy localhost URLs
+ * stored in SQLite) to the configured Render/backend `API_ORIGIN`, while leaving
+ * Vercel static assets (`/images/...`, `/videos/...`), external HTTPS URLs, and
+ * `data:` / `blob:` URLs untouched.
+ */
+export function resolveMediaUrl(url?: string | null): string {
+  if (!url) return '';
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/uploads/')) {
+    return `${API_ORIGIN}${trimmed}`;
+  }
+  const localMatch = LOCAL_UPLOADS_RE.exec(trimmed);
+  if (localMatch) {
+    return `${API_ORIGIN}${localMatch[1]}`;
+  }
+  return trimmed;
+}
+
 export async function apiFetch<T>(
   path: string,
   options: RequestInit = {}
