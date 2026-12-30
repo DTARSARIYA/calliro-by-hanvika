@@ -155,15 +155,17 @@ export default function HomePage() {
   );
 
   useEffect(() => {
-    Promise.all([
+    Promise.allSettled([
       apiFetch<Category[]>('/categories'),
       apiFetch<CmsHeroInput[]>('/cms/home'),
-    ])
-      .then(([catRes, cmsRes]) => {
-        setCategories(catRes.data);
-        setCmsSections(cmsRes.data);
-      })
-      .catch(() => {});
+    ]).then(([catResult, cmsResult]) => {
+      if (catResult.status === 'fulfilled' && Array.isArray(catResult.value.data)) {
+        setCategories(catResult.value.data);
+      }
+      if (cmsResult.status === 'fulfilled' && Array.isArray(cmsResult.value.data)) {
+        setCmsSections(cmsResult.value.data);
+      }
+    });
   }, []);
 
   // Listen for active hero slide selection & theme token preview from /admin/theme iframe parent

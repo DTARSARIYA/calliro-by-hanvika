@@ -75,20 +75,20 @@ router.get('/cms/bootstrap', async (req, res) => {
  */
 router.get('/cms/home', async (_req, res) => {
   const db = getDb();
-  const rows = await db.prepare(
+  const rows = (
+    await db.prepare(
       `SELECT id, section_type AS sectionType, title, subtitle, media_url AS mediaUrl,
               cta_label AS ctaLabel, cta_href AS ctaHref, config_json AS configJson,
               display_order AS displayOrder
        FROM cms_sections
        WHERE page_key = 'home' AND is_active = 1
        ORDER BY display_order ASC, id ASC`
-    )
-    .all()
-    .map((r) => ({
-      ...r,
-      config: r.configJson ? JSON.parse(r.configJson) : null,
-      configJson: undefined,
-    }));
+    ).all()
+  ).map((r) => ({
+    ...r,
+    config: r.configJson ? JSON.parse(r.configJson) : null,
+    configJson: undefined,
+  }));
 
   return sendSuccess(res, rows, { total: rows.length });
 });
