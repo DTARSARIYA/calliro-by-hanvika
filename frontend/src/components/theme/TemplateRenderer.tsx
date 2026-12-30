@@ -134,7 +134,11 @@ export function TemplateRenderer({
                 className="bg-[var(--color-secondary)] py-12 sm:py-16"
               >
                 <Container>
-                  <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-2">
+                  <div
+                    className={`grid grid-cols-1 items-center gap-8 ${
+                      section.mediaUrl ? 'lg:grid-cols-2' : 'max-w-3xl'
+                    }`}
+                  >
                     <div className="space-y-4">
                       {section.eyebrow && (
                         <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--color-primary)]">

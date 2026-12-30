@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from '@/compat/link';
 import { Heart, Menu, ShoppingBag, User, X } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
@@ -13,6 +13,7 @@ import { useCart } from '@/context/CartContext';
 import { useCmsBootstrap } from '@/context/CmsBootstrapContext';
 import { buttonClasses } from '@/components/ui/Button';
 import { BrandLogo } from '@/components/ui/BrandLogo';
+import { useSmartHeader } from '@/lib/useSmartHeader';
 
 const FALLBACK_ANNOUNCEMENTS = [
   { label: 'Calliro by Hanvika — Lab-Grown Diamond Fine Jewellery', href: '/jewelry' },
@@ -40,9 +41,30 @@ export function Header({ minimal = false }: { minimal?: boolean } = {}) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeMega, setActiveMega] = useState<'all' | 'solitaires' | 'earrings' | 'necklaces' | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
+  const [headerHeight, setHeaderHeight] = useState<number>(minimal ? 65 : 140);
   const { customer } = useAuth();
   const { cart, drawerOpen, openCartDrawer, closeCartDrawer } = useCart();
   const { menus, globalTemplate } = useCmsBootstrap();
+
+  const { isHidden } = useSmartHeader({
+    locked: mobileOpen || Boolean(activeMega) || drawerOpen || authModalOpen || searchFocused,
+  });
+
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const measure = () => {
+      const next = Math.ceil(el.getBoundingClientRect().height);
+      if (next > 0) setHeaderHeight(next);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [minimal]);
 
   const announcementSection = globalTemplate?.sections?.find((s) => s.type === 'announcement_bar');
   const headerSection = globalTemplate?.sections?.find((s) => s.type === 'header');
@@ -81,9 +103,16 @@ export function Header({ minimal = false }: { minimal?: boolean } = {}) {
   }, [tickerPaused, announcements.length]);
 
   return (
+    <>
     <header
-      className="sticky top-0 z-40 w-full bg-white"
-      style={headerBg ? { backgroundColor: headerBg } : undefined}
+      ref={headerRef}
+      className="fixed left-0 right-0 top-0 z-50 w-full bg-white"
+      style={{
+        backgroundColor: headerBg || undefined,
+        transform: isHidden ? 'translate3d(0, -100%, 0)' : 'translate3d(0, 0, 0)',
+        transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+        willChange: 'transform',
+      }}
       onMouseLeave={() => setActiveMega(null)}
     >
       {/* Tier 1: 35px Announcement Bar (CMS-driven from Global template & cms_navigation_menus) */}
@@ -131,7 +160,11 @@ export function Header({ minimal = false }: { minimal?: boolean } = {}) {
 
             <BrandLogo href="/" tone="heritage" size="md" />
 
-            <div className="hidden w-full max-w-sm md:block">
+            <div
+              className="hidden w-full max-w-sm md:block"
+              onFocusCapture={() => setSearchFocused(true)}
+              onBlurCapture={() => setSearchFocused(false)}
+            >
               <SearchAutocomplete />
             </div>
           </div>
@@ -301,7 +334,11 @@ export function Header({ minimal = false }: { minimal?: boolean } = {}) {
       )}
 
       {/* Mobile Search */}
-      <div className="border-b border-hairline px-4 py-2 md:hidden">
+      <div
+        className="border-b border-hairline px-4 py-2 md:hidden"
+        onFocusCapture={() => setSearchFocused(true)}
+        onBlurCapture={() => setSearchFocused(false)}
+      >
         <SearchAutocomplete />
       </div>
 
@@ -329,8 +366,14 @@ export function Header({ minimal = false }: { minimal?: boolean } = {}) {
         </nav>
       )}
 
-      <CartDrawer open={drawerOpen} onClose={closeCartDrawer} />
-      <AuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />
     </header>
+
+    {/* Spacer matches fixed header height via ResizeObserver so hero/page content is never covered */}
+    <div aria-hidden="true" style={{ height: `${headerHeight}px` }} />
+
+    {/* Fixed modals & drawers live OUTSIDE transformed <header> so containing blocks never clip them */}
+    <CartDrawer open={drawerOpen} onClose={closeCartDrawer} />
+    <AuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />
+    </>
   );
 }

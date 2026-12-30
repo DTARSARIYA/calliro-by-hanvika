@@ -63,6 +63,7 @@ interface ProductFormState {
   bisHallmarkCode: string;
   seoTitle: string;
   seoDescription: string;
+  galleryColumns: number;
   status: 'draft' | 'active' | 'archived';
 }
 
@@ -81,6 +82,7 @@ const DEFAULT_FORM: ProductFormState = {
   bisHallmarkCode: '',
   seoTitle: '',
   seoDescription: '',
+  galleryColumns: 4,
   status: 'draft',
 };
 
@@ -162,6 +164,7 @@ export function ProductEditorForm({
         bisHallmarkCode: string | null;
         seoTitle: string | null;
         seoDescription: string | null;
+        galleryColumns?: number;
         isDemo: boolean;
         status: 'draft' | 'active' | 'archived';
         images: ExistingImage[];
@@ -185,6 +188,7 @@ export function ProductEditorForm({
         bisHallmarkCode: p.bisHallmarkCode || '',
         seoTitle: p.seoTitle || '',
         seoDescription: p.seoDescription || '',
+        galleryColumns: Number(p.galleryColumns) >= 2 && Number(p.galleryColumns) <= 5 ? Number(p.galleryColumns) : 4,
         status: p.status,
       });
       setIsDemo(p.isDemo);
@@ -248,6 +252,7 @@ export function ProductEditorForm({
         bisHallmarkCode: form.bisHallmarkCode.trim() || null,
         seoTitle: form.seoTitle.trim() || null,
         seoDescription: form.seoDescription.trim() || null,
+        galleryColumns: form.galleryColumns,
         status: statusToSave,
       };
 
@@ -539,6 +544,7 @@ export function ProductEditorForm({
             {/* Media Gallery */}
             <PolarisCard
               title={`Media (${mode === 'create' ? stagedImages.length : images.length})`}
+              description="First photo is the main image. Secondary images appear in a grid below it on the product page."
               action={
                 canWrite && (
                   <div className="flex items-center gap-2">
@@ -573,7 +579,17 @@ export function ProductEditorForm({
                   />
                 </label>
               ) : (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div
+                  className={`grid grid-cols-2 gap-3 ${
+                    form.galleryColumns === 2
+                      ? 'sm:grid-cols-2'
+                      : form.galleryColumns === 3
+                        ? 'sm:grid-cols-3'
+                        : form.galleryColumns === 5
+                          ? 'sm:grid-cols-5'
+                          : 'sm:grid-cols-4'
+                  }`}
+                >
                   {mode === 'create'
                     ? stagedImages.map((img, idx) => (
                         <div key={img.tempId} className="overflow-hidden rounded-lg border border-[#E3E3E3] bg-[#F7F5F2]">
@@ -829,6 +845,33 @@ export function ProductEditorForm({
               </div>
             </PolarisCard>
 
+            <PolarisCard title="Gallery Layout">
+              <div className="space-y-2 text-[13px]">
+                <span className="block text-[12px] text-[#616161]">
+                  Thumbnail grid columns below main photo
+                </span>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[2, 3, 4, 5].map((cols) => {
+                    const active = form.galleryColumns === cols;
+                    return (
+                      <button
+                        key={cols}
+                        type="button"
+                        onClick={() => updateField('galleryColumns', cols)}
+                        className={`cursor-pointer rounded-md border py-1.5 text-[12px] font-semibold transition-colors ${
+                          active
+                            ? 'border-[#003049] bg-[#003049] text-white'
+                            : 'border-[#D4D4D4] bg-white text-[#303030] hover:border-[#003049]'
+                        }`}
+                      >
+                        {cols}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </PolarisCard>
+
             {canWrite && (
               <div className="space-y-2">
                 <PolarisButton className="w-full" disabled={saving} onClick={() => handleSave('active')}>
@@ -849,10 +892,27 @@ export function ProductEditorForm({
         token={token}
         onClose={() => setMediaOpen(false)}
         onSelect={async (url) => {
+          setMediaOpen(false);
           if (mode === 'edit' && productId && token) {
-            setMsg('Selected asset URL: ' + url + ' (upload local file or register in Media Library)');
+            try {
+              setErr(null);
+              const isVideo = /\.(mp4|webm|mov)(\?|#|$)/i.test(url);
+              await apiFetch(`/admin/products/${productId}/images`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${token}` },
+                body: JSON.stringify({
+                  url,
+                  altText: form.name || undefined,
+                  assetType: isVideo ? 'video' : 'image',
+                }),
+              });
+              await loadData();
+              setMsg('Media added to product gallery.');
+            } catch (e2) {
+              setErr(e2 instanceof Error ? e2.message : 'Failed to attach media asset.');
+            }
           } else {
-            setMsg('Selected: ' + url);
+            setMsg('Save the product first, or use the Upload button to attach local files.');
           }
         }}
       />

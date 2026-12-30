@@ -514,16 +514,17 @@ export default function HomePage() {
           return (
             <ScrollReveal variant="fade-up">
               <section
+                data-surface="primary"
                 data-section-id={occSec?.id || 'sec-occasions'}
                 data-section-type="occasions"
                 data-section-label={occSec?.label || 'Diamond Jewellery by Occasion'}
                 style={occSec?.style?.backgroundColor ? { backgroundColor: occSec.style.backgroundColor } : undefined}
-                className="bg-white py-14"
+                className="bg-[var(--color-primary)] py-14"
               >
                 <Container>
                   <h2
                     style={occSec?.style?.headingColor ? { color: occSec.style.headingColor } : undefined}
-                    className="mb-8 text-center font-display text-[30px] font-normal tracking-[-0.01em] text-ink sm:text-[36px]"
+                    className="mb-8 text-center font-display text-[30px] font-normal tracking-[-0.01em] text-[var(--color-secondary)] sm:text-[36px]"
                   >
                     {occSec?.heading || 'Diamond Jewellery by Occasion'}
                   </h2>
@@ -602,16 +603,17 @@ export default function HomePage() {
                 ];
           return (
             <section
+              data-surface="primary"
               data-section-id={srvSec?.id || 'sec-services'}
               data-section-type="services"
               data-section-label={srvSec?.label || 'Personalised Services'}
               style={srvSec?.style?.backgroundColor ? { backgroundColor: srvSec.style.backgroundColor } : undefined}
-              className="bg-[#FFFFFF] py-16"
+              className="bg-[var(--color-primary)] py-16"
             >
               <Container>
                 <h2
                   style={srvSec?.style?.headingColor ? { color: srvSec.style.headingColor } : undefined}
-                  className="mb-10 text-center font-display text-[30px] font-normal tracking-[-0.01em] text-ink sm:text-[36px]"
+                  className="mb-10 text-center font-display text-[30px] font-normal tracking-[-0.01em] text-[var(--color-secondary)] sm:text-[36px]"
                 >
                   {srvSec?.heading || 'Personalised Services'}
                 </h2>
@@ -634,11 +636,11 @@ export default function HomePage() {
                           </div>
                         )}
                         <div className="pt-5">
-                          <h3 className="font-display text-2xl font-normal text-ink group-hover:text-heritage">
+                          <h3 className="font-display text-2xl font-normal text-[var(--color-secondary)] transition-opacity group-hover:opacity-85">
                             {card.title}
                           </h3>
-                          <p className="mt-1.5 text-xs leading-relaxed text-stone">{card.desc}</p>
-                          <span className="mt-3 inline-block border-b border-heritage/60 pb-0.5 text-[12px] font-medium text-heritage transition-colors group-hover:border-ink group-hover:text-ink">
+                          <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-secondary)]/80">{card.desc}</p>
+                          <span className="mt-3 inline-block border-b border-[var(--color-secondary)]/55 pb-0.5 text-[12px] font-medium text-[var(--color-secondary)] transition-colors group-hover:border-[var(--color-secondary)]">
                             {card.cta}
                           </span>
                         </div>
@@ -676,22 +678,23 @@ export default function HomePage() {
           return (
             <ScrollReveal variant="fade-up">
               <section
+                data-surface="primary"
                 data-section-id={nlSec?.id || 'sec-newsletter'}
                 data-section-type="newsletter"
                 data-section-label={nlSec?.label || 'Newsletter Signup'}
                 style={nlSec?.style?.backgroundColor ? { backgroundColor: nlSec.style.backgroundColor } : undefined}
-                className="bg-[#FFFFFF] py-14"
+                className="bg-[var(--color-primary)] py-14"
               >
                 <Container>
                   <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-2">
                     <div>
                       <h2
                         style={nlSec?.style?.headingColor ? { color: nlSec.style.headingColor } : undefined}
-                        className="font-display text-[30px] font-normal tracking-[-0.01em] text-ink sm:text-[34px]"
+                        className="font-display text-[30px] font-normal tracking-[-0.01em] text-[var(--color-secondary)] sm:text-[34px]"
                       >
                         {nlSec?.heading || 'Join the Calliro Community'}
                       </h2>
-                      <p className="mt-2 max-w-md text-sm text-stone">
+                      <p className="mt-2 max-w-md text-sm text-[var(--color-secondary)]/80">
                         {nlSec?.body ||
                           'Receive updates on new arrivals, bespoke collections, and private consultation openings.'}
                       </p>
@@ -704,13 +707,18 @@ export default function HomePage() {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder={nlPlaceholder}
-                          className="flex-1 rounded-full border border-hairline bg-white px-5 py-3 text-sm text-ink focus:border-heritage focus:outline-none"
+                          className="flex-1 rounded-full border border-transparent bg-[var(--color-secondary)] px-5 py-3 text-sm text-[var(--color-primary)] placeholder:text-[var(--color-primary)]/55 focus:outline-none focus:ring-2 focus:ring-[var(--color-secondary)]/40"
                         />
-                        <Button type="submit" variant="primary" size="md">
+                        <Button
+                          type="submit"
+                          variant="ivory"
+                          size="md"
+                          className="hover:!border-[#FFFFFF]"
+                        >
                           {nlSec?.ctaLabel || 'Subscribe'}
                         </Button>
                       </div>
-                      {nlStatus && <p className="text-xs text-heritage">{nlStatus}</p>}
+                      {nlStatus && <p className="text-xs text-[var(--color-secondary)]/90">{nlStatus}</p>}
                     </form>
                   </div>
                 </Container>

@@ -85,6 +85,7 @@ router.get('/admin/products/:id', requireRole(...ALL_ROLES), (req, res, next) =>
     bisHallmarkCode: product.bis_hallmark_code,
     seoTitle: product.seo_title,
     seoDescription: product.seo_description,
+    galleryColumns: Number(product.gallery_columns) >= 2 && Number(product.gallery_columns) <= 5 ? Number(product.gallery_columns) : 4,
     isDemo: product.is_demo === 1,
     status: product.status,
     variants,

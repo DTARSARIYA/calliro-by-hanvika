@@ -149,9 +149,13 @@ function cleanDisplayTitle(name: string): string {
 export function PdpView({
   product,
   themeSection,
+  storySection = null,
+  faqSection = null,
 }: {
   product: ProductDetail;
   themeSection?: ThemeSection | null;
+  storySection?: ThemeSection | null;
+  faqSection?: ThemeSection | null;
 }) {
   const pdpCfg = (themeSection?.config || {}) as {
     addToBagLabel?: string;
@@ -521,10 +525,38 @@ export function PdpView({
     selectedVariant?.diamondCut && { label: 'Cut', value: selectedVariant.diamondCut },
   ].filter((r): r is { label: string; value: string } => Boolean(r));
 
-  const storyText = product.descriptionHtml
+  const rawProductStory = product.descriptionHtml
     ? product.descriptionHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
-    : product.shortDescription ||
-      'Thoughtfully proportioned for everyday comfort and lasting brilliance in contemporary Indian fine jewellery. Crafted in hallmarked gold and set with certified lab-grown diamonds.';
+    : (product.shortDescription || '').trim();
+  const cmsStoryBody = (storySection?.body || '').trim();
+  const isBareDefaultStory =
+    cmsStoryBody === 'Thoughtfully proportioned for everyday comfort and lasting brilliance.';
+  const storyText = rawProductStory || (!isBareDefaultStory ? cmsStoryBody : '');
+  const showStorySection =
+    storySection?.visible !== false && Boolean(storyText || storySection?.mediaUrl);
+
+  const cmsFaqBlocks = (faqSection?.blocks || [])
+    .filter((b) => b.visible !== false && b.settings?.question)
+    .map((b, idx) => ({
+      id: -1000 - idx,
+      question: String(b.settings?.question || '').trim(),
+      answer: String(b.settings?.answer || '').trim(),
+    }))
+    .filter((b) => b.question && b.answer);
+
+  const displayFaqs = (() => {
+    const seen = new Set<string>();
+    const merged: typeof faqs = [];
+    for (const item of [...cmsFaqBlocks, ...faqs]) {
+      const key = item.question.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        merged.push(item);
+      }
+    }
+    return merged;
+  })();
+  const showFaqSection = faqSection?.visible !== false && displayFaqs.length > 0;
 
   return (
     <div className="space-y-14 pb-24 sm:space-y-20">
@@ -558,45 +590,9 @@ export function PdpView({
         <div className="lg:col-span-7">
           {product.images.length > 0 ? (
             <>
-              {/* Desktop: Vertical Thumbnail Rail + Sticky Primary Stage */}
-              <div className="hidden gap-4 md:flex lg:sticky lg:top-[132px]">
-                {showThumbnails && product.images.length > 1 && (
-                  <div className="no-scrollbar flex max-h-[620px] w-20 shrink-0 flex-col gap-3 overflow-y-auto">
-                    {product.images.map((img, idx) => {
-                      const active = idx === activeImageIdx;
-                      const isVid = isVideoMedia(img.url, img.assetType);
-                      return (
-                        <button
-                          key={img.id ?? idx}
-                          type="button"
-                          onClick={() => setActiveImageIdx(idx)}
-                          aria-label={`View media ${idx + 1}`}
-                          aria-pressed={active}
-                          className={`relative aspect-[4/5] w-full shrink-0 cursor-pointer overflow-hidden rounded-[4px] border bg-[#FFFFFF] transition-colors ${
-                            active ? 'border-[#003049]' : 'border-[#DBE2E6] hover:border-[#527283]'
-                          }`}
-                        >
-                          {isVid ? (
-                            <>
-                              <video src={img.url} preload="metadata" muted className="h-full w-full object-cover" />
-                              <span className="absolute inset-0 flex items-center justify-center bg-black/25">
-                                <Play className="h-4 w-4 fill-white text-white" />
-                              </span>
-                            </>
-                          ) : (
-                            <img
-                              src={img.url}
-                              alt={img.altText || `${displayTitle} thumbnail ${idx + 1}`}
-                              className="h-full w-full object-cover object-center"
-                            />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                <div className="group relative aspect-[4/5] max-h-[620px] flex-1 overflow-hidden rounded-[6px] bg-[#FFFFFF]">
+              {/* Desktop: Primary Stage + Secondary Thumbnail Grid Below */}
+              <div className="hidden flex-col gap-3.5 md:flex lg:sticky lg:top-[132px]">
+                <div className="group relative aspect-[4/5] max-h-[620px] w-full overflow-hidden rounded-[6px] bg-[#FFFFFF]">
                   {isVideoMedia(activeImage?.url, activeImage?.assetType) ? (
                     <MediaRenderer
                       key={activeImage?.url}
@@ -678,6 +674,54 @@ export function PdpView({
                   </button>
                   )}
                 </div>
+
+                {/* Secondary Thumbnails Grid Below Main Image */}
+                {showThumbnails && product.images.length > 1 && (() => {
+                  const gCols = Math.min(5, Math.max(2, Number(product.galleryColumns) || 4));
+                  const thumbGridClass =
+                    gCols === 2
+                      ? 'grid grid-cols-2 gap-3'
+                      : gCols === 3
+                        ? 'grid grid-cols-3 gap-3'
+                        : gCols === 5
+                          ? 'grid grid-cols-5 gap-2.5'
+                          : 'grid grid-cols-4 gap-3';
+                  return (
+                    <div className={thumbGridClass}>
+                      {product.images.map((img, idx) => {
+                        const active = idx === activeImageIdx;
+                        const isVid = isVideoMedia(img.url, img.assetType);
+                        return (
+                          <button
+                            key={img.id ?? idx}
+                            type="button"
+                            onClick={() => setActiveImageIdx(idx)}
+                            aria-label={`View media ${idx + 1}`}
+                            aria-pressed={active}
+                            className={`relative aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-[6px] border bg-[#FFFFFF] transition-colors ${
+                              active ? 'border-[#003049] ring-1 ring-[#003049]' : 'border-[#DBE2E6] hover:border-[#527283]'
+                            }`}
+                          >
+                            {isVid ? (
+                              <>
+                                <video src={img.url} preload="metadata" muted className="h-full w-full object-cover" />
+                                <span className="absolute inset-0 flex items-center justify-center bg-black/25">
+                                  <Play className="h-4 w-4 fill-white text-white" />
+                                </span>
+                              </>
+                            ) : (
+                              <img
+                                src={img.url}
+                                alt={img.altText || `${displayTitle} thumbnail ${idx + 1}`}
+                                className="h-full w-full object-cover object-center"
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Mobile: Swipeable Carousel + Dot Indicators */}
@@ -1410,20 +1454,29 @@ export function PdpView({
       </section>
       </ScrollReveal>
 
-      {/* 5. Story Behind The Design */}
-      <ScrollReveal variant="fade-up">
-      <section className="rounded-[6px] bg-[#FFFFFF] px-6 py-10 sm:px-10 sm:py-12">
-        <p className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#003049]">
-          Craftsmanship Notes
-        </p>
-        <h2 className="mt-1.5 font-display text-3xl font-normal text-[#002235]">
-          Story Behind The Design
-        </h2>
-        <p className="mt-4 max-w-3xl font-sans text-sm leading-relaxed text-[#527283]">
-          {storyText}
-        </p>
-      </section>
-      </ScrollReveal>
+      {/* 5. Story Behind The Design (single source of truth; hidden when empty) */}
+      {showStorySection && (
+        <ScrollReveal variant="fade-up">
+        <section
+          data-section-id={storySection?.id || 'pdp-story'}
+          data-section-type={storySection?.type || 'editorial_banner'}
+          data-section-label={storySection?.label || 'Story Behind The Design'}
+          className="rounded-[6px] border border-[color:var(--color-hairline)] bg-[#FFFFFF] px-6 py-8 sm:px-10 sm:py-10"
+        >
+          <p className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#003049]">
+            {storySection?.eyebrow || 'Craftsmanship Notes'}
+          </p>
+          <h2 className="mt-1.5 font-display text-3xl font-normal text-[#002235]">
+            {storySection?.heading || 'Story Behind The Design'}
+          </h2>
+          {storyText && (
+            <p className="mt-3 max-w-3xl font-sans text-sm leading-relaxed text-[#527283]">
+              {storyText}
+            </p>
+          )}
+        </section>
+        </ScrollReveal>
+      )}
 
       {/* 6. Our Craftsmanship Process (6-Step Horizontal Strip) */}
       <ScrollReveal variant="fade-up">
@@ -1590,41 +1643,47 @@ export function PdpView({
         </section>
       )}
 
-      {/* 10. Product FAQs Accordion */}
-      <section>
-        <h2 className="mb-4 font-display text-2xl font-normal text-[#002235] sm:text-3xl">
-          Frequently Asked Questions
-        </h2>
-        <div className="divide-y divide-[#DBE2E6] border-y border-[#DBE2E6]">
-          {faqs.map((faq) => {
-            const isOpen = openFaqId === faq.id;
-            return (
-              <div key={faq.id}>
-                <button
-                  type="button"
-                  onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
-                  aria-expanded={isOpen}
-                  className="flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left"
-                >
-                  <span className="font-sans text-sm font-medium text-[#002235]">
-                    {faq.question}
-                  </span>
-                  <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-[#527283] transition-transform ${
-                      isOpen ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
-                {isOpen && (
-                  <p className="pb-4 font-sans text-xs leading-relaxed text-[#527283]">
-                    {faq.answer}
-                  </p>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </section>
+      {/* 10. Product FAQs Accordion (single CMS-controlled instance) */}
+      {showFaqSection && (
+        <section
+          data-section-id={faqSection?.id || 'pdp-faq'}
+          data-section-type={faqSection?.type || 'faq_accordion'}
+          data-section-label={faqSection?.label || 'FAQ Accordion'}
+        >
+          <h2 className="mb-4 font-display text-2xl font-normal text-[#002235] sm:text-3xl">
+            {faqSection?.heading || 'Frequently Asked Questions'}
+          </h2>
+          <div className="divide-y divide-[#DBE2E6] border-y border-[#DBE2E6]">
+            {displayFaqs.map((faq) => {
+              const isOpen = openFaqId === faq.id;
+              return (
+                <div key={faq.id}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
+                    aria-expanded={isOpen}
+                    className="flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left"
+                  >
+                    <span className="font-sans text-sm font-medium text-[#002235]">
+                      {faq.question}
+                    </span>
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 text-[#527283] transition-transform ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <p className="pb-4 font-sans text-xs leading-relaxed text-[#527283]">
+                      {faq.answer}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <RecentlyViewed currentSlug={product.slug} />
 
