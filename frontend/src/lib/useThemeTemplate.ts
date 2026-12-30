@@ -156,28 +156,12 @@ export function useThemeTemplate(
   useEffect(() => {
     if (!previewDraft || typeof window === 'undefined') return;
 
-<<<<<<< HEAD
-=======
-    // Notify parent editor which route is currently open and ready for live draft state
-    window.parent?.postMessage(
-      {
-        type: 'PREVIEW_ROUTE_CHANGED',
-        resourceType,
-        slug: slug || null,
-        pathname: window.location.pathname,
-      },
-      window.location.origin
-    );
-    window.parent?.postMessage({ type: 'CALLIRO_PREVIEW_READY' }, window.location.origin);
-
->>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== window.location.origin) return;
       const data = e.data;
       if (!data) return;
 
       const isLiveUpdate =
-<<<<<<< HEAD
         (data.type === 'THEME_LIVE_UPDATE' || data.type === 'CALLIRO_THEME_PREVIEW') &&
         Array.isArray(data.sections);
       if (!isLiveUpdate) return;
@@ -192,25 +176,6 @@ export function useThemeTemplate(
         settings: (data.settings as ThemeSettings | null) ?? prev?.settings ?? null,
         updatedAt: new Date().toISOString(),
       }));
-=======
-        data.type === 'THEME_LIVE_UPDATE' || data.type === 'CALLIRO_THEME_PREVIEW';
-      if (isLiveUpdate && Array.isArray(data.sections)) {
-        if (data.resourceType && data.resourceType !== resourceType) return;
-        if (data.settings) {
-          applyThemeTokensToDocument(data.settings as Partial<ThemeSettings>);
-        }
-        setTemplate((prev) => ({
-          id: prev?.id ?? null,
-          resourceType,
-          handle: prev?.handle ?? 'default',
-          name: prev?.name ?? resourceType,
-          sections: data.sections as ThemeSection[],
-          settings: (data.settings as ThemeSettings | null) ?? prev?.settings ?? null,
-          seo: (data.seo as ThemeTemplateSeo | null) ?? prev?.seo ?? null,
-          updatedAt: new Date().toISOString(),
-        }));
-      }
->>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
     };
 
     window.addEventListener('message', onMessage);

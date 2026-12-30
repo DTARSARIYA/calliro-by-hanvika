@@ -11,13 +11,18 @@ dotenv.config({ path: path.join(backendRoot, '.env') });
 const nodeEnv = process.env.NODE_ENV || 'development';
 const rawDbPath = process.env.DB_PATH || './calliro_india.db';
 const rawUploadsDir = process.env.UPLOADS_DIR || './uploads';
+const rawFrontendOrigin =
+  process.env.FRONTEND_ORIGIN ||
+  process.env.FRONTEND_URL ||
+  process.env.CORS_ORIGIN ||
+  'http://localhost:3000';
 
 export const env = {
   nodeEnv,
   isProduction: nodeEnv === 'production',
   isDevelopment: nodeEnv === 'development',
   port: Number(process.env.PORT || 5000),
-  frontendOrigin: process.env.FRONTEND_ORIGIN || 'http://localhost:3000',
+  frontendOrigin: rawFrontendOrigin,
   dbPath: path.isAbsolute(rawDbPath) ? rawDbPath : path.resolve(backendRoot, rawDbPath),
   uploadsDir: path.isAbsolute(rawUploadsDir)
     ? rawUploadsDir

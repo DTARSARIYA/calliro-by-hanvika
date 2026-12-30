@@ -322,55 +322,33 @@ export default function HomePage() {
         )}
 
         {/* S3: Shop Diamond Jewellery Online — Original Editorial 12-Col Grid */}
-<<<<<<< HEAD
         {(() => {
-          const catSec = themeSections?.find((s) => s.id === 'sec-categories' || s.type === 'categories') || null;
-          if (catSec && catSec.visible === false) return null;
+          const catSec = categoriesSection || null;
+          if (!categoriesVisible) return null;
           return (
             <section
+              data-surface={categoriesSurface}
               data-section-id={catSec?.id || 'sec-categories'}
               data-section-type="categories"
               data-section-label={catSec?.label || 'Category Showcase'}
               style={catSec?.style?.backgroundColor ? { backgroundColor: catSec.style.backgroundColor } : undefined}
-              className="bg-white py-16"
+              className="py-16"
             >
               <Container>
                 <ScrollReveal variant="fade-up" className="mb-10 flex flex-col items-center text-center">
                   <h2
-                    style={catSec?.style?.headingColor ? { color: catSec.style.headingColor } : undefined}
-                    className="font-display text-[32px] font-normal leading-tight tracking-[-0.01em] text-ink sm:text-[40px]"
+                    style={{ color: catSec?.style?.headingColor || 'var(--section-fg)' }}
+                    className="font-display text-[32px] font-normal leading-tight tracking-[-0.01em] sm:text-[40px]"
                   >
                     {catSec?.heading || 'Shop Diamond Jewellery Online'}
                   </h2>
-                  <p className="mt-2 max-w-md font-sans text-xs text-stone sm:text-sm">
+                  <p
+                    style={{ color: 'var(--section-muted)' }}
+                    className="mt-2 max-w-md font-sans text-xs sm:text-sm"
+                  >
                     {catSec?.body || 'Explore every Calliro silhouette crafted for everyday wear and lasting milestones.'}
                   </p>
                 </ScrollReveal>
-=======
-        {categoriesVisible && (
-        <section
-          data-surface={categoriesSurface}
-          data-section-id={categoriesSection?.id || 'sec-categories'}
-          data-section-type="categories"
-          data-section-label="Category Showcase"
-          className="py-16"
-        >
-          <Container>
-            <ScrollReveal variant="fade-up" className="mb-10 flex flex-col items-center text-center">
-              <h2
-                style={{ color: 'var(--section-fg)' }}
-                className="font-display text-[32px] font-normal leading-tight tracking-[-0.01em] sm:text-[40px]"
-              >
-                Shop Diamond Jewellery Online
-              </h2>
-              <p
-                style={{ color: 'var(--section-muted)' }}
-                className="mt-2 max-w-md font-sans text-xs sm:text-sm"
-              >
-                Explore every Calliro silhouette crafted for everyday wear and lasting milestones.
-              </p>
-            </ScrollReveal>
->>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
 
             {(() => {
               const bySlug = new Map(categories.map((c) => [c.slug, c]));
@@ -438,12 +416,8 @@ export default function HomePage() {
             })()}
           </Container>
         </section>
-<<<<<<< HEAD
           );
         })()}
-=======
-        )}
->>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
 
         {/* S4: Signature Collections — 50/50 Split Editorial Accordion + Monochrome-to-Color Spotlight */}
         {collectionsVisible && (

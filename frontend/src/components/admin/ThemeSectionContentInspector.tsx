@@ -548,38 +548,7 @@ export function ThemeSectionContentInspector({
         </div>
       );
 
-<<<<<<< HEAD
-    /* 10B. PRODUCT GRID & FILTERS */
-    case 'product_grid':
-      return (
-        <div className="space-y-3">
-          <div className="rounded-lg border border-[#E3E3E3] bg-[#F7F9FB] p-2.5">
-            <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#003049]">
-              Filter Bar Layout
-            </span>
-            <div className="grid grid-cols-2 gap-1.5">
-              {(
-                [
-                  { id: 'horizontal', label: 'Horizontal' },
-                  { id: 'vertical', label: 'Vertical Sidebar' },
-                ] as const
-              ).map((opt) => {
-                const active = (cfg.filterLayout || 'horizontal') === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setCfg({ filterLayout: opt.id })}
-                    className={`cursor-pointer rounded-md border px-2 py-2 text-[11.5px] font-semibold transition-colors ${
-                      active
-                        ? 'border-[#003049] bg-[#003049] text-white'
-                        : 'border-[#D4D4D4] bg-white text-[#202223] hover:border-[#003049]'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-=======
-    /* 11. MAIN COLLECTION PAGE (Banner + Horizontal Filter Bar + Grid) */
+    /* 11. MAIN COLLECTION PAGE (Banner + Horizontal/Vertical Filter Bar + Grid) */
     case 'product_grid': {
       const COLLECTION_FILTER_IDS = [
         { id: 'materialType', label: 'Material Type' },
@@ -608,6 +577,36 @@ export function ThemeSectionContentInspector({
         <div className="space-y-4">
           <div className="rounded-md border border-[#E3E3E3] bg-[#FAF8F5] px-2.5 py-2 text-[11px] text-[#003049]">
             Controls presentation only. Real products, prices, and inventory stay in the Catalog DB.
+          </div>
+
+          <div className="rounded-lg border border-[#E3E3E3] bg-[#F7F9FB] p-2.5">
+            <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#003049]">
+              Filter Bar Layout
+            </span>
+            <div className="grid grid-cols-2 gap-1.5">
+              {(
+                [
+                  { id: 'horizontal', label: 'Horizontal' },
+                  { id: 'vertical', label: 'Vertical Sidebar' },
+                ] as const
+              ).map((opt) => {
+                const active = (cfg.filterLayout || 'horizontal') === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setCfg({ filterLayout: opt.id })}
+                    className={`cursor-pointer rounded-md border px-2 py-2 text-[11.5px] font-semibold transition-colors ${
+                      active
+                        ? 'border-[#003049] bg-[#003049] text-white'
+                        : 'border-[#D4D4D4] bg-white text-[#202223] hover:border-[#003049]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Banner Settings */}
@@ -710,10 +709,14 @@ export function ThemeSectionContentInspector({
               <label className="block">
                 <span className={labelCls}>Desktop Cols</span>
                 <select
-                  value={cfg.desktopCols ?? 4}
-                  onChange={(e) => setCfg({ desktopCols: Number(e.target.value) })}
+                  value={cfg.desktopCols ?? cfg.gridColumns ?? 4}
+                  onChange={(e) => {
+                    const cols = Number(e.target.value);
+                    setCfg({ desktopCols: cols, gridColumns: cols });
+                  }}
                   className={inputCls}
                 >
+                  <option value={2}>2 Columns</option>
                   <option value={3}>3 Columns</option>
                   <option value={4}>4 Columns</option>
                 </select>
@@ -732,7 +735,11 @@ export function ThemeSectionContentInspector({
             </div>
             <label className="flex cursor-pointer items-center justify-between">
               <span>Show Product Count</span>
-              <input type="checkbox" checked={cfg.showCount !== false} onChange={(e) => setCfg({ showCount: e.target.checked })} />
+              <input
+                type="checkbox"
+                checked={(cfg.showCount ?? cfg.showItemCount) !== false}
+                onChange={(e) => setCfg({ showCount: e.target.checked, showItemCount: e.target.checked })}
+              />
             </label>
             <label className="flex cursor-pointer items-center justify-between">
               <span>Show Sort Dropdown</span>
@@ -745,6 +752,10 @@ export function ThemeSectionContentInspector({
             <label className="flex cursor-pointer items-center justify-between">
               <span>Show Active Filter Chips</span>
               <input type="checkbox" checked={cfg.showChips !== false} onChange={(e) => setCfg({ showChips: e.target.checked })} />
+            </label>
+            <label className="flex cursor-pointer items-center justify-between">
+              <span>Show In-Between Promo Banner</span>
+              <input type="checkbox" checked={cfg.showPromoBanner !== false} onChange={(e) => setCfg({ showPromoBanner: e.target.checked })} />
             </label>
             <label className="flex cursor-pointer items-center justify-between">
               <span>Show Bottom SEO Directory</span>
@@ -763,84 +774,63 @@ export function ThemeSectionContentInspector({
                     <span className={visible ? 'text-[#303030]' : 'text-[#8A8A8A] line-through'}>{fg.label}</span>
                     <input type="checkbox" checked={visible} onChange={() => toggleFilterVis(fg.id)} />
                   </label>
->>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
                 );
               })}
             </div>
           </div>
 
-<<<<<<< HEAD
-          <label className="block">
-            <span className={labelCls}>Desktop Product Columns</span>
-            <select
-              value={cfg.gridColumns ?? 4}
-              onChange={(e) => setCfg({ gridColumns: Number(e.target.value) })}
-              className={inputCls}
-            >
-              <option value={2}>2 Columns</option>
-              <option value={3}>3 Columns</option>
-              <option value={4}>4 Columns</option>
-            </select>
-          </label>
-
-          <div className="space-y-1.5 border-t border-[#EFEFEF] pt-3">
-            <p className="font-semibold">Visibility Toggles</p>
-            <label className="flex cursor-pointer items-center justify-between">
-              <span>Show Filter Bar</span>
-              <input type="checkbox" checked={cfg.showFilters ?? true} onChange={(e) => setCfg({ showFilters: e.target.checked })} />
-            </label>
-            <label className="flex cursor-pointer items-center justify-between">
-              <span>Show Sort Dropdown</span>
-              <input type="checkbox" checked={cfg.showSort ?? true} onChange={(e) => setCfg({ showSort: e.target.checked })} />
-            </label>
-            <label className="flex cursor-pointer items-center justify-between">
-              <span>Show Item Count</span>
-              <input type="checkbox" checked={cfg.showItemCount ?? true} onChange={(e) => setCfg({ showItemCount: e.target.checked })} />
-            </label>
-            <label className="flex cursor-pointer items-center justify-between">
-              <span>Show In-Between Promo Banner</span>
-              <input type="checkbox" checked={cfg.showPromoBanner ?? true} onChange={(e) => setCfg({ showPromoBanner: e.target.checked })} />
-            </label>
-            <label className="flex cursor-pointer items-center justify-between">
-              <span>Show Bottom Links Directory</span>
-              <input type="checkbox" checked={cfg.showSeoDirectory ?? true} onChange={(e) => setCfg({ showSeoDirectory: e.target.checked })} />
-            </label>
-          </div>
-
+          {/* Labels & Empty State */}
           <div className="space-y-2 border-t border-[#EFEFEF] pt-3">
-            <p className="font-semibold">Labels &amp; Micro-Copy</p>
-            <label className="block"><span className={labelCls}>Section Heading</span><input value={section.heading || ''} onChange={(e) => updateSection(section.id, { heading: e.target.value })} placeholder="Optional heading above grid" className={inputCls} /></label>
-            <label className="block"><span className={labelCls}>Filter Label</span><input value={cfg.filterLabel ?? 'Filters:'} onChange={(e) => setCfg({ filterLabel: e.target.value })} className={inputCls} /></label>
-            <label className="block"><span className={labelCls}>Clear All Label</span><input value={cfg.clearAllLabel ?? 'CLEAR ALL'} onChange={(e) => setCfg({ clearAllLabel: e.target.value })} className={inputCls} /></label>
-            <label className="block"><span className={labelCls}>Sort Label</span><input value={cfg.sortLabel ?? 'Sort by:'} onChange={(e) => setCfg({ sortLabel: e.target.value })} className={inputCls} /></label>
-            <label className="block"><span className={labelCls}>Empty State Title</span><input value={cfg.emptyHeading ?? 'No pieces match those filters'} onChange={(e) => setCfg({ emptyHeading: e.target.value })} className={inputCls} /></label>
-            <label className="block"><span className={labelCls}>Empty State Button</span><input value={cfg.emptyButtonLabel ?? 'Clear All Filters'} onChange={(e) => setCfg({ emptyButtonLabel: e.target.value })} className={inputCls} /></label>
-          </div>
-
-          <div className="border-t border-[#EFEFEF] pt-3">
-            <span className={labelCls}>In-Between Promo Banner Image</span>
-            <div className="overflow-hidden rounded-lg border border-[#E3E3E3] bg-[#F7F5F2]">
-              {section.mediaUrl ? (
-                <img src={section.mediaUrl} alt="" className="h-20 w-full object-cover" />
-              ) : (
-                <div className="flex h-14 items-center justify-center text-[#8A8A8A]"><ImageIcon className="h-5 w-5" /></div>
-              )}
-              <div className="flex gap-1 border-t border-[#E3E3E3] bg-white p-1">
-                <PolarisButton size="sm" variant="secondary" className="flex-1" onClick={() => onPickMedia({ kind: 'section' })}>
-                  {section.mediaUrl ? 'Replace' : 'Upload / Pick'}
-                </PolarisButton>
-                {section.mediaUrl && (
-                  <button type="button" onClick={() => updateSection(section.id, { mediaUrl: '' })} className="cursor-pointer rounded border border-[#E3E3E3] p-1 hover:text-[#C5283D]">
-                    <X className="h-3 w-3" />
-                  </button>
-                )}
-              </div>
-            </div>
+            <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#616161]">Labels &amp; Empty State</p>
+            <label className="block">
+              <span className={labelCls}>Section Heading</span>
+              <input
+                value={section.heading || ''}
+                onChange={(e) => updateSection(section.id, { heading: e.target.value })}
+                placeholder="Optional heading above grid"
+                className={inputCls}
+              />
+            </label>
+            <label className="block">
+              <span className={labelCls}>Filter Label</span>
+              <input
+                value={cfg.filterLabel ?? 'Filters:'}
+                onChange={(e) => setCfg({ filterLabel: e.target.value })}
+                className={inputCls}
+              />
+            </label>
+            <label className="block">
+              <span className={labelCls}>Clear All Label</span>
+              <input
+                value={cfg.clearAllLabel ?? 'CLEAR ALL'}
+                onChange={(e) => setCfg({ clearAllLabel: e.target.value })}
+                className={inputCls}
+              />
+            </label>
+            <label className="block">
+              <span className={labelCls}>Empty Heading</span>
+              <input
+                value={cfg.emptyHeading || ''}
+                onChange={(e) => setCfg({ emptyHeading: e.target.value })}
+                placeholder="No pieces match those filters"
+                className={inputCls}
+              />
+            </label>
+            <label className="block">
+              <span className={labelCls}>Empty CTA Label</span>
+              <input
+                value={cfg.emptyCtaLabel ?? cfg.emptyButtonLabel ?? ''}
+                onChange={(e) => setCfg({ emptyCtaLabel: e.target.value, emptyButtonLabel: e.target.value })}
+                placeholder="Clear All Filters"
+                className={inputCls}
+              />
+            </label>
           </div>
         </div>
       );
+    }
 
-    /* 10C. MARQUEE TICKER STRIP */
+    /* 11B. MARQUEE TICKER STRIP */
     case 'marquee': {
       const items: string[] = Array.isArray(cfg.items)
         ? cfg.items
@@ -884,7 +874,7 @@ export function ThemeSectionContentInspector({
       );
     }
 
-    /* 10D. DIAMOND JEWELLERY BY OCCASION */
+    /* 11C. DIAMOND JEWELLERY BY OCCASION */
     case 'occasions': {
       const items: Array<{ id: string; name: string; note: string; href: string; image: string }> =
         Array.isArray(cfg.items)
@@ -1019,36 +1009,12 @@ export function ThemeSectionContentInspector({
                 />
               </div>
             ))}
-=======
-          {/* Empty State */}
-          <div className="space-y-2 border-t border-[#EFEFEF] pt-3">
-            <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#616161]">Empty State</p>
-            <label className="block">
-              <span className={labelCls}>Empty Heading</span>
-              <input
-                value={cfg.emptyHeading || ''}
-                onChange={(e) => setCfg({ emptyHeading: e.target.value })}
-                placeholder="No pieces match those filters"
-                className={inputCls}
-              />
-            </label>
-            <label className="block">
-              <span className={labelCls}>Empty CTA Label</span>
-              <input
-                value={cfg.emptyCtaLabel || ''}
-                onChange={(e) => setCfg({ emptyCtaLabel: e.target.value })}
-                placeholder="Clear All Filters"
-                className={inputCls}
-              />
-            </label>
->>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
           </div>
         </div>
       );
     }
 
-<<<<<<< HEAD
-    /* 10E. PERSONALISED SERVICES */
+    /* 11D. PERSONALISED SERVICES */
     case 'services': {
       const items: Array<{ id: string; title: string; desc: string; cta: string; href: string; image: string }> =
         Array.isArray(cfg.items)
@@ -1176,7 +1142,7 @@ export function ThemeSectionContentInspector({
       );
     }
 
-    /* 10F. NEWSLETTER SIGNUP */
+    /* 11E. NEWSLETTER SIGNUP */
     case 'newsletter':
       return (
         <div className="space-y-3">
@@ -1216,7 +1182,7 @@ export function ThemeSectionContentInspector({
         </div>
       );
 
-    /* 10G. FAQ ACCORDION */
+    /* 11F. FAQ ACCORDION */
     case 'faq_accordion': {
       const items: Array<{ q: string; a: string }> = Array.isArray(cfg.items)
         ? cfg.items
@@ -1298,8 +1264,6 @@ export function ThemeSectionContentInspector({
       );
     }
 
-    /* 11. EDITORIAL / SPOTLIGHT / NEWSLETTER / STYLE GUIDE */
-=======
     /* 12. PRODUCT DETAIL PAGE (Main Product Info) */
     case 'product_information':
       return (
@@ -1376,7 +1340,6 @@ export function ThemeSectionContentInspector({
       );
 
     /* 13. EDITORIAL / SPOTLIGHT / NEWSLETTER / STYLE GUIDE */
->>>>>>> 1762b06e6fb047883a5b5241c4298d657eeffddb
     default:
       return (
         <div className="space-y-3">
