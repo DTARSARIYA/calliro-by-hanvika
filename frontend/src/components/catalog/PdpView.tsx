@@ -1536,35 +1536,82 @@ export function PdpView({
       </section>
       </ScrollReveal>
 
-      {/* 5. Story Behind The Design (Primary Editorial Highlight Band) */}
-      {showStorySection && (
-        <ScrollReveal variant="fade-up">
-        <section
-          data-section-id={storySection?.id || 'pdp-story'}
-          data-section-type={storySection?.type || 'editorial_banner'}
-          data-section-label={storySection?.label || 'Story Behind The Design'}
-          className="rounded-2xl bg-[var(--color-primary)] px-6 py-14 text-center sm:px-10 sm:py-20"
-        >
-          <div className="mx-auto max-w-3xl">
-            <p className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[var(--color-secondary)]/75">
-              {storySection?.eyebrow || 'Craftsmanship Notes'}
-            </p>
-            <div
-              aria-hidden="true"
-              className="mx-auto my-4 h-px w-12 bg-[var(--color-secondary)]/35"
-            />
-            <h2 className="font-display text-3xl font-normal text-[var(--color-secondary)] sm:text-4xl">
-              {storySection?.heading || 'Story Behind The Design'}
-            </h2>
-            {storyText && (
-              <p className="mt-4 font-sans text-sm leading-relaxed text-[var(--color-secondary)]/85 sm:text-[15px]">
-                {storyText}
-              </p>
-            )}
-          </div>
-        </section>
-        </ScrollReveal>
-      )}
+      {/* 5. Story Behind The Design (Soft-Tinted 2-Column Split with Seamless Product Cutout) */}
+      {showStorySection && (() => {
+        const storyImage =
+          product.images.find(
+            (img) =>
+              !isVideoMedia(img.url, img.assetType) &&
+              Boolean(img.url) &&
+              selectedVariant?.id &&
+              (img as { variantId?: number | null }).variantId === selectedVariant.id
+          ) ||
+          product.images.find((img) => !isVideoMedia(img.url, img.assetType) && Boolean(img.url)) ||
+          null;
+        const storyImgSrc = storyImage?.url
+          ? resolveMediaUrl(storyImage.url)
+          : storySection?.mediaUrl
+            ? resolveMediaUrl(storySection.mediaUrl)
+            : null;
+        return (
+          <ScrollReveal variant="fade-up">
+            <section
+              data-section-id={storySection?.id || 'pdp-story'}
+              data-section-type={storySection?.type || 'editorial_banner'}
+              data-section-label={storySection?.label || 'Story Behind The Design'}
+              style={{
+                backgroundColor:
+                  'color-mix(in srgb, var(--color-primary) 5%, var(--color-secondary))',
+              }}
+              className="rounded-2xl border border-[var(--color-hairline)]"
+            >
+              <div
+                className={`mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-6 py-10 sm:px-10 sm:py-14 lg:gap-12 lg:px-14 lg:py-16 ${
+                  storyImgSrc ? 'md:grid-cols-[1.2fr_0.8fr]' : ''
+                }`}
+              >
+                {/* Left Column: Admin-Editable Story Copy */}
+                <div className={storyImgSrc ? 'text-center md:text-left' : 'mx-auto max-w-3xl text-center'}>
+                  <p className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[var(--color-primary)]/65">
+                    {storySection?.eyebrow || 'Craftsmanship Notes'}
+                  </p>
+                  <div
+                    aria-hidden="true"
+                    className={`my-4 h-px w-12 bg-[var(--color-primary)]/25 ${
+                      storyImgSrc ? 'mx-auto md:mx-0' : 'mx-auto'
+                    }`}
+                  />
+                  <h2 className="text-balance font-display text-3xl font-normal text-[var(--color-primary)] sm:text-4xl">
+                    {storySection?.heading || 'Story Behind The Design'}
+                  </h2>
+                  {storyText && (
+                    <p
+                      className={`mt-4 max-w-xl font-sans text-sm leading-relaxed text-[var(--color-primary)]/80 sm:text-[15px] ${
+                        storyImgSrc ? 'mx-auto md:mx-0' : 'mx-auto'
+                      }`}
+                    >
+                      {storyText}
+                    </p>
+                  )}
+                </div>
+
+                {/* Right Column: Background-less / Cutout-Style Product Photo */}
+                {storyImgSrc && (
+                  <div className="mx-auto flex aspect-square w-full max-w-[240px] items-center justify-center border-0 bg-transparent shadow-none sm:max-w-[280px] md:max-w-[320px] lg:max-w-[360px]">
+                    <img
+                      src={storyImgSrc}
+                      alt={storyImage?.altText || displayTitle}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full bg-transparent object-contain mix-blend-multiply transition-transform duration-500 ease-out [mask-image:radial-gradient(circle,black_68%,transparent_100%)] hover:scale-[1.03] motion-reduce:transform-none motion-reduce:transition-none"
+                    />
+                  </div>
+                )}
+              </div>
+            </section>
+          </ScrollReveal>
+        );
+      })()}
 
       {/* 6. Our Craftsmanship Process (Spacious 3-Column Grid with Circular Badges) */}
       <ScrollReveal variant="fade-up">
