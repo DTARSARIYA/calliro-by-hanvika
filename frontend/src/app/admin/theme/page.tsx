@@ -175,7 +175,7 @@ export default function ThemeCustomizerPage() {
           ogImage: res.data.seo?.ogImage || '',
         });
         let loadedSections =
-          res.data.draft && res.data.draft.length > 0
+          Array.isArray(res.data.draft) && res.data.draft.length > 0
             ? res.data.draft
             : tmpl.resourceType === 'home'
               ? DEFAULT_HOMEPAGE_SECTIONS
@@ -924,14 +924,19 @@ export default function ThemeCustomizerPage() {
   const scale = zoomMode === 'fit' ? fitScale : Number(zoomMode);
   const frameHeight = Math.max(520, Math.round((canvasSize.height - 28) / scale));
 
-  const previewOptions =
-    activeTemplate &&
-    (activeTemplate.resourceType === 'product' ||
-      activeTemplate.resourceType === 'collection' ||
-      activeTemplate.resourceType === 'page' ||
-      activeTemplate.resourceType === 'article')
-      ? templatesData?.resources?.[activeTemplate.resourceType] || []
-      : [];
+  const previewOptions = (() => {
+    if (
+      activeTemplate &&
+      (activeTemplate.resourceType === 'product' ||
+        activeTemplate.resourceType === 'collection' ||
+        activeTemplate.resourceType === 'page' ||
+        activeTemplate.resourceType === 'article')
+    ) {
+      const raw = templatesData?.resources?.[activeTemplate.resourceType];
+      return Array.isArray(raw) ? raw : [];
+    }
+    return [];
+  })();
 
   const selectedBlock =
     selected && selectedBlockId
@@ -2552,11 +2557,13 @@ export default function ThemeCustomizerPage() {
             open={assignModalOpen}
             onClose={() => setAssignModalOpen(false)}
             templateName={activeTemplate.name}
-            resources={
-              templatesData?.resources?.[
-                activeTemplate.resourceType as 'product' | 'collection' | 'page' | 'article'
-              ] || []
-            }
+            resources={(() => {
+              const raw =
+                templatesData?.resources?.[
+                  activeTemplate.resourceType as 'product' | 'collection' | 'page' | 'article'
+                ];
+              return Array.isArray(raw) ? raw : [];
+            })()}
             assignedIds={assignedIds}
             isDefault={activeTemplate.isDefault}
             onSave={handleSaveAssignments}

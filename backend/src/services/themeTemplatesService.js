@@ -471,10 +471,10 @@ export async function listTemplatesWithCounts(db) {
   }
 
   const resources = {
-    product: getResourceList(db, 'product'),
-    collection: getResourceList(db, 'collection'),
-    page: getResourceList(db, 'page'),
-    article: getResourceList(db, 'article'),
+    product: await getResourceList(db, 'product'),
+    collection: await getResourceList(db, 'collection'),
+    page: await getResourceList(db, 'page'),
+    article: await getResourceList(db, 'article'),
   };
 
   return { grouped, totals: totalByType, resources };
