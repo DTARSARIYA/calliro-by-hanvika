@@ -227,16 +227,24 @@ export function PendantsCollectionView({
   const emptyHeading = cfg.emptyHeading || 'No pieces match those filters';
   const emptyCtaLabel = cfg.emptyCtaLabel || 'Clear All Filters';
 
+  const isAllJewellery = !category || category.trim() === '';
+  const resolvedCategoryLabel = isAllJewellery
+    ? ''
+    : categoryName ||
+      category.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
   const displayTitle =
     cfg.bannerHeadingOverride?.trim() ||
     categoryName ||
-    category.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    (isAllJewellery
+      ? 'All Fine Jewellery'
+      : category.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()));
 
   const [liveProducts, setLiveProducts] = useState<ProductListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedFilters, setSelectedFilters] = useState<Record<string, string[]>>(() => ({
-    ...(displayTitle ? { productCategory: [displayTitle] } : {}),
+    ...(resolvedCategoryLabel ? { productCategory: [resolvedCategoryLabel] } : {}),
     ...(initialPurity ? { metalPurity: [initialPurity.toUpperCase()] } : {}),
     ...(initialShape ? { diamondShapes: [initialShape] } : {}),
   }));
@@ -255,9 +263,9 @@ export function PendantsCollectionView({
   useEffect(() => {
     setSelectedFilters((prev) => ({
       ...prev,
-      productCategory: displayTitle ? [displayTitle] : [],
+      productCategory: resolvedCategoryLabel ? [resolvedCategoryLabel] : [],
     }));
-  }, [displayTitle]);
+  }, [resolvedCategoryLabel]);
 
   useEffect(() => {
     let cancelled = false;
