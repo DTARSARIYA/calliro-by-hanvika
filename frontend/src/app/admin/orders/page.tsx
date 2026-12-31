@@ -194,8 +194,8 @@ export default function AdminOrdersPage() {
         </div>
 
         {/* Search & Payment Filter */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-[#EFEFEF] px-4 py-3">
-          <div className="relative flex-1 min-w-[220px]">
+        <div className="flex flex-col gap-2 border-b border-[#EFEFEF] px-3.5 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:px-4">
+          <div className="relative min-w-0 flex-1 sm:min-w-[220px]">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8A8A8A]" />
             <input
               value={search}
@@ -207,7 +207,7 @@ export default function AdminOrdersPage() {
           <select
             value={paymentFilter}
             onChange={(e) => setPaymentFilter(e.target.value)}
-            className="rounded-lg border border-[#D4D4D4] bg-white px-2.5 py-1.5 text-[12.5px]"
+            className="w-full rounded-lg border border-[#D4D4D4] bg-white px-2.5 py-1.5 text-[12.5px] sm:w-auto"
           >
             <option value="all">All Payments</option>
             <option value="paid">Paid</option>
@@ -222,8 +222,70 @@ export default function AdminOrdersPage() {
           )}
         </div>
 
-        {/* Table */}
-        <div className="overflow-x-auto">
+        {/* Mobile Native-App Order Cards */}
+        <div className="divide-y divide-[#EFEFEF] md:hidden">
+          {loading ? (
+            Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="space-y-2.5 p-4">
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-3.5 w-3/4" />
+                <Skeleton className="h-6 w-full" />
+              </div>
+            ))
+          ) : filtered.length === 0 ? (
+            <div className="px-4 py-10 text-center text-[13px] text-[#616161]">
+              No orders match your current filters.
+            </div>
+          ) : (
+            filtered.map((o) => {
+              const payLabel = humanPayment(o.paymentStatus);
+              return (
+                <div
+                  key={o.id}
+                  onClick={() => navigate(`/admin/orders/${o.id}`)}
+                  className="cursor-pointer space-y-2.5 p-4 transition-colors active:bg-[#F6F6F7]"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#E3E3E3] bg-[#F7F5F2]">
+                        {o.firstItemImage ? (
+                          <img src={o.firstItemImage} alt="" className="h-full w-full object-cover" />
+                        ) : (
+                          <Gem className="h-4 w-4 text-[#8A8A8A]" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="tabular-nums truncate text-[13.5px] font-semibold text-[#1A1A1A]">
+                          {o.orderNumber}
+                        </p>
+                        <p className="truncate text-[12px] text-[#4A4A4A]">{o.customerName || 'Guest'}</p>
+                        <p className="text-[11px] text-[#616161]">{formatIst(o.createdAt)}</p>
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="tabular-nums text-[14px] font-semibold text-[#1A1A1A]">
+                        {formatInrFromPaise(o.totalPaise)}
+                      </p>
+                      <p className="tabular-nums text-[11px] text-[#616161]">
+                        {o.itemCount ?? 0} {o.itemCount === 1 ? 'item' : 'items'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <StatusPill status={payLabel.toLowerCase()} label={payLabel} />
+                      <StatusPill status={o.status} label={humanStage(o.status)} />
+                    </div>
+                    <span className="text-[12px] font-medium text-[#003049]">Open →</span>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[920px] text-left text-[12.5px]">
             <thead className="border-b border-[#EFEFEF] bg-[#FAFAFA] text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#616161]">
               <tr>

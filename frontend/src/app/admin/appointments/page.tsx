@@ -43,7 +43,45 @@ export default function AdminAppointmentsPage() {
 
   return (
     <AdminShell title="Video & Store Appointments">
-      <div className="overflow-x-auto rounded-sm border border-hairline bg-surface">
+      {/* Mobile Native-App Appointment Cards */}
+      <div className="space-y-2.5 md:hidden">
+        {rows.length === 0 ? (
+          <div className="rounded-xl border border-hairline bg-surface px-4 py-8 text-center text-xs text-stone">
+            No appointments booked yet.
+          </div>
+        ) : (
+          rows.map((r) => (
+            <div key={r.id} className="space-y-2.5 rounded-xl border border-hairline bg-surface p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="tabular-nums text-[13.5px] font-semibold text-ink">{r.fullName}</p>
+                  <p className="text-[11.5px] text-stone">{r.phone} · {r.referenceCode}</p>
+                  <p className="mt-0.5 text-[11px] uppercase tracking-wide text-stone">
+                    {r.appointmentType.replace('_', ' ')}
+                  </p>
+                </div>
+                <Badge tone="gold">{r.status}</Badge>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-2.5 text-[12px]">
+                <span className="text-stone">{r.preferredDate} • {r.preferredSlot}</span>
+                <select
+                  value={r.status}
+                  onChange={(e) => updateStatus(r.id, e.target.value)}
+                  className="rounded-lg border border-hairline bg-ivory px-2.5 py-1.5 text-xs"
+                >
+                  <option value="requested">requested</option>
+                  <option value="confirmed">confirmed</option>
+                  <option value="completed">completed</option>
+                  <option value="cancelled">cancelled</option>
+                </select>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table */}
+      <div className="hidden overflow-x-auto rounded-sm border border-hairline bg-surface md:block">
         <table className="w-full text-left text-xs">
           <thead className="border-b border-hairline bg-ivory text-[10px] uppercase tracking-[0.12em] text-stone">
             <tr>

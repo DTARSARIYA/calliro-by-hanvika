@@ -71,7 +71,34 @@ export default function AdminDiamondsPage() {
         )}
         {msg && <p className="text-xs text-stone">{msg}</p>}
 
-        <div className="overflow-x-auto rounded-sm border border-hairline bg-surface">
+        {/* Mobile Native-App Diamond Cards */}
+        <div className="space-y-2.5 md:hidden">
+          {rows.length === 0 ? (
+            <div className="rounded-xl border border-hairline bg-surface px-4 py-8 text-center text-xs text-stone">
+              No diamonds recorded yet.
+            </div>
+          ) : (
+            rows.map((d) => (
+              <div key={d.id} className="space-y-1.5 rounded-xl border border-hairline bg-surface p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="tabular-nums text-[13.5px] font-semibold text-ink">{d.sku}</p>
+                    <p className="mt-0.5 text-[12px] text-stone">
+                      {d.shape} · <span className="tabular-nums">{d.carat} ct</span>
+                    </p>
+                  </div>
+                  <Badge tone="neutral">{d.status}</Badge>
+                </div>
+                <p className="text-[11.5px] text-stone">
+                  {d.certLab ? `${d.certLab} ${d.certNumber || ''}` : 'Uncertified / Pending'}
+                </p>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto rounded-sm border border-hairline bg-surface md:block">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-hairline bg-ivory text-[10px] uppercase tracking-[0.12em] text-stone">
               <tr>

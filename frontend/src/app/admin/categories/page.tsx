@@ -184,7 +184,77 @@ export default function AdminCategoriesPage() {
           </p>
         )}
 
-        <div className="overflow-x-auto rounded-sm border border-hairline bg-surface">
+        {/* Mobile Native-App Category Cards */}
+        <div className="space-y-2.5 md:hidden">
+          {rows.map((r) => {
+            const effectiveUrl = r.imageUrl || getCategoryImage(r.slug);
+            const resolvedPreview = resolveMediaUrl(effectiveUrl);
+            const isBusy = busyId === r.id;
+            return (
+              <div key={r.id} className="space-y-3 rounded-xl border border-hairline bg-surface p-3.5">
+                <div className="flex items-start gap-3">
+                  <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-hairline bg-white">
+                    {resolvedPreview ? (
+                      <img src={resolvedPreview} alt={r.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                    ) : (
+                      <Gem className="h-5 w-5 stroke-[1.2] text-heritage/40" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="truncate text-[13.5px] font-semibold text-ink">{r.name}</p>
+                      <Badge tone={r.isActive ? 'sage' : 'neutral'}>{r.isActive ? 'Active' : 'Hidden'}</Badge>
+                    </div>
+                    <p className="mt-0.5 truncate text-[11px] text-stone">
+                      /{r.slug} · {r.productCount} products · #{r.displayOrder}
+                    </p>
+                    <p className="mt-0.5 text-[10.5px] text-stone">
+                      {r.imageUrl ? 'Uploaded / custom photo' : effectiveUrl ? 'Default bundled photo' : 'Missing photo'}
+                    </p>
+                  </div>
+                </div>
+                {canWrite && (
+                  <div className="flex flex-wrap items-center gap-2 border-t border-hairline pt-2.5">
+                    <label className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-heritage bg-heritage px-3 py-2 text-[12px] font-medium text-white">
+                      {isBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+                      <span>Upload</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/avif"
+                        disabled={isBusy}
+                        onChange={(e) => handleFileUpload(r, e)}
+                        className="hidden"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => setPickerRow(r)}
+                      className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-2 text-[12px] font-medium text-ink disabled:opacity-50"
+                    >
+                      <ImageIcon className="h-3.5 w-3.5" />
+                      <span>Library</span>
+                    </button>
+                    {r.imageUrl && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => saveCategoryImage(r, null)}
+                        aria-label={`Remove custom photo for ${r.name}`}
+                        className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-hairline bg-white p-2 text-stone hover:border-crimson hover:text-crimson disabled:opacity-50"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto rounded-sm border border-hairline bg-surface md:block">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-hairline bg-ivory text-[10px] uppercase tracking-[0.12em] text-stone">
               <tr>

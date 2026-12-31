@@ -81,7 +81,40 @@ export default function AdminCouponsPage() {
           </form>
           {msg && <p className="text-xs text-stone">{msg}</p>}
 
-          <div className="overflow-x-auto rounded-sm border border-hairline bg-surface">
+          {/* Mobile Native-App Coupon Cards */}
+          <div className="space-y-2.5 md:hidden">
+            {rows.length === 0 ? (
+              <div className="rounded-xl border border-hairline bg-surface px-4 py-8 text-center text-xs text-stone">
+                No coupons created yet.
+              </div>
+            ) : (
+              rows.map((c) => (
+                <div key={c.id} className="space-y-2.5 rounded-xl border border-hairline bg-surface p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="tabular-nums text-[14px] font-semibold text-ink">{c.code}</p>
+                      <p className="mt-0.5 text-[12px] text-stone">
+                        {c.discountType === 'percent' ? `${c.discountValue}% off` : `₹${c.discountValue} off`} · Used {c.usedCount}{c.usageLimit ? ` / ${c.usageLimit}` : ''}
+                      </p>
+                    </div>
+                    <Badge tone={c.isActive ? 'sage' : 'neutral'}>{c.isActive ? 'Active' : 'Inactive'}</Badge>
+                  </div>
+                  <div className="border-t border-hairline pt-2 text-right">
+                    <button
+                      type="button"
+                      onClick={() => toggleActive(c)}
+                      className="cursor-pointer text-[12px] font-semibold text-[#003049] hover:underline"
+                    >
+                      {c.isActive ? 'Deactivate' : 'Activate'}
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden overflow-x-auto rounded-sm border border-hairline bg-surface md:block">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-hairline bg-ivory text-[10px] uppercase tracking-[0.12em] text-stone">
                 <tr>

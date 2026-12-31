@@ -282,8 +282,8 @@ export default function AdminReportsPage() {
 
           {/* Orders / Revenue Table with Filter Toolbar */}
           <PolarisCard padding={false}>
-            <div className="flex flex-wrap items-center gap-2 border-b border-[#EFEFEF] px-4 py-3 print:hidden">
-              <div className="relative flex-1 min-w-[200px]">
+            <div className="flex flex-col gap-2 border-b border-[#EFEFEF] px-3.5 py-3 print:hidden sm:flex-row sm:flex-wrap sm:items-center sm:px-4">
+              <div className="relative min-w-0 flex-1 sm:min-w-[200px]">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8A8A8A]" />
                 <input
                   value={search}
@@ -292,30 +292,93 @@ export default function AdminReportsPage() {
                   className="w-full rounded-lg border border-[#D4D4D4] py-1.5 pl-8 pr-3 text-[12.5px] focus:border-[#1A1A1A] focus:outline-none"
                 />
               </div>
-              <select value={dateRange} onChange={(e) => setDateRange(e.target.value)} className="rounded-lg border border-[#D4D4D4] bg-white px-2.5 py-1.5 text-[12.5px]">
+              <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
+              <select value={dateRange} onChange={(e) => setDateRange(e.target.value)} className="w-full rounded-lg border border-[#D4D4D4] bg-white px-2.5 py-1.5 text-[12.5px] sm:w-auto">
                 <option value="all">All Time</option>
                 <option value="today">Today</option>
                 <option value="7d">Last 7 Days</option>
                 <option value="30d">Last 30 Days</option>
                 <option value="month">This Month</option>
               </select>
-              <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-lg border border-[#D4D4D4] bg-white px-2.5 py-1.5 text-[12.5px]">
+              <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-full rounded-lg border border-[#D4D4D4] bg-white px-2.5 py-1.5 text-[12.5px] sm:w-auto">
                 <option value="all">All Statuses</option>
                 <option value="confirmed">Confirmed</option>
                 <option value="shipped">Shipped</option>
                 <option value="delivered">Delivered</option>
                 <option value="cancelled">Cancelled</option>
               </select>
-              <select value={paymentFilter} onChange={(e) => setPaymentFilter(e.target.value)} className="rounded-lg border border-[#D4D4D4] bg-white px-2.5 py-1.5 text-[12.5px]">
+              <select value={paymentFilter} onChange={(e) => setPaymentFilter(e.target.value)} className="w-full rounded-lg border border-[#D4D4D4] bg-white px-2.5 py-1.5 text-[12.5px] sm:w-auto">
                 <option value="all">All Payments</option>
                 <option value="paid">Paid</option>
                 <option value="pending">Pending</option>
                 <option value="failed">Failed</option>
                 <option value="refunded">Refunded</option>
               </select>
+              </div>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Mobile Native-App Report Cards */}
+            <div className="divide-y divide-[#EFEFEF] md:hidden">
+              {filteredOrders.length === 0 ? (
+                <div className="px-4 py-10 text-center text-[13px] text-[#616161]">
+                  No order records match your current filters.
+                </div>
+              ) : (
+                <>
+                  {filteredOrders.map((o) => {
+                    const gst = (o.cgstPaise || 0) + (o.sgstPaise || 0) + (o.igstPaise || 0);
+                    const payLabel = humanPaymentLabel(o.paymentStatus);
+                    return (
+                      <div key={o.orderNumber} className="space-y-2 p-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <Link href="/admin/orders" className="tabular-nums text-[13.5px] font-semibold text-[#1A1A1A]">
+                              {o.orderNumber}
+                            </Link>
+                            <p className="text-[12px] text-[#4A4A4A]">{o.customerName || 'Guest'}</p>
+                            <p className="text-[11px] text-[#616161]">
+                              {formatShortIstDate(o.createdAt)} · {humanMethodLabel(o.paymentProvider)}
+                            </p>
+                          </div>
+                          <p className="tabular-nums shrink-0 text-[14px] font-semibold text-[#1A1A1A]">
+                            {formatInrFromPaise(o.totalPaise)}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] text-[#616161]">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <StatusPill status={o.status} label={humanOrderStatus(o.status)} />
+                            <StatusPill status={payLabel.toLowerCase()} label={payLabel} />
+                          </div>
+                          <span className="tabular-nums">
+                            Taxable {formatInrFromPaise(o.taxableAmountPaise)} · GST {formatInrFromPaise(gst)}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  <div className="space-y-1 bg-[#FAFAFA] p-4 text-[12px]">
+                    <p className="font-semibold uppercase tracking-[0.04em] text-[#4A4A4A]">
+                      Totals ({filteredOrders.length} {filteredOrders.length === 1 ? 'order' : 'orders'})
+                    </p>
+                    <div className="flex justify-between text-[#616161]">
+                      <span>Taxable</span>
+                      <span className="tabular-nums font-medium text-[#1A1A1A]">{formatInrFromPaise(kpis.sumTaxable)}</span>
+                    </div>
+                    <div className="flex justify-between text-[#616161]">
+                      <span>GST</span>
+                      <span className="tabular-nums font-medium text-[#1A1A1A]">{formatInrFromPaise(kpis.sumGst)}</span>
+                    </div>
+                    <div className="flex justify-between border-t border-[#E3E3E3] pt-1 font-semibold text-[#1A1A1A]">
+                      <span>Total (INR)</span>
+                      <span className="tabular-nums">{formatInrFromPaise(kpis.sumTotal)}</span>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[820px] text-left text-[12.5px]">
                 <thead className="border-b border-[#EFEFEF] bg-[#FAFAFA] text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[#616161]">
                   <tr>
