@@ -157,7 +157,7 @@ router.get('/cart', (req, res) => {
   return sendSuccess(res, serializeCart(db, cart));
 });
 
-router.post('/cart/items', validate({ body: addItemSchema }), (req, res, next) => {
+router.post('/cart/items', requireCustomerAuth, validate({ body: addItemSchema }), (req, res, next) => {
   const db = getDb();
   const { productId, variantId, quantity } = req.body;
 

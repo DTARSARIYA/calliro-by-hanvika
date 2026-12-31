@@ -94,7 +94,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
           setIsSuccess(false);
           setPassword('');
           setMode('login');
-        }, 1500);
+        }, 500);
       } catch (err) {
         setIsSuccess(false);
         setStatus(err instanceof Error ? err.message : 'Unable to register. Please try again.');
@@ -140,7 +140,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
         setIsSuccess(false);
         onClose();
         navigate('/');
-      }, 1500);
+      }, 500);
     } catch (err) {
       setIsSuccess(false);
       setStatus(err instanceof Error ? err.message : 'Invalid email or password.');

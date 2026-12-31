@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from '@/compat/link';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
@@ -10,6 +12,7 @@ import { useAuth } from '@/context/AuthContext';
 
 export default function AccountPage() {
   const { customer, loading, logout } = useAuth();
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   const { sections: templateSections } = useThemeTemplate('account');
   const mainSection =
     templateSections.find((s) => s.id === 'account-dashboard' || s.type === 'rich_text') || null;
@@ -72,7 +75,7 @@ export default function AccountPage() {
                   </h1>
                   <p className="mt-1 text-xs text-stone">{customer.email || customer.phone}</p>
                 </div>
-                <Button variant="outline" onClick={logout}>Sign Out</Button>
+                <Button variant="outline" onClick={() => setConfirmSignOut(true)}>Sign Out</Button>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -102,6 +105,46 @@ export default function AccountPage() {
         />
       </main>
       <Footer />
+      {confirmSignOut &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirm Sign Out"
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+            onClick={() => setConfirmSignOut(false)}
+          >
+            <div
+              className="w-full max-w-sm rounded-[8px] border border-hairline bg-white p-6 text-center shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h2 className="font-display text-2xl font-normal text-ink">
+                Are You Sure Want to Sign Out ?
+              </h2>
+              <div className="mt-6 flex items-center justify-center gap-3">
+                <Button
+                  variant="outline"
+                  className="flex-1 cursor-pointer"
+                  onClick={() => setConfirmSignOut(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="primary"
+                  className="flex-1 cursor-pointer"
+                  onClick={() => {
+                    setConfirmSignOut(false);
+                    logout();
+                  }}
+                >
+                  Sign Out
+                </Button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { Check, X } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
@@ -107,6 +108,7 @@ const EMPTY_CART: CartState = {
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const { token } = useAuth();
+  const navigate = useNavigate();
   const [cart, setCart] = useState<CartState>(EMPTY_CART);
   const [customItems, setCustomItems] = useState<CartItemView[]>(() => readCustomItems());
   const [loading, setLoading] = useState(false);
@@ -173,13 +175,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
     refreshCart();
   }, [refreshCart]);
 
+  const requireLoginForCart = useCallback(() => {
+    showCartToast('Please login to add products to your cart.');
+    navigate('/login');
+  }, [navigate, showCartToast]);
+
   async function addItem(productId: number, variantId: number, quantity = 1) {
+    if (!token) {
+      requireLoginForCart();
+      return;
+    }
     const res = await apiFetch<CartState>('/cart/items', {
       method: 'POST',
       headers: buildHeaders(),
       body: JSON.stringify({ productId, variantId, quantity }),
     });
     applyResponse(res.data);
+    openCartDrawer();
   }
 
   /**
@@ -187,6 +199,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
    * zero items are lost to race conditions or stale React closures.
    */
   async function addMultipleToCart(items: BatchCartItemInput[]): Promise<BatchCartResult> {
+    if (!token) {
+      requireLoginForCart();
+      return { addedCount: 0, failedCount: items.length };
+    }
     let addedCount = 0;
     let failedCount = 0;
     let activeGuestToken =
@@ -226,6 +242,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
     if (latestState) {
       setCart(latestState);
+      if (addedCount > 0) openCartDrawer();
     }
 
     return { addedCount, failedCount };
@@ -239,6 +256,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       ringSize?: string | null;
       lineTotalPaise: number;
     }) => {
+      if (!token) {
+        requireLoginForCart();
+        return;
+      }
       const nextItem: CartItemView = {
         cartItemId: -Date.now(),
         productId: 0,
@@ -259,8 +280,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
         writeCustomItems(next);
         return next;
       });
+      openCartDrawer();
     },
-    []
+    [token, requireLoginForCart, openCartDrawer]
   );
 
   async function updateQuantity(cartItemId: number, quantity: number) {
@@ -270,10 +292,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
           quantity <= 0
             ? prev.filter((i) => i.cartItemId !== cartItemId)
             : prev.map((i) => {
-                if (i.cartItemId !== cartItemId) return i;
-                const unit = i.lineTotalPaise ? Math.round(i.lineTotalPaise / i.quantity) : 0;
-                return { ...i, quantity, lineTotalPaise: unit * quantity };
-              });
+              if (i.cartItemId !== cartItemId) return i;
+              const unit = i.lineTotalPaise ? Math.round(i.lineTotalPaise / i.quantity) : 0;
+              return { ...i, quantity, lineTotalPaise: unit * quantity };
+            });
         writeCustomItems(next);
         return next;
       });
@@ -374,13 +396,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
               <span className="truncate">{toastMsg}</span>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={openCartDrawer}
-                className="cursor-pointer rounded-full bg-[#FFFFFF] px-3 py-1 text-[11px] font-semibold text-[#003049] hover:opacity-90"
-              >
-                View Bag
-              </button>
+              {token ? (
+                <button
+                  type="button"
+                  onClick={openCartDrawer}
+                  className="cursor-pointer rounded-full bg-[#FFFFFF] px-3 py-1 text-[11px] font-semibold text-[#003049] hover:opacity-90"
+                >
+                  View Bag
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setToastMsg(null);
+                    navigate('/login');
+                  }}
+                  className="cursor-pointer rounded-full bg-[#FFFFFF] px-3 py-1 text-[11px] font-semibold text-[#003049] hover:opacity-90"
+                >
+                  Login
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setToastMsg(null)}
