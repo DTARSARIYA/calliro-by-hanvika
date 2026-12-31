@@ -160,6 +160,41 @@ function AccordionBody({ open, children }: { open: boolean; children: React.Reac
   );
 }
 
+function parseStoryHtml(raw: string): { paragraphs: string[]; bullets: string[] } {
+  const stripTags = (s: string) =>
+    s
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&amp;/g, '&')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&rsquo;|&apos;/g, "'")
+      .replace(/&ldquo;|&rdquo;|&quot;/g, '"')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const paragraphs: string[] = [];
+  const bullets: string[] = [];
+
+  for (const m of raw.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)) {
+    const t = stripTags(m[1] || '');
+    if (t) paragraphs.push(t);
+  }
+  for (const m of raw.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)) {
+    const t = stripTags(m[1] || '');
+    if (t) bullets.push(t);
+  }
+
+  if (paragraphs.length === 0 && bullets.length === 0) {
+    const plain = raw.trim();
+    const parts = plain
+      .split(/\n{2,}/)
+      .map((s) => stripTags(s))
+      .filter(Boolean);
+    return { paragraphs: parts, bullets: [] };
+  }
+
+  return { paragraphs, bullets };
+}
+
 export function PdpView({
   product,
   themeSection,
@@ -1536,8 +1571,15 @@ export function PdpView({
       </section>
       </ScrollReveal>
 
-      {/* 5. Story Behind The Design (Soft-Tinted 2-Column Split with Seamless Product Cutout) */}
+      {/* 5. Story Behind The Design (Dark Primary 2-Column Split with Spotlight Product Photo) */}
       {showStorySection && (() => {
+        const storyRawSource =
+          (product.descriptionHtml || '').trim() ||
+          (product.shortDescription || '').trim() ||
+          (!isBareDefaultStory ? cmsStoryBody : '');
+        const { paragraphs: storyParagraphs, bullets: storyBullets } =
+          parseStoryHtml(storyRawSource);
+
         const storyImage =
           product.images.find(
             (img) =>
@@ -1553,58 +1595,82 @@ export function PdpView({
           : storySection?.mediaUrl
             ? resolveMediaUrl(storySection.mediaUrl)
             : null;
+        const isChainOrCutout = /necklace|pendant|mangalsutra|bracelet/i.test(
+          `${product.category.slug} ${product.category.name}`
+        );
         return (
           <ScrollReveal variant="fade-up">
             <section
               data-section-id={storySection?.id || 'pdp-story'}
               data-section-type={storySection?.type || 'editorial_banner'}
               data-section-label={storySection?.label || 'Story Behind The Design'}
-              style={{
-                backgroundColor:
-                  'color-mix(in srgb, var(--color-primary) 5%, var(--color-secondary))',
-              }}
-              className="rounded-2xl border border-[var(--color-hairline)]"
+              className="relative left-1/2 w-screen -translate-x-1/2 overflow-x-clip bg-[var(--color-primary)]"
             >
               <div
-                className={`mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-6 py-10 sm:px-10 sm:py-14 lg:gap-12 lg:px-14 lg:py-16 ${
+                className={`mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-6 py-12 sm:px-10 sm:py-16 lg:gap-16 lg:px-14 ${
                   storyImgSrc ? 'md:grid-cols-[1.2fr_0.8fr]' : ''
                 }`}
               >
-                {/* Left Column: Admin-Editable Story Copy */}
-                <div className={storyImgSrc ? 'text-center md:text-left' : 'mx-auto max-w-3xl text-center'}>
-                  <p className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[var(--color-primary)]/65">
+                {/* Left Column: Rich Admin-Editable Story + Craftsmanship Highlights */}
+                <div className={storyImgSrc ? 'max-w-[560px] text-left' : 'mx-auto max-w-3xl text-center'}>
+                  <p className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[var(--color-secondary)]/75">
                     {storySection?.eyebrow || 'Craftsmanship Notes'}
                   </p>
                   <div
                     aria-hidden="true"
-                    className={`my-4 h-px w-12 bg-[var(--color-primary)]/25 ${
-                      storyImgSrc ? 'mx-auto md:mx-0' : 'mx-auto'
+                    className={`my-3.5 h-px w-12 bg-[var(--color-secondary)]/35 ${
+                      storyImgSrc ? 'mx-0' : 'mx-auto'
                     }`}
                   />
-                  <h2 className="text-balance font-display text-3xl font-normal text-[var(--color-primary)] sm:text-4xl">
+                  <h2 className="text-balance font-display text-3xl font-normal text-[var(--color-secondary)] sm:text-4xl">
                     {storySection?.heading || 'Story Behind The Design'}
                   </h2>
-                  {storyText && (
-                    <p
-                      className={`mt-4 max-w-xl font-sans text-sm leading-relaxed text-[var(--color-primary)]/80 sm:text-[15px] ${
-                        storyImgSrc ? 'mx-auto md:mx-0' : 'mx-auto'
+
+                  {storyParagraphs.length > 0 && (
+                    <div className="mt-4 space-y-3.5 font-sans text-sm leading-relaxed text-[var(--color-secondary)]/85 sm:text-[15px]">
+                      {storyParagraphs.map((para, idx) => (
+                        <p key={idx}>{para}</p>
+                      ))}
+                    </div>
+                  )}
+
+                  {storyBullets.length > 0 && (
+                    <ul
+                      className={`mt-5 space-y-2 border-t border-[var(--color-secondary)]/15 pt-4 text-sm text-[var(--color-secondary)]/80 ${
+                        storyImgSrc ? '' : 'inline-block text-left'
                       }`}
                     >
-                      {storyText}
-                    </p>
+                      {storyBullets.map((item, idx) => (
+                        <li key={idx} className="flex items-start gap-2.5">
+                          <span
+                            aria-hidden="true"
+                            className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-secondary)]/60"
+                          />
+                          <span className="leading-relaxed">{item}</span>
+                        </li>
+                      ))}
+                    </ul>
                   )}
                 </div>
 
-                {/* Right Column: Background-less / Cutout-Style Product Photo */}
+                {/* Right Column: Luxury Editorial Arch-Framed Gallery Plate */}
                 {storyImgSrc && (
-                  <div className="mx-auto flex aspect-square w-full max-w-[240px] items-center justify-center border-0 bg-transparent shadow-none sm:max-w-[280px] md:max-w-[320px] lg:max-w-[360px]">
-                    <img
-                      src={storyImgSrc}
-                      alt={storyImage?.altText || displayTitle}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full bg-transparent object-contain mix-blend-multiply transition-transform duration-500 ease-out [mask-image:radial-gradient(circle,black_68%,transparent_100%)] hover:scale-[1.03] motion-reduce:transform-none motion-reduce:transition-none"
-                    />
+                  <div className="mx-auto w-full max-w-[260px] rounded-b-2xl rounded-t-[160px] border border-[var(--color-secondary)]/25 p-2.5 sm:max-w-[300px] sm:p-3 md:justify-self-end lg:max-w-[340px]">
+                    <div
+                      className={`aspect-[4/5] w-full overflow-hidden rounded-b-xl rounded-t-[148px] bg-[var(--color-secondary)] shadow-[0_22px_48px_rgba(0,0,0,0.32)] ${
+                        isChainOrCutout ? 'p-5 sm:p-7' : ''
+                      }`}
+                    >
+                      <img
+                        src={storyImgSrc}
+                        alt={storyImage?.altText || displayTitle}
+                        loading="lazy"
+                        decoding="async"
+                        className={`h-full w-full object-center transition-transform duration-700 ease-out hover:scale-[1.04] motion-reduce:transform-none motion-reduce:transition-none ${
+                          isChainOrCutout ? 'object-contain' : 'object-cover'
+                        }`}
+                      />
+                    </div>
                   </div>
                 )}
               </div>
