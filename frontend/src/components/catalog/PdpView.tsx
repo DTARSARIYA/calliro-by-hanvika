@@ -1,14 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Link from '@/compat/link';
 import {
+  ArrowUpRight,
   Award,
+  BadgeCheck,
+  Box,
   Camera,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Feather,
+  Flame,
   Gem,
   Heart,
   IndianRupee,
@@ -20,6 +24,7 @@ import {
   Play,
   RefreshCw,
   Ruler,
+  Search,
   Share2,
   ShieldCheck,
   ShoppingBag,
@@ -195,6 +200,1244 @@ function parseStoryHtml(raw: string): { paragraphs: string[]; bullets: string[] 
   return { paragraphs, bullets };
 }
 
+const CRAFT_STEP_ICONS = [PenTool, Box, Flame, Search, BadgeCheck, Package] as const;
+
+const STEP_SCROLL_WINDOWS: ReadonlyArray<{
+  content: readonly [number, number];
+  hairline: readonly [number, number];
+  connector: readonly [number, number] | null;
+}> = [
+  { content: [0.06, 0.13], hairline: [0.08, 0.14], connector: [0.13, 0.22] },
+  { content: [0.22, 0.29], hairline: [0.24, 0.3], connector: [0.29, 0.38] },
+  { content: [0.38, 0.45], hairline: [0.4, 0.46], connector: [0.45, 0.54] },
+  { content: [0.54, 0.61], hairline: [0.56, 0.62], connector: [0.61, 0.7] },
+  { content: [0.7, 0.77], hairline: [0.72, 0.78], connector: [0.77, 0.86] },
+  { content: [0.86, 0.95], hairline: [0.9, 0.98], connector: null },
+];
+
+function smoothSeg(p: number, start: number, end: number): number {
+  const t = Math.min(1, Math.max(0, (p - start) / (end - start)));
+  return t * t * (3 - 2 * t);
+}
+
+function CraftsmanshipTimeline({
+  steps,
+}: {
+  steps: ReadonlyArray<{ num: string; title: string; desc: string }>;
+}) {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const eyebrowRef = useRef<HTMLParagraphElement | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const diamondImgRef = useRef<HTMLImageElement | null>(null);
+  const dotRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const iconRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const textRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const hairlineRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const connRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sectionEl = sectionRef.current;
+    if (!sectionEl) return;
+
+    const applyProgress = (p: number) => {
+      // Left column
+      const eyeT = smoothSeg(p, 0.0, 0.1);
+      if (eyebrowRef.current) {
+        eyebrowRef.current.style.opacity = (0.2 + 0.8 * eyeT).toFixed(4);
+        eyebrowRef.current.style.transform = `translate3d(0, ${((1 - eyeT) * 12).toFixed(2)}px, 0)`;
+      }
+
+      const headT = smoothSeg(p, 0.04, 0.16);
+      if (headingRef.current) {
+        headingRef.current.style.opacity = (0.2 + 0.8 * headT).toFixed(4);
+        headingRef.current.style.transform = `translate3d(0, ${((1 - headT) * 16).toFixed(2)}px, 0)`;
+      }
+
+      const dEl = diamondImgRef.current;
+      if (dEl) {
+        const dReveal = smoothSeg(p, 0.06, 0.58);
+        const dFloat = smoothSeg(p, 0.06, 0.96);
+        dEl.style.opacity = (0.28 + 0.72 * dReveal).toFixed(4);
+        dEl.style.transform = `translate3d(0, ${((1 - dFloat) * 20).toFixed(2)}px, 0) scale(${(
+          0.86 +
+          0.14 * dReveal
+        ).toFixed(4)}) rotate(${((1 - dReveal) * -4).toFixed(2)}deg)`;
+        dEl.style.filter = `drop-shadow(0 ${(8 + dReveal * 10).toFixed(1)}px ${(
+          14 +
+          dReveal * 10
+        ).toFixed(1)}px rgba(15, 23, 42, ${(0.04 + dReveal * 0.1).toFixed(3)})) brightness(${(
+          0.96 +
+          0.08 * Math.sin(dFloat * Math.PI)
+        ).toFixed(3)}) contrast(${(0.96 + 0.08 * dReveal).toFixed(3)})`;
+      }
+
+      // Right column sequential steps 01 → 06
+      for (let i = 0; i < steps.length; i++) {
+        const win = STEP_SCROLL_WINDOWS[i];
+        if (!win) continue;
+
+        const t = smoothSeg(p, win.content[0], win.content[1]);
+        const dotEl = dotRefs.current[i];
+        if (dotEl) {
+          dotEl.style.opacity = (0.22 + 0.78 * t).toFixed(4);
+          dotEl.style.transform = `translateY(-50%) scale(${(0.7 + 0.3 * t).toFixed(4)})`;
+        }
+
+        const iconEl = iconRefs.current[i];
+        if (iconEl) {
+          iconEl.style.opacity = (0.2 + 0.8 * t).toFixed(4);
+          iconEl.style.transform = `translate3d(${((1 - t) * -6).toFixed(2)}px, 0, 0) scale(${(
+            0.92 +
+            0.08 * t
+          ).toFixed(4)})`;
+        }
+
+        const textEl = textRefs.current[i];
+        if (textEl) {
+          textEl.style.opacity = (0.22 + 0.78 * t).toFixed(4);
+          textEl.style.transform = `translate3d(0, ${((1 - t) * 12).toFixed(2)}px, 0)`;
+        }
+
+        const lineT = smoothSeg(p, win.hairline[0], win.hairline[1]);
+        const lineEl = hairlineRefs.current[i];
+        if (lineEl) {
+          lineEl.style.transform = `scaleX(${lineT.toFixed(4)})`;
+        }
+
+        if (win.connector) {
+          const connT = smoothSeg(p, win.connector[0], win.connector[1]);
+          const connEl = connRefs.current[i];
+          if (connEl) {
+            connEl.style.transform = `scaleY(${connT.toFixed(4)})`;
+          }
+        }
+      }
+    };
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      applyProgress(1);
+      if (diamondImgRef.current) {
+        diamondImgRef.current.style.opacity = '1';
+        diamondImgRef.current.style.transform = 'none';
+        diamondImgRef.current.style.filter =
+          'drop-shadow(0 18px 24px rgba(15, 23, 42, 0.14)) brightness(1) contrast(1.04)';
+      }
+      return;
+    }
+
+    const computeTarget = (): number => {
+      const rect = sectionEl.getBoundingClientRect();
+      const vh = window.innerHeight || 800;
+      const startTop = vh * 0.85;
+      const minTravel = Math.max(rect.height * 1.15, vh * 0.95);
+      const rawEndTop = Math.min(vh * 0.5 - rect.height, startTop - minTravel);
+      const docMaxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
+      const sectionAbsTop = rect.top + window.scrollY;
+      const maxReachableEndTop = sectionAbsTop - docMaxScroll;
+      const endTop = Math.max(rawEndTop, maxReachableEndTop);
+      const raw = (startTop - rect.top) / Math.max(1, startTop - endTop);
+      return Math.min(1, Math.max(0, raw));
+    };
+
+    let target = computeTarget();
+    let current = target;
+    let rafId = 0;
+
+    applyProgress(current);
+
+    const tick = () => {
+      current += (target - current) * 0.065;
+      if (Math.abs(target - current) < 0.0005) {
+        current = target;
+        applyProgress(current);
+        rafId = 0;
+        return;
+      }
+      applyProgress(current);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const schedule = () => {
+      target = computeTarget();
+      if (!rafId) rafId = window.requestAnimationFrame(tick);
+    };
+
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [steps.length]);
+
+  return (
+    <section
+      ref={sectionRef}
+      className="relative left-1/2 w-screen -translate-x-1/2 overflow-x-clip bg-white"
+    >
+      <div className="mx-auto max-w-[1440px] px-6 py-14 sm:px-10 sm:py-16 lg:px-12 lg:py-20 xl:px-16">
+        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[0.38fr_0.62fr] lg:gap-16">
+          {/* Left Column (Sticky on Desktop) */}
+          <div className="lg:sticky lg:top-28">
+            <p
+              ref={eyebrowRef}
+              className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[var(--color-primary)]/60 will-change-[opacity,transform]"
+            >
+              From Sketch to Keepsake
+            </p>
+            <h2
+              ref={headingRef}
+              className="mt-2 text-balance font-display text-3xl font-normal leading-[1.12] text-[var(--color-primary)] will-change-[opacity,transform] sm:text-4xl lg:text-[42px]"
+            >
+              Our Craftsmanship Process
+            </h2>
+
+            {/* Transparent 3D Diamond Cutout (Desktop Sticky Column) */}
+            <div className="relative mt-14 hidden w-44 select-none pointer-events-none lg:block xl:mt-16 xl:w-52">
+              <img
+                ref={diamondImgRef}
+                src="/craftsmanship-diamond.png"
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+                decoding="async"
+                className="h-auto w-full object-contain will-change-transform"
+              />
+            </div>
+          </div>
+
+          {/* Right Column: Single Unbroken Vertical Timeline 01 → 06 */}
+          <div className="flex flex-col">
+            {steps.map((step, idx) => {
+              const Icon = CRAFT_STEP_ICONS[idx % CRAFT_STEP_ICONS.length];
+              const isLast = idx === steps.length - 1;
+
+              return (
+                <div
+                  key={step.num}
+                  className="group relative grid grid-cols-[20px_1fr] gap-x-5 sm:grid-cols-[24px_1fr] sm:gap-x-7"
+                >
+                  {/* Rail Column: Dot Node + Vertical Connector (no line below 06) */}
+                  <div className="relative flex justify-center">
+                    {!isLast && (
+                      <div
+                        aria-hidden="true"
+                        style={{ top: '14px', bottom: '-14px' }}
+                        className="pointer-events-none absolute left-1/2 w-[1px] -translate-x-1/2 bg-slate-200"
+                      >
+                        <div
+                          ref={(el) => {
+                            connRefs.current[idx] = el;
+                          }}
+                          style={{ transform: 'scaleY(0)', transformOrigin: 'top center' }}
+                          className="absolute inset-y-0 left-1/2 w-[1.5px] -translate-x-1/2 bg-[var(--color-primary)] will-change-transform"
+                        />
+                      </div>
+                    )}
+
+                    {/* Outer scroll-scrubbed wrapper for dot */}
+                    <div
+                      ref={(el) => {
+                        dotRefs.current[idx] = el;
+                      }}
+                      style={{ top: '14px', transform: 'translateY(-50%)' }}
+                      className="relative z-10 h-2.5 w-2.5 will-change-[opacity,transform]"
+                    >
+                      {/* Inner instant hover wrapper (delay-0) */}
+                      <span
+                        aria-hidden="true"
+                        className="block h-full w-full rounded-full bg-[var(--color-primary)] transition-[transform,box-shadow] delay-0 duration-300 ease-out group-hover:scale-125 group-hover:ring-4 group-hover:ring-[var(--color-primary)]/15 motion-reduce:transition-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Content Column */}
+                  <div className={isLast ? 'pb-2' : 'pb-7 sm:pb-8'}>
+                    <div className="flex items-start gap-3.5 sm:gap-5">
+                      {/* Craft Icon — Outer scroll-scrubbed wrapper / Inner instant hover */}
+                      <div
+                        ref={(el) => {
+                          iconRefs.current[idx] = el;
+                        }}
+                        className="flex h-7 shrink-0 items-center will-change-[opacity,transform]"
+                      >
+                        <Icon
+                          strokeWidth={1.3}
+                          className="h-6 w-6 text-[var(--color-primary)] transition-transform delay-0 duration-300 ease-out group-hover:-translate-y-0.5 group-hover:scale-110 motion-reduce:transition-none"
+                        />
+                      </div>
+
+                      {/* Numeral + Title + Description — Outer scroll-scrubbed wrapper / Inner instant hover */}
+                      <div
+                        ref={(el) => {
+                          textRefs.current[idx] = el;
+                        }}
+                        className="flex min-w-0 flex-1 items-start gap-3 will-change-[opacity,transform] sm:gap-5"
+                      >
+                        <span className="flex h-7 w-9 shrink-0 items-center font-display text-2xl leading-none text-[var(--color-primary)] lining-nums tabular-nums [font-variant-numeric:lining-nums_tabular-nums] sm:text-[26px]">
+                          {step.num}
+                        </span>
+                        <div className="min-w-0 flex-1 transition-transform delay-0 duration-300 ease-out group-hover:translate-x-1 motion-reduce:transition-none">
+                          <h3 className="font-sans text-sm font-semibold leading-7 text-[var(--color-primary)]">
+                            {step.title}
+                          </h3>
+                          <p className="mt-1 font-sans text-xs leading-relaxed text-[var(--color-primary)]/70 sm:text-[13px]">
+                            {step.desc}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Whisper-thin bottom divider + instant hover active accent overlay */}
+                    {!isLast ? (
+                      <div className="relative mt-6 h-[1px] w-full overflow-hidden">
+                        <div
+                          ref={(el) => {
+                            hairlineRefs.current[idx] = el;
+                          }}
+                          aria-hidden="true"
+                          style={{ transform: 'scaleX(0)', transformOrigin: 'left center' }}
+                          className="absolute inset-0 bg-slate-200/80 will-change-transform"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-0 origin-left scale-x-0 bg-[var(--color-primary)]/60 transition-transform delay-0 duration-300 ease-out group-hover:scale-x-100 motion-reduce:hidden"
+                        />
+                      </div>
+                    ) : (
+                      <div className="relative mt-6 h-[1px] w-full overflow-hidden">
+                        <div
+                          ref={(el) => {
+                            hairlineRefs.current[idx] = el;
+                          }}
+                          aria-hidden="true"
+                          style={{ transform: 'scaleX(0)', transformOrigin: 'left center' }}
+                          className="absolute inset-0 bg-slate-200/80 will-change-transform"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-0 origin-left scale-x-0 bg-[var(--color-primary)]/60 transition-transform delay-0 duration-300 ease-out group-hover:scale-x-100 motion-reduce:hidden"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function DiamondComparisonSection({
+  rows,
+}: {
+  rows: ReadonlyArray<{ feature: string; lab: string; mined: string }>;
+}) {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [isVisible, setIsVisible] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [hoveredRow, setHoveredRow] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setReducedMotion(true);
+      setIsVisible(true);
+      return;
+    }
+
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setIsVisible(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setIsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.15 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const rowGridStarts = [
+    'row-start-3',
+    'row-start-4',
+    'row-start-5',
+    'row-start-6',
+    'row-start-7',
+  ] as const;
+
+  return (
+    <section
+      ref={sectionRef}
+      className="relative left-1/2 w-screen -translate-x-1/2 overflow-x-clip bg-[var(--color-primary)]"
+    >
+      <div className="mx-auto max-w-[1440px] px-6 py-14 sm:px-10 sm:py-16 lg:px-12 lg:py-20 xl:px-16">
+        {/* Eyebrow & Heading */}
+        <div
+          style={{ transitionDuration: reducedMotion ? '0ms' : '500ms' }}
+          className={`mb-10 transition-[opacity,transform] ease-out sm:mb-12 ${
+            isVisible ? 'translate-y-0 opacity-100' : 'translate-y-2.5 opacity-0'
+          }`}
+        >
+          <p className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.16em] text-white/70">
+            Diamond Guide
+          </p>
+          <h2 className="mt-1.5 font-display text-2xl font-normal text-white sm:text-3xl">
+            Lab-Grown vs. Mined Diamonds
+          </h2>
+        </div>
+
+        {/* Desktop / Tablet (md+): Option 1 — Elevated Center Pillar (8 Explicit Grid Rows) */}
+        <div className="relative hidden items-stretch md:grid md:grid-cols-[0.88fr_1.48fr_0.94fr]">
+          {/* Row 1 & Row 8 Side Overhang Spacers */}
+          <div aria-hidden="true" className="col-start-1 row-start-1 h-5 lg:h-6" />
+          <div aria-hidden="true" className="col-start-3 row-start-1 h-5 lg:h-6" />
+          <div aria-hidden="true" className="col-start-1 row-start-8 h-5 lg:h-6" />
+          <div aria-hidden="true" className="col-start-3 row-start-8 h-5 lg:h-6" />
+
+          {/* Continuous Elevated White Center Pillar Backdrop */}
+          <div
+            aria-hidden="true"
+            style={{
+              transition: reducedMotion
+                ? 'none'
+                : 'opacity 650ms cubic-bezier(0.22, 1, 0.36, 1), transform 650ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+            className={`pointer-events-none relative col-start-2 row-start-1 row-end-9 z-0 overflow-hidden rounded-2xl border border-white/80 bg-white shadow-2xl shadow-black/25 ${
+              isVisible ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-6 scale-[0.985] opacity-0'
+            }`}
+          >
+            {/* Subtle Ambient Pearl Sheen Sweep */}
+            {isVisible && !reducedMotion && (
+              <div
+                style={{
+                  background:
+                    'linear-gradient(115deg, transparent 20%, color-mix(in srgb, var(--color-primary) 5%, transparent) 50%, transparent 80%)',
+                }}
+                className="calliro-pearl-sheen pointer-events-none absolute inset-y-0 left-0 w-1/2"
+              />
+            )}
+          </div>
+
+          {/* Short Top Primary Accent Bar inside Row 1 Overhang */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none relative z-10 col-start-2 row-start-1 flex items-center px-6 lg:px-8"
+          >
+            <span
+              style={{
+                transformOrigin: 'left center',
+                transition: reducedMotion
+                  ? 'none'
+                  : 'transform 420ms ease-out 260ms',
+              }}
+              className={`h-1 w-10 rounded-full bg-[var(--color-primary)] ${
+                isVisible ? 'scale-x-100' : 'scale-x-0'
+              }`}
+            />
+          </div>
+
+          {/* Row 2: Column Headers */}
+          <div className="relative z-10 col-start-1 row-start-2 flex items-center border-b border-white/20 px-4 py-4 font-sans text-xs font-medium uppercase tracking-[0.12em] text-white/95 lg:px-6 lg:py-5">
+            Attribute
+          </div>
+          <div className="relative z-10 col-start-2 row-start-2 flex items-center border-b border-slate-200/85 px-6 py-4 font-sans text-sm font-semibold text-[var(--color-primary)] lg:px-8 lg:py-5 lg:text-[15px]">
+            Calliro Lab-Grown Diamond
+          </div>
+          <div className="relative z-10 col-start-3 row-start-2 flex items-center border-b border-white/20 px-4 py-4 font-sans text-xs font-medium uppercase tracking-[0.12em] text-white/80 lg:px-6 lg:py-5">
+            Mined Diamond
+          </div>
+
+          {/* Rows 3–7: Synchronized Comparison Rows */}
+          {rows.map((row, idx) => {
+            const isLast = idx === rows.length - 1;
+            const isHovered = hoveredRow === idx;
+            const rowStart = rowGridStarts[idx] || 'row-start-7';
+            const enterDelay = reducedMotion ? '0ms' : `${240 + idx * 95}ms`;
+            const checkDelay = reducedMotion ? '0ms' : `${360 + idx * 95}ms`;
+
+            return (
+              <Fragment key={row.feature}>
+                {/* Col 1: Attribute */}
+                <div
+                  onMouseEnter={() => setHoveredRow(idx)}
+                  onMouseLeave={() => setHoveredRow(null)}
+                  className={`relative z-10 col-start-1 ${rowStart} flex items-center px-4 py-4 font-sans text-xs font-medium transition-colors delay-0 duration-200 lg:px-6 lg:py-5 lg:text-sm ${
+                    !isLast ? 'border-b border-white/15' : ''
+                  } ${isHovered ? 'bg-white/[0.05]' : ''}`}
+                >
+                  <div
+                    style={{
+                      transitionDuration: reducedMotion ? '0ms' : '420ms',
+                      transitionDelay: enterDelay,
+                    }}
+                    className={`text-white/95 transition-[opacity,transform] ease-out ${
+                      isVisible ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
+                    }`}
+                  >
+                    {row.feature}
+                  </div>
+                </div>
+
+                {/* Col 2: Calliro Lab-Grown Diamond */}
+                <div
+                  onMouseEnter={() => setHoveredRow(idx)}
+                  onMouseLeave={() => setHoveredRow(null)}
+                  className={`relative z-10 col-start-2 ${rowStart} flex items-center px-6 py-4 font-sans text-xs transition-colors delay-0 duration-200 lg:px-8 lg:py-5 lg:text-sm ${
+                    !isLast ? 'border-b border-slate-200/80' : ''
+                  } ${isHovered ? 'bg-slate-50/90' : ''}`}
+                >
+                  <div
+                    style={{
+                      transitionDuration: reducedMotion ? '0ms' : '420ms',
+                      transitionDelay: enterDelay,
+                    }}
+                    className={`flex items-center gap-3.5 text-[var(--color-primary)] transition-[opacity,transform] ease-out ${
+                      isVisible ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)] transition-transform delay-0 duration-200 ${
+                        isHovered ? 'scale-110' : 'scale-100'
+                      }`}
+                    >
+                      <svg viewBox="0 0 16 16" fill="none" className="h-3 w-3 text-white">
+                        <path
+                          d="M4 8.5L6.8 11.3L12 5.5"
+                          stroke="currentColor"
+                          strokeWidth="1.9"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          pathLength={1}
+                          style={{
+                            strokeDasharray: 1,
+                            strokeDashoffset: isVisible ? 0 : 1,
+                            transition: reducedMotion
+                              ? 'none'
+                              : `stroke-dashoffset 380ms ease-out ${checkDelay}`,
+                          }}
+                        />
+                      </svg>
+                    </span>
+                    <span className="leading-snug">{row.lab}</span>
+                  </div>
+                </div>
+
+                {/* Col 3: Mined Diamond */}
+                <div
+                  onMouseEnter={() => setHoveredRow(idx)}
+                  onMouseLeave={() => setHoveredRow(null)}
+                  className={`relative z-10 col-start-3 ${rowStart} flex items-center px-4 py-4 font-sans text-xs transition-colors delay-0 duration-200 lg:px-6 lg:py-5 lg:text-sm ${
+                    !isLast ? 'border-b border-white/15' : ''
+                  } ${isHovered ? 'bg-white/[0.05]' : ''}`}
+                >
+                  <div
+                    style={{
+                      transitionDuration: reducedMotion ? '0ms' : '420ms',
+                      transitionDelay: enterDelay,
+                    }}
+                    className={`leading-snug text-white/65 transition-[opacity,transform] ease-out ${
+                      isVisible ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
+                    }`}
+                  >
+                    {row.mined}
+                  </div>
+                </div>
+              </Fragment>
+            );
+          })}
+        </div>
+
+        {/* Mobile (<md): Clean Stacked Solid White Cards */}
+        <div className="space-y-3.5 md:hidden">
+          {rows.map((row, idx) => (
+            <div
+              key={row.feature}
+              style={{
+                transitionDuration: reducedMotion ? '0ms' : '420ms',
+                transitionDelay: reducedMotion ? '0ms' : `${160 + idx * 80}ms`,
+              }}
+              className={`overflow-hidden rounded-2xl bg-white shadow-lg shadow-black/15 transition-[opacity,transform] ease-out ${
+                isVisible ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
+              }`}
+            >
+              <div className="border-b border-slate-200/75 px-4 py-3">
+                <p className="font-sans text-xs font-semibold leading-snug text-[var(--color-primary)]">
+                  {row.feature}
+                </p>
+              </div>
+              <div className="px-4 py-3.5">
+                <p className="mb-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--color-primary)]/70">
+                  Calliro Lab-Grown Diamond
+                </p>
+                <div className="flex items-start gap-2.5 text-[var(--color-primary)]">
+                  <span
+                    aria-hidden="true"
+                    className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)]"
+                  >
+                    <svg viewBox="0 0 16 16" fill="none" className="h-3 w-3 text-white">
+                      <path
+                        d="M4 8.5L6.8 11.3L12 5.5"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </span>
+                  <p className="font-sans text-xs leading-snug">{row.lab}</p>
+                </div>
+              </div>
+              <div className="border-t border-slate-200/70 bg-slate-50/80 px-4 py-3">
+                <p className="mb-1 font-sans text-[10px] font-medium uppercase tracking-[0.1em] text-slate-500">
+                  Mined Diamond
+                </p>
+                <p className="font-sans text-xs leading-snug text-slate-600">{row.mined}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function getAuthorInitials(name: string): string {
+  const cleaned = (name || '')
+    .replace(/[^a-zA-Z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return 'C';
+  const parts = cleaned.split(' ').filter(Boolean);
+  if (parts.length === 1) return parts[0][0].toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function CustomerReviewsLedger({
+  reviews,
+  reviewCount,
+  averageRating,
+  onWriteReview,
+}: {
+  reviews: PublicReview[];
+  reviewCount: number;
+  averageRating: number;
+  onWriteReview: () => void;
+}) {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [isVisible, setIsVisible] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  const safeAvg = Number.isFinite(averageRating) && averageRating > 0 ? averageRating : 0;
+  const safeCount = Math.max(0, reviewCount || reviews.length);
+  const [displayScore, setDisplayScore] = useState(0);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setReducedMotion(true);
+      setIsVisible(true);
+      setDisplayScore(safeAvg);
+      return;
+    }
+
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setIsVisible(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setIsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.15 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [safeAvg]);
+
+  // Smooth cubic ease-out score count-up (~750ms)
+  useEffect(() => {
+    if (!isVisible) return;
+    if (reducedMotion || safeAvg === 0) {
+      setDisplayScore(safeAvg);
+      return;
+    }
+
+    const duration = 750;
+    const startTime = performance.now();
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const elapsed = now - startTime;
+      const t = Math.min(1, elapsed / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setDisplayScore(safeAvg * eased);
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        setDisplayScore(safeAvg);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [isVisible, reducedMotion, safeAvg]);
+
+  const distribution = useMemo(() => {
+    const counts: Record<number, number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    for (const r of reviews) {
+      const rounded = Math.min(5, Math.max(1, Math.round(Number(r.rating) || 0)));
+      counts[rounded] += 1;
+    }
+    const denom = Math.max(1, reviews.length);
+    return [5, 4, 3, 2, 1].map((star) => ({
+      star,
+      count: counts[star],
+      ratio: reviews.length > 0 ? counts[star] / denom : 0,
+    }));
+  }, [reviews]);
+
+  return (
+    <section
+      id="reviews"
+      ref={sectionRef}
+      className="relative left-1/2 w-screen -translate-x-1/2 overflow-x-clip bg-white"
+    >
+      <div className="mx-auto max-w-[1440px] px-6 py-14 sm:px-10 sm:py-16 lg:px-12 lg:py-20 xl:px-16">
+        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[0.34fr_0.66fr] lg:gap-16">
+          {/* Left Column: Sticky Rating Summary */}
+          <div className="lg:sticky lg:top-28">
+            <div
+              style={{ transitionDuration: reducedMotion ? '0ms' : '500ms' }}
+              className={`transition-[opacity,transform] ease-out ${
+                isVisible ? 'translate-y-0 opacity-100' : 'translate-y-2.5 opacity-0'
+              }`}
+            >
+              <h2 className="font-display text-2xl font-normal text-[var(--color-primary)] sm:text-3xl">
+                Customer Reviews
+              </h2>
+
+              <div className="mt-4 flex items-center gap-4">
+                <span className="font-display text-5xl leading-none text-[var(--color-primary)] lining-nums tabular-nums [font-variant-numeric:lining-nums_tabular-nums] sm:text-[52px]">
+                  {displayScore.toFixed(1)}
+                </span>
+                <div>
+                  {/* 5 Crisp Stars with Fractional Support */}
+                  <div
+                    className="flex items-center gap-0.5"
+                    aria-label={`${safeAvg.toFixed(1)} out of 5 stars`}
+                  >
+                    {[1, 2, 3, 4, 5].map((starIdx) => {
+                      const fillPct = Math.min(100, Math.max(0, (safeAvg - (starIdx - 1)) * 100));
+                      return (
+                        <span key={starIdx} className="relative inline-flex h-4 w-4">
+                          <Star className="h-4 w-4 text-slate-200" />
+                          {fillPct > 0 && (
+                            <span
+                              style={{ width: `${fillPct}%` }}
+                              className="absolute inset-y-0 left-0 overflow-hidden"
+                            >
+                              <Star className="h-4 w-4 fill-[var(--color-primary)] text-[var(--color-primary)]" />
+                            </span>
+                          )}
+                        </span>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-1.5 font-sans text-xs text-slate-500">
+                    {safeCount > 0
+                      ? `based on ${safeCount} verified ${safeCount === 1 ? 'review' : 'reviews'}`
+                      : 'No verified reviews yet'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Minimalist 5-Row Rating Distribution Bar Chart */}
+            <div className="mt-6 space-y-2.5">
+              {distribution.map((row, rowIdx) => (
+                <div key={row.star} className="flex items-center gap-3">
+                  <span className="inline-flex w-7 shrink-0 items-center gap-0.5 font-sans text-xs tabular-nums text-[var(--color-primary)]">
+                    {row.star}
+                    <Star className="h-3 w-3 fill-[var(--color-primary)] text-[var(--color-primary)]" />
+                  </span>
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200/80">
+                    <div
+                      style={{
+                        transform: isVisible ? `scaleX(${row.ratio.toFixed(4)})` : 'scaleX(0)',
+                        transformOrigin: 'left center',
+                        transition: reducedMotion
+                          ? 'none'
+                          : `transform 700ms ease-out ${140 + rowIdx * 65}ms`,
+                      }}
+                      className="h-full w-full rounded-full bg-[var(--color-primary)] will-change-transform"
+                    />
+                  </div>
+                  <span className="w-5 shrink-0 text-right font-sans text-xs tabular-nums text-slate-500">
+                    {row.count}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* Action Pill Button */}
+            <div
+              style={{
+                transitionDuration: reducedMotion ? '0ms' : '420ms',
+                transitionDelay: reducedMotion ? '0ms' : '380ms',
+              }}
+              className={`mt-7 transition-opacity ease-out ${isVisible ? 'opacity-100' : 'opacity-0'}`}
+            >
+              <button
+                type="button"
+                onClick={onWriteReview}
+                className="cursor-pointer rounded-full border border-[var(--color-primary)] px-7 py-2.5 font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--color-primary)] transition-colors duration-200 hover:bg-[var(--color-primary)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/30"
+              >
+                Write a Review
+              </button>
+            </div>
+          </div>
+
+          {/* Right Column: Open Borderless Review Ledger */}
+          <div>
+            {reviews.length === 0 ? (
+              <div className="border-t border-slate-200/80 py-8 sm:border-t-0 sm:pt-2">
+                <p className="font-display text-2xl font-normal text-[var(--color-primary)]">
+                  Be the first to review this piece
+                </p>
+                <p className="mt-2 max-w-md font-sans text-sm leading-relaxed text-slate-600">
+                  Share your thoughts on its brilliance, comfort, and craftsmanship to help other
+                  Calliro collectors.
+                </p>
+              </div>
+            ) : (
+              <div>
+                {reviews.map((rev, idx) => {
+                  const rowDelay = reducedMotion ? '0ms' : `${Math.min(160 + idx * 110, 600)}ms`;
+                  const lineDelay = reducedMotion ? '0ms' : `${Math.min(260 + idx * 110, 700)}ms`;
+                  const initials = getAuthorInitials(rev.customerName);
+                  const ratingVal = Math.min(5, Math.max(0, Number(rev.rating) || 0));
+
+                  return (
+                    <article
+                      key={rev.id}
+                      style={{
+                        transition: reducedMotion
+                          ? 'none'
+                          : `opacity 500ms cubic-bezier(0.22, 1, 0.36, 1) ${rowDelay}, transform 500ms cubic-bezier(0.22, 1, 0.36, 1) ${rowDelay}`,
+                      }}
+                      className={`group relative py-6 first:pt-0 sm:py-7 ${
+                        isVisible ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
+                      }`}
+                    >
+                      {/* Top Meta Row */}
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-0.5">
+                            {[1, 2, 3, 4, 5].map((starIdx) => (
+                              <Star
+                                key={starIdx}
+                                className={`h-3.5 w-3.5 ${
+                                  starIdx <= ratingVal
+                                    ? 'fill-[var(--color-primary)] text-[var(--color-primary)]'
+                                    : 'text-slate-200'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-sans text-[11px] font-medium text-slate-600">
+                            Verified Buyer
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            aria-hidden="true"
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 font-sans text-[11px] font-medium text-[var(--color-primary)] transition-transform delay-0 duration-200 ease-out group-hover:scale-105 motion-reduce:transition-none"
+                          >
+                            {initials}
+                          </span>
+                          <span className="font-sans text-xs text-slate-600 sm:text-[13px]">
+                            {rev.customerName}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Quote Content Block — Inner instant hover wrapper */}
+                      <div className="relative mt-3.5 pl-1">
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -left-1 -top-3 z-0 select-none font-display text-5xl leading-none text-slate-200/80 transition-[color,transform] delay-0 duration-200 ease-out group-hover:-translate-y-0.5 group-hover:text-slate-300 motion-reduce:transition-none"
+                        >
+                          &ldquo;
+                        </span>
+                        <div className="relative z-10 transition-transform delay-0 duration-200 ease-out group-hover:translate-x-1 motion-reduce:transition-none">
+                          {rev.title && rev.title.trim() && (
+                            <h3 className="font-sans text-sm font-semibold text-[var(--color-primary)] sm:text-[15px]">
+                              {rev.title}
+                            </h3>
+                          )}
+                          <p
+                            className={`${
+                              rev.title && rev.title.trim() ? 'mt-1.5' : ''
+                            } font-sans text-sm leading-relaxed text-slate-600`}
+                          >
+                            {rev.body}
+                          </p>
+                          {rev.adminReply && (
+                            <p className="mt-3 border-l-2 border-[var(--color-primary)] pl-3 font-sans text-xs text-[var(--color-primary)]">
+                              Calliro Team: {rev.adminReply}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Whisper-thin Bottom Hairline + Instant Hover Accent Overlay */}
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[1px] overflow-hidden">
+                        <div
+                          aria-hidden="true"
+                          style={{
+                            transform: isVisible ? 'scaleX(1)' : 'scaleX(0)',
+                            transformOrigin: 'left center',
+                            transition: reducedMotion
+                              ? 'none'
+                              : `transform 500ms ease-out ${lineDelay}`,
+                          }}
+                          className="absolute inset-0 bg-slate-200/80"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-0 origin-left scale-x-0 bg-[var(--color-primary)]/50 transition-transform delay-0 duration-200 ease-out group-hover:scale-x-100 motion-reduce:hidden"
+                        />
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const RELATED_ENTRANCE_POSES = [
+  'opacity-0 translate-y-8 scale-[0.97]',
+  'opacity-0 translate-y-10 scale-[0.97]',
+  'opacity-0 translate-y-8 scale-[0.97]',
+  'opacity-0 translate-y-10 scale-[0.97]',
+] as const;
+
+function RelatedCollectionSpotlight({
+  relatedProducts,
+}: {
+  relatedProducts: ProductDetail['relatedProducts'];
+}) {
+  const navigate = useNavigate();
+  const { token } = useAuth();
+  const { addItem } = useCart();
+  const { isWishlisted, toggleWishlist, showWishlistToast } = useWishlist();
+
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const cardScrollRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [isInView, setIsInView] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [addingId, setAddingId] = useState<number | null>(null);
+  const [addedId, setAddedId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setReducedMotion(true);
+      setIsInView(true);
+      return;
+    }
+
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setIsInView(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setIsInView(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.15 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let rafId = 0;
+
+    const resetOffsets = () => {
+      cardScrollRefs.current.forEach((node) => {
+        if (node) node.style.transform = '';
+      });
+    };
+
+    const applyOffsets = () => {
+      rafId = 0;
+      const section = sectionRef.current;
+      if (!section || mqReduce.matches || window.innerWidth < 1024) {
+        resetOffsets();
+        return;
+      }
+
+      const rect = section.getBoundingClientRect();
+      const vh = window.innerHeight || 1;
+      const centerDist = vh * 0.5 - (rect.top + rect.height * 0.5);
+      const maxRange = (vh + rect.height) * 0.5;
+      const normalized = Math.max(-1, Math.min(1, centerDist / Math.max(1, maxRange)));
+      const offset = normalized * 18;
+
+      cardScrollRefs.current.forEach((node, idx) => {
+        if (!node) return;
+        const dir = idx % 2 === 0 ? -1 : 1;
+        node.style.transform = `translate3d(0, ${(dir * offset).toFixed(2)}px, 0)`;
+      });
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(applyOffsets);
+    };
+
+    applyOffsets();
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      resetOffsets();
+    };
+  }, [relatedProducts.length]);
+
+  async function handleCardWishlist(
+    e: React.MouseEvent<HTMLButtonElement>,
+    productId: number,
+    variantId?: number
+  ) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!token) {
+      showWishlistToast('Please login to add products to your wishlist.', 'error');
+      navigate('/login');
+      return;
+    }
+    try {
+      await toggleWishlist(productId, variantId);
+    } catch {
+      // toast handled by WishlistContext
+    }
+  }
+
+  async function handleCardQuickAdd(
+    e: React.MouseEvent<HTMLButtonElement>,
+    productId: number,
+    slug: string,
+    variantId?: number
+  ) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!variantId) {
+      navigate(`/products/${slug}`);
+      return;
+    }
+    setAddingId(productId);
+    try {
+      await addItem(productId, variantId, 1);
+      setAddedId(productId);
+      window.setTimeout(() => setAddedId((cur) => (cur === productId ? null : cur)), 1400);
+    } catch {
+      navigate(`/products/${slug}`);
+    } finally {
+      setAddingId((cur) => (cur === productId ? null : cur));
+    }
+  }
+
+  return (
+    <section
+      ref={sectionRef}
+      className="relative left-1/2 w-screen -translate-x-1/2 overflow-x-clip bg-[var(--color-primary)]"
+    >
+      <div className="mx-auto max-w-[1440px] px-6 py-14 sm:px-10 sm:py-16 lg:px-12 lg:py-20 xl:px-16">
+        <div className="mb-8 flex items-end justify-between gap-4 sm:mb-10">
+          <div>
+            <p className="mb-2 font-sans text-[11px] font-medium uppercase tracking-[0.18em] text-white/70">
+              Complete the Look
+            </p>
+            <h2 className="font-display text-3xl font-normal text-[var(--color-secondary)]">
+              From the Same Collection
+            </h2>
+          </div>
+          <Link
+            href="/jewelry"
+            className="shrink-0 whitespace-nowrap border-b border-white/40 pb-0.5 font-sans text-xs font-medium text-white/85 transition-colors hover:border-white hover:text-white sm:text-[13px]"
+          >
+            View All &rarr;
+          </Link>
+        </div>
+
+        <div
+          onMouseLeave={() => setHoveredIndex(null)}
+          className="grid grid-cols-1 items-stretch gap-5 pt-8 pb-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-7"
+        >
+          {relatedProducts.map((rp, idx) => {
+            const title = cleanDisplayTitle(rp.name);
+            const href = `/products/${rp.slug}`;
+            const imgSrc = rp.primaryImage?.url ? resolveMediaUrl(rp.primaryImage.url) : null;
+            const pricePaise = rp.priceBreakup?.finalTotalPaise ?? null;
+            const hasPrice = typeof pricePaise === 'number' && pricePaise > 0;
+            const wishlisted = isWishlisted(rp.id);
+            const isCutout = rp.slug === 'vespera-classic-tennis-bracelet';
+            const variantId = rp.defaultVariant?.id || undefined;
+            const isAdding = addingId === rp.id;
+            const isAdded = addedId === rp.id;
+
+            const entranceStart = RELATED_ENTRANCE_POSES[idx % RELATED_ENTRANCE_POSES.length];
+            const isHovered = hoveredIndex === idx;
+            const isDimmed = hoveredIndex !== null && hoveredIndex !== idx;
+
+            return (
+              <div
+                key={rp.id}
+                style={{
+                  transitionDelay: reducedMotion ? '0ms' : `${(idx % 4) * 100}ms`,
+                }}
+                className={`h-full transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                  isInView ? 'translate-y-0 scale-100 opacity-100' : entranceStart
+                }`}
+              >
+                <div
+                  ref={(el) => {
+                    cardScrollRefs.current[idx] = el;
+                  }}
+                  className="h-full will-change-transform"
+                >
+                  <div
+                    onMouseEnter={() => setHoveredIndex(idx)}
+                    className={`group relative h-full rounded-2xl transition-all delay-0 duration-300 ease-out motion-reduce:transition-none ${
+                      isHovered
+                        ? 'z-20 opacity-100 blur-0 lg:scale-[1.03] lg:shadow-2xl lg:shadow-black/35'
+                        : isDimmed
+                          ? 'lg:scale-[0.96] lg:opacity-55 lg:blur-[0.6px]'
+                          : 'opacity-100'
+                    }`}
+                  >
+                  <Link
+                    href={href}
+                    className="flex h-full flex-col rounded-2xl bg-white p-3.5 shadow-lg shadow-black/15 sm:p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                  >
+                    <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-slate-50/70">
+                      {imgSrc ? (
+                        <img
+                          src={imgSrc}
+                          alt={rp.primaryImage?.altText || title}
+                          loading="lazy"
+                          decoding="async"
+                          className={`h-full w-full transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none ${
+                            isCutout ? 'object-contain p-3' : 'object-cover object-center'
+                          }`}
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center font-sans text-xs uppercase tracking-[0.12em] text-slate-400">
+                          Calliro
+                        </div>
+                      )}
+
+                      {rp.isReadyToShip && (
+                        <span className="absolute left-2.5 top-2.5 rounded-full border border-slate-200/70 bg-white/95 px-2.5 py-1 font-sans text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--color-primary)] shadow-sm backdrop-blur-sm">
+                          Ready to Ship
+                        </span>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={(e) => handleCardWishlist(e, rp.id, variantId)}
+                        aria-label={
+                          wishlisted ? `Remove ${title} from wishlist` : `Save ${title} to wishlist`
+                        }
+                        aria-pressed={wishlisted}
+                        className="absolute right-2.5 top-2.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-slate-200/70 bg-white/95 text-[var(--color-primary)] shadow-sm backdrop-blur-sm transition-transform duration-200 hover:scale-105"
+                      >
+                        <Heart
+                          className={`h-3.5 w-3.5 stroke-[1.7] ${wishlisted ? 'fill-current' : ''}`}
+                        />
+                      </button>
+                    </div>
+
+                    <div className="flex flex-1 flex-col px-0.5 pt-3.5">
+                      <h3 className="line-clamp-2 font-sans text-sm font-semibold leading-snug text-[var(--color-primary)]">
+                        {title}
+                      </h3>
+                      <p className="mt-1 font-sans text-xs text-slate-500">
+                        {rp.category?.name || 'Fine Jewellery'}
+                      </p>
+
+                      <div className="mt-auto pt-3.5">
+                        <div className="flex items-center justify-between gap-2 border-t border-slate-200/80 pt-3">
+                          <span className="font-sans text-sm font-semibold tabular-nums text-[var(--color-primary)] sm:text-[15px]">
+                            {hasPrice ? formatInrFromPaise(pricePaise) : 'Price on request'}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={isAdding}
+                            onClick={(e) => handleCardQuickAdd(e, rp.id, rp.slug, variantId)}
+                            aria-label={`Add ${title} to bag`}
+                            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[var(--color-primary)] text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+                          >
+                            {isAdded ? (
+                              <Check className="h-4 w-4 stroke-[2.2]" />
+                            ) : (
+                              <ShoppingBag className="h-4 w-4 stroke-[1.75]" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </Link>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function PdpView({
   product,
   themeSection,
@@ -240,8 +1483,7 @@ export function PdpView({
   // Accordions (Product Details & Price Breakup open by default)
   const [openDetails, setOpenDetails] = useState(true);
   const [breakupOpen, setBreakupOpen] = useState(true);
-  const [openCertAcc, setOpenCertAcc] = useState(false);
-  const [openPolicyAcc, setOpenPolicyAcc] = useState(false);
+  const [openCertAcc, setOpenCertAcc] = useState(true);
   const [openFaqId, setOpenFaqId] = useState<number | null>(null);
 
   // Engraving
@@ -620,12 +1862,12 @@ export function PdpView({
   const showFaqSection = faqSection?.visible !== false && displayFaqs.length > 0;
 
   return (
-    <div className="space-y-14 pb-24 sm:space-y-20">
+    <div className="space-y-0 pb-20">
       <ScrollProgressBar />
       {/* 1. Breadcrumb */}
       <nav
         aria-label="Breadcrumb"
-        className="no-scrollbar flex items-center gap-2 overflow-x-auto whitespace-nowrap font-sans text-[11px] uppercase tracking-[0.08em] text-[#527283]"
+        className="no-scrollbar mb-6 flex items-center gap-2 overflow-x-auto whitespace-nowrap font-sans text-[11px] uppercase tracking-[0.08em] text-[#527283]"
       >
         <Link href="/" className="hover:text-[#003049] hover:underline underline-offset-4">
           Home
@@ -646,7 +1888,7 @@ export function PdpView({
       </nav>
 
       {/* 2. ABOVE-THE-FOLD: 2-Column Gallery + Buy Box */}
-      <section className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
+      <section className="grid grid-cols-1 gap-8 pb-12 sm:pb-16 lg:grid-cols-12 lg:gap-12">
         {/* LEFT (~55%): Interactive Product Gallery */}
         <div className="lg:col-span-7">
           {product.images.length > 0 ? (
@@ -1301,277 +2543,310 @@ export function PdpView({
         </div>
       </section>
 
-      {/* 3. BELOW-THE-FOLD: Structured Product & Price Accordions */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Product Details (Open by Default) */}
-        <div className="rounded-[6px] border border-[#DBE2E6] bg-white">
-          <button
-            type="button"
-            onClick={() => setOpenDetails((v) => !v)}
-            aria-expanded={openDetails}
-            className="flex w-full cursor-pointer items-center justify-between gap-4 px-6 py-4 text-left"
-          >
-            <h2 className="font-display text-2xl font-normal text-[#002235]">Product Details</h2>
-            <ChevronDown
-              className={`h-4 w-4 text-[#527283] transition-transform duration-200 ${openDetails ? 'rotate-180' : ''}`}
-            />
-          </button>
-          <AccordionBody open={openDetails}>
-            <div className="space-y-5 border-t border-[#DBE2E6] px-6 py-5 text-xs">
-              {selectedVariant && (
-                <div className="flex items-center justify-between border-b border-[#DBE2E6]/70 pb-3">
-                  <span className="text-[#527283]">SKU</span>
-                  <span className="tabular-nums font-medium text-[#002235]">{selectedVariant.sku}</span>
-                </div>
-              )}
-
-              {metalDetails.length > 0 && (
-                <div>
-                  <p className="mb-2 font-sans text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#003049]">
-                    Metal
-                  </p>
-                  <dl className="grid grid-cols-2 gap-x-6 gap-y-2.5">
-                    {metalDetails.map((row) => (
-                      <div key={row.label} className="flex flex-col">
-                        <dt className="text-[#527283]">{row.label}</dt>
-                        <dd className="tabular-nums font-medium text-[#002235]">{row.value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-              )}
-
-              {diamondDetails.length > 0 && (
-                <div className="border-t border-[#DBE2E6]/70 pt-4">
-                  <p className="mb-2 font-sans text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#003049]">
-                    Diamond
-                  </p>
-                  <dl className="grid grid-cols-2 gap-x-6 gap-y-2.5">
-                    {diamondDetails.map((row) => (
-                      <div key={row.label} className="flex flex-col">
-                        <dt className="text-[#527283]">{row.label}</dt>
-                        <dd className="tabular-nums font-medium text-[#002235]">{row.value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-              )}
-            </div>
-          </AccordionBody>
-        </div>
-
-        {/* Price & Tax Breakup (Open by Default, scroll target) */}
-        <div ref={breakupRef} className="rounded-[6px] border border-[#DBE2E6] bg-white">
-          <button
-            type="button"
-            onClick={() => setBreakupOpen((v) => !v)}
-            aria-expanded={breakupOpen}
-            className="flex w-full cursor-pointer items-center justify-between gap-4 px-6 py-4 text-left"
-          >
-            <h2 className="font-display text-2xl font-normal text-[#002235]">
-              Price &amp; Tax Breakup
-            </h2>
-            <ChevronDown
-              className={`h-4 w-4 text-[#527283] transition-transform duration-200 ${breakupOpen ? 'rotate-180' : ''}`}
-            />
-          </button>
-          <AccordionBody open={breakupOpen}>
-            <div className="border-t border-[#DBE2E6] px-6 py-5 text-xs">
-              {isCalculated ? (
-                <dl className="space-y-2.5">
-                  {hasFlatPriceOnly ? (
-                    <div className="flex justify-between border-b border-[#DBE2E6]/70 pb-2">
-                      <dt className="text-[#527283]">Base Jewellery Price</dt>
-                      <dd className="tabular-nums font-medium text-[#002235]">
-                        {formatInrFromPaise(priceBreakup?.subtotalPaise ?? priceBreakup?.diamondPricePaise)}
-                      </dd>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="flex justify-between border-b border-[#DBE2E6]/70 pb-2">
-                        <dt className="text-[#527283]">Metal Value</dt>
-                        <dd className="tabular-nums font-medium text-[#002235]">
-                          {formatInrFromPaise(priceBreakup?.metalPricePaise)}
-                        </dd>
-                      </div>
-                      <div className="flex justify-between border-b border-[#DBE2E6]/70 pb-2">
-                        <dt className="text-[#527283]">Diamond Value</dt>
-                        <dd className="tabular-nums font-medium text-[#002235]">
-                          {formatInrFromPaise(priceBreakup?.diamondPricePaise)}
-                        </dd>
-                      </div>
-                      <div className="flex justify-between border-b border-[#DBE2E6]/70 pb-2">
-                        <dt className="text-[#527283]">Making Charges</dt>
-                        <dd className="tabular-nums font-medium text-[#002235]">
-                          {formatInrFromPaise(priceBreakup?.makingChargePaise)}
-                        </dd>
-                      </div>
-                    </>
-                  )}
-                  <div className="flex justify-between border-b border-[#DBE2E6]/70 pb-2">
-                    <dt className="text-[#527283]">Taxable Value</dt>
-                    <dd className="tabular-nums font-medium text-[#002235]">
-                      {formatInrFromPaise(priceBreakup?.subtotalPaise ?? priceBreakup?.finalTotalPaise)}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between border-b border-[#DBE2E6]/70 pb-2">
-                    <dt className="text-[#527283]">
-                      GST{' '}
-                      {priceBreakup?.gstPaise != null && priceBreakup?.gstRateBps
-                        ? `(${formatBpsAsPercent(priceBreakup.gstRateBps)})`
-                        : ''}
-                    </dt>
-                    <dd className="tabular-nums font-medium text-[#002235]">
-                      {priceBreakup?.gstPaise != null
-                        ? formatInrFromPaise(priceBreakup.gstPaise)
-                        : 'Pending pricing config'}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between pt-2 text-sm font-semibold">
-                    <dt className="text-[#002235]">Total (INR)</dt>
-                    <dd className="tabular-nums text-[#003049]">
-                      {formatInrFromPaise(priceBreakup?.finalTotalPaise)}
-                    </dd>
-                  </div>
-                </dl>
-              ) : (
-                <p className="leading-relaxed text-[#527283]">
-                  Itemized pricing will appear here once rates are confirmed for this piece.
-                </p>
-              )}
-            </div>
-          </AccordionBody>
-        </div>
-      </section>
-
-      {/* Secondary Accordions: Certification + Care/Policy */}
-      <section className="divide-y divide-[#DBE2E6] border-y border-[#DBE2E6]">
-        <div>
-          <button
-            type="button"
-            onClick={() => setOpenCertAcc((v) => !v)}
-            aria-expanded={openCertAcc}
-            className="flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left"
-          >
-            <span className="font-display text-xl font-normal text-[#002235]">
-              Certified Quality &amp; Hallmarking
-            </span>
-            <ChevronDown
-              className={`h-4 w-4 text-[#527283] transition-transform duration-200 ${openCertAcc ? 'rotate-180' : ''}`}
-            />
-          </button>
-          <AccordionBody open={openCertAcc}>
-            <div className="space-y-3 pb-5 text-xs leading-relaxed text-[#527283]">
-              {hasAnyVerifiedCert ? (
-                <ul className="space-y-1.5 text-[#002235]">
-                  {product.certifications.hasIgiCert && <li>· Verified IGI Lab-Grown Diamond Certificate</li>}
-                  {product.certifications.hasSglCert && <li>· Verified SGL Lab-Grown Diamond Certificate</li>}
-                  {product.certifications.bisHallmarkCode && (
-                    <li>· BIS Hallmark Code: {product.certifications.bisHallmarkCode}</li>
-                  )}
-                </ul>
-              ) : (
-                <p>
-                  Every eligible piece is accompanied by verified laboratory grading and hallmark documentation attached at dispatch.
-                </p>
-              )}
-              <Link
-                href="/certificates"
-                className="inline-block font-medium text-[#003049] underline underline-offset-4 hover:text-[#002235]"
+      {/* 3. BELOW-THE-FOLD: Style 4 — Balanced Solid White Bento (Full-Width Primary Band) */}
+      <div className="relative left-1/2 w-screen -translate-x-1/2 overflow-x-clip bg-[var(--color-primary)]">
+        <div className="mx-auto max-w-[1440px] space-y-6 px-6 py-12 sm:px-10 sm:py-16 lg:px-12 xl:px-16">
+          {/* Top Tier: Left Tall Card (Product Details) + Right Two Stacked Cards */}
+          <section className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-[1.1fr_0.9fr]">
+            {/* Left Tall Card: Product Details */}
+            <div className="flex h-full flex-col rounded-2xl border border-white/80 bg-white shadow-lg shadow-black/15">
+              <button
+                type="button"
+                onClick={() => setOpenDetails((v) => !v)}
+                aria-expanded={openDetails}
+                className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-5 text-left sm:px-7"
               >
-                View Sample Certificate Guide →
-              </Link>
-            </div>
-          </AccordionBody>
-        </div>
+                <h2 className="font-display text-2xl font-normal text-[var(--color-primary)]">
+                  Product Details
+                </h2>
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 text-[var(--color-primary)] opacity-60 transition-transform duration-200 ${
+                    openDetails ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+              <AccordionBody open={openDetails}>
+                <div className="space-y-5 border-t border-slate-200/80 px-5 py-5 text-xs sm:px-7 sm:py-6">
+                  {selectedVariant && (
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="text-slate-500">SKU</span>
+                      <span className="tabular-nums font-sans font-medium text-[var(--color-primary)]">
+                        {selectedVariant.sku}
+                      </span>
+                    </div>
+                  )}
 
-        <div>
-          <button
-            type="button"
-            onClick={() => setOpenPolicyAcc((v) => !v)}
-            aria-expanded={openPolicyAcc}
-            className="flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left"
-          >
-            <span className="font-display text-xl font-normal text-[#002235]">
+                  {metalDetails.length > 0 && (
+                    <div className={selectedVariant ? 'border-t border-slate-200/80 pt-5' : ''}>
+                      <p className="mb-3 font-sans text-[10.5px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                        Metal
+                      </p>
+                      <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
+                        {metalDetails.map((row) => (
+                          <div key={row.label} className="flex flex-col gap-0.5">
+                            <dt className="text-slate-500">{row.label}</dt>
+                            <dd className="tabular-nums font-medium text-[var(--color-primary)]">
+                              {row.value}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  )}
+
+                  {diamondDetails.length > 0 && (
+                    <div className="border-t border-slate-200/80 pt-5">
+                      <p className="mb-3 font-sans text-[10.5px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                        Diamond
+                      </p>
+                      <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
+                        {diamondDetails.map((row) => (
+                          <div key={row.label} className="flex flex-col gap-0.5">
+                            <dt className="text-slate-500">{row.label}</dt>
+                            <dd className="tabular-nums font-medium text-[var(--color-primary)]">
+                              {row.value}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  )}
+                </div>
+              </AccordionBody>
+            </div>
+
+            {/* Right Column: Two Stacked White Cards Matching Left Height */}
+            <div className="flex h-full flex-col gap-6">
+              {/* Top Right Card: Price & Tax Breakup */}
+              <div
+                ref={breakupRef}
+                className="flex flex-1 flex-col rounded-2xl border border-white/80 bg-white shadow-lg shadow-black/15"
+              >
+                <button
+                  type="button"
+                  onClick={() => setBreakupOpen((v) => !v)}
+                  aria-expanded={breakupOpen}
+                  className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-5 text-left sm:px-7"
+                >
+                  <h2 className="font-display text-2xl font-normal text-[var(--color-primary)]">
+                    Price &amp; Tax Breakup
+                  </h2>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-[var(--color-primary)] opacity-60 transition-transform duration-200 ${
+                      breakupOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+                <AccordionBody open={breakupOpen}>
+                  <div className="border-t border-slate-200/80 px-5 py-5 text-xs sm:px-7">
+                    {isCalculated ? (
+                      <dl className="space-y-3">
+                        {hasFlatPriceOnly ? (
+                          <div className="flex items-center justify-between gap-4">
+                            <dt className="text-slate-500">Base Jewellery Price</dt>
+                            <dd className="tabular-nums font-medium text-[var(--color-primary)]">
+                              {formatInrFromPaise(
+                                priceBreakup?.subtotalPaise ?? priceBreakup?.diamondPricePaise
+                              )}
+                            </dd>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="flex items-center justify-between gap-4">
+                              <dt className="text-slate-500">Metal Value</dt>
+                              <dd className="tabular-nums font-medium text-[var(--color-primary)]">
+                                {formatInrFromPaise(priceBreakup?.metalPricePaise)}
+                              </dd>
+                            </div>
+                            <div className="flex items-center justify-between gap-4">
+                              <dt className="text-slate-500">Diamond Value</dt>
+                              <dd className="tabular-nums font-medium text-[var(--color-primary)]">
+                                {formatInrFromPaise(priceBreakup?.diamondPricePaise)}
+                              </dd>
+                            </div>
+                            <div className="flex items-center justify-between gap-4">
+                              <dt className="text-slate-500">Making Charges</dt>
+                              <dd className="tabular-nums font-medium text-[var(--color-primary)]">
+                                {formatInrFromPaise(priceBreakup?.makingChargePaise)}
+                              </dd>
+                            </div>
+                          </>
+                        )}
+                        <div className="flex items-center justify-between gap-4">
+                          <dt className="text-slate-500">Taxable Value</dt>
+                          <dd className="tabular-nums font-medium text-[var(--color-primary)]">
+                            {formatInrFromPaise(
+                              priceBreakup?.subtotalPaise ?? priceBreakup?.finalTotalPaise
+                            )}
+                          </dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-4">
+                          <dt className="text-slate-500">
+                            GST{' '}
+                            {priceBreakup?.gstPaise != null && priceBreakup?.gstRateBps
+                              ? `(${formatBpsAsPercent(priceBreakup.gstRateBps)})`
+                              : ''}
+                          </dt>
+                          <dd className="tabular-nums font-medium text-slate-500">
+                            {priceBreakup?.gstPaise != null
+                              ? formatInrFromPaise(priceBreakup.gstPaise)
+                              : 'Pending pricing config'}
+                          </dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-4 border-t border-slate-200/80 pt-3.5 text-sm font-semibold">
+                          <dt className="text-[var(--color-primary)]">Total (INR)</dt>
+                          <dd className="tabular-nums text-[var(--color-primary)]">
+                            {formatInrFromPaise(priceBreakup?.finalTotalPaise)}
+                          </dd>
+                        </div>
+                      </dl>
+                    ) : (
+                      <p className="leading-relaxed text-slate-600">
+                        Itemized pricing will appear here once rates are confirmed for this piece.
+                      </p>
+                    )}
+                  </div>
+                </AccordionBody>
+              </div>
+
+              {/* Bottom Right Card: Certified Quality & Hallmarking */}
+              <div className="flex flex-1 flex-col rounded-2xl border border-white/80 bg-white shadow-lg shadow-black/15">
+                <button
+                  type="button"
+                  onClick={() => setOpenCertAcc((v) => !v)}
+                  aria-expanded={openCertAcc}
+                  className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-5 text-left sm:px-7"
+                >
+                  <h2 className="font-display text-2xl font-normal text-[var(--color-primary)]">
+                    Certified Quality &amp; Hallmarking
+                  </h2>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-[var(--color-primary)] opacity-60 transition-transform duration-200 ${
+                      openCertAcc ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+                <AccordionBody open={openCertAcc}>
+                  <div className="flex flex-col justify-between gap-4 border-t border-slate-200/80 px-5 py-5 text-xs leading-relaxed text-slate-600 sm:px-7">
+                    {hasAnyVerifiedCert ? (
+                      <ul className="space-y-2 text-[var(--color-primary)]">
+                        {product.certifications.hasIgiCert && (
+                          <li className="flex items-center gap-2">
+                            <ShieldCheck className="h-4 w-4 shrink-0 stroke-[1.6] text-[var(--color-primary)] opacity-75" />
+                            <span>Verified IGI Lab-Grown Diamond Certificate</span>
+                          </li>
+                        )}
+                        {product.certifications.hasSglCert && (
+                          <li className="flex items-center gap-2">
+                            <ShieldCheck className="h-4 w-4 shrink-0 stroke-[1.6] text-[var(--color-primary)] opacity-75" />
+                            <span>Verified SGL Lab-Grown Diamond Certificate</span>
+                          </li>
+                        )}
+                        {product.certifications.bisHallmarkCode && (
+                          <li className="flex items-center gap-2">
+                            <ShieldCheck className="h-4 w-4 shrink-0 stroke-[1.6] text-[var(--color-primary)] opacity-75" />
+                            <span>BIS Hallmark Code: {product.certifications.bisHallmarkCode}</span>
+                          </li>
+                        )}
+                      </ul>
+                    ) : (
+                      <p className="text-slate-600">
+                        Every eligible piece is accompanied by verified laboratory grading and
+                        hallmark documentation attached at dispatch.
+                      </p>
+                    )}
+                    <Link
+                      href="/certificates"
+                      className="inline-block w-fit font-medium text-[var(--color-primary)] underline decoration-slate-300 underline-offset-4 transition-colors hover:decoration-current"
+                    >
+                      View Sample Certificate Guide →
+                    </Link>
+                  </div>
+                </AccordionBody>
+              </div>
+            </div>
+          </section>
+
+          {/* Bottom Tier: Single Full-Width Horizontal Solid White Card */}
+          <section className="rounded-2xl border border-white/80 bg-white p-5 shadow-lg shadow-black/15 sm:p-7">
+            <h2 className="font-display text-2xl font-normal text-[var(--color-primary)]">
               Care, Shipping &amp; Return Policy
-            </span>
-            <ChevronDown
-              className={`h-4 w-4 text-[#527283] transition-transform duration-200 ${openPolicyAcc ? 'rotate-180' : ''}`}
-            />
-          </button>
-          <AccordionBody open={openPolicyAcc}>
-            <div className="space-y-2 pb-5 text-xs leading-relaxed text-[#527283]">
-              <p>
-                Free insured delivery across serviceable Indian pincodes in tamper-evident packaging. Store pieces separately inside a soft pouch and clean gently with lukewarm water.
+            </h2>
+            <div className="mt-3 flex flex-col gap-3 border-t border-slate-200/80 pt-3.5 text-xs leading-relaxed text-slate-600 md:flex-row md:items-center md:justify-between md:gap-8">
+              <p className="max-w-3xl text-slate-600">
+                Free insured delivery across serviceable Indian pincodes in tamper-evident
+                packaging. Store pieces separately inside a soft pouch and clean gently with
+                lukewarm water.
               </p>
               <Link
                 href="/policies/returns-exchange"
-                className="inline-block font-medium text-[#003049] underline underline-offset-4 hover:text-[#002235]"
+                className="w-fit shrink-0 font-medium text-[var(--color-primary)] underline decoration-slate-300 underline-offset-4 transition-colors hover:decoration-current"
               >
                 Read full Return &amp; Exchange Policy →
               </Link>
             </div>
-          </AccordionBody>
+          </section>
         </div>
-      </section>
+      </div>
 
-      {/* 4. What's In The Package (3-Card Unboxing Strip on Soft Tinted Band) */}
+      {/* 4. What's In The Package (Full-Width Pure White Band) */}
       <ScrollReveal variant="fade-up">
-      <section
-        style={{
-          backgroundColor: 'color-mix(in srgb, var(--color-primary) 4%, var(--color-secondary))',
-        }}
-        className="rounded-2xl border border-[var(--color-hairline)] px-5 py-12 sm:px-8 sm:py-16"
-      >
-        <div className="mb-8 text-center">
-          <p className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[var(--color-primary)]/60">
-            Unboxing Experience
-          </p>
-          <h2 className="mt-1.5 font-display text-2xl font-normal text-[var(--color-primary)] sm:text-3xl">
-            What&apos;s In The Package
-          </h2>
-        </div>
-        <div className="grid grid-cols-1 items-stretch gap-5 sm:grid-cols-3">
-          {[
-            {
-              icon: Package,
-              title: 'Signature Calliro Jewellery Box',
-              desc: 'Cushioned keepsake box built for safekeeping and effortless gifting.',
-            },
-            {
-              icon: Feather,
-              title: 'Soft Velvet Polishing Cloth',
-              desc: 'Lint-free cloth to preserve lab-grown diamond sparkle and gold luster.',
-            },
-            {
-              icon: Award,
-              title: 'Authenticity Certificate & Care Card',
-              desc: 'Documented grading record along with everyday care instructions.',
-            },
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.title}
-                className="flex h-full flex-col rounded-xl border border-[var(--color-hairline)] bg-[var(--color-secondary)] p-6 shadow-sm"
-              >
-                <span
-                  style={{
-                    backgroundColor: 'color-mix(in srgb, var(--color-primary) 7%, var(--color-secondary))',
-                  }}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--color-primary)]"
+      <section className="relative left-1/2 w-screen -translate-x-1/2 overflow-x-clip bg-white">
+        <div className="mx-auto max-w-[1440px] px-6 py-14 sm:px-10 sm:py-16 lg:px-12 lg:py-20 xl:px-16">
+          <div className="mb-8 text-center">
+            <p className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[var(--color-primary)]/60">
+              Unboxing Experience
+            </p>
+            <h2 className="mt-1.5 font-display text-2xl font-normal text-[var(--color-primary)] sm:text-3xl">
+              What&apos;s In The Package
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-3 lg:gap-7">
+            {[
+              {
+                icon: Package,
+                title: 'Signature Calliro Jewellery Box',
+                desc: 'Cushioned keepsake box built for safekeeping and effortless gifting.',
+              },
+              {
+                icon: Feather,
+                title: 'Soft Velvet Polishing Cloth',
+                desc: 'Lint-free cloth to preserve lab-grown diamond sparkle and gold luster.',
+              },
+              {
+                icon: Award,
+                title: 'Authenticity Certificate & Care Card',
+                desc: 'Documented grading record along with everyday care instructions.',
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/75 bg-white p-6 shadow-[0_2px_12px_rgba(0,0,0,0.03)] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[var(--color-primary)]/25 hover:shadow-xl hover:shadow-slate-900/[0.06] sm:p-7 lg:p-8 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                 >
-                  <Icon className="h-5 w-5 stroke-[1.5]" />
-                </span>
-                <h3 className="mt-4 font-display text-xl font-normal text-[var(--color-primary)]">
-                  {item.title}
-                </h3>
-                <p className="mt-1.5 font-sans text-xs leading-relaxed text-[var(--color-primary)]/70 sm:text-[13px]">
-                  {item.desc}
-                </p>
-              </div>
-            );
-          })}
+                  <span
+                    style={{
+                      backgroundColor: 'color-mix(in srgb, var(--color-primary) 7%, var(--color-secondary))',
+                    }}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--color-primary)] transition-transform duration-300 ease-out group-hover:-translate-y-0.5 group-hover:scale-110 motion-reduce:transform-none motion-reduce:transition-none"
+                  >
+                    <Icon className="h-5 w-5 stroke-[1.5] transition-transform duration-300 ease-out group-hover:rotate-3 motion-reduce:transform-none motion-reduce:transition-none" />
+                  </span>
+                  <h3 className="mt-6 font-display text-xl font-normal text-[var(--color-primary)]">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2.5 font-sans text-xs leading-relaxed text-[var(--color-primary)]/70 sm:text-[13px]">
+                    {item.desc}
+                  </p>
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left scale-x-0 bg-[var(--color-primary)]/75 transition-transform duration-300 ease-out group-hover:scale-x-100 motion-reduce:hidden"
+                  />
+                </div>
+              );
+            })}
+          </div>
         </div>
       </section>
       </ScrollReveal>
@@ -1684,323 +2959,169 @@ export function PdpView({
         );
       })()}
 
-      {/* 6. Our Craftsmanship Process (Spacious 3-Column Grid with Circular Badges) */}
-      <ScrollReveal variant="fade-up">
-      <section>
-        <div className="mb-8">
-          <p className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[var(--color-primary)]/60">
-            From Sketch to Keepsake
-          </p>
-          <h2 className="mt-1.5 font-display text-2xl font-normal text-[var(--color-primary)] sm:text-3xl">
-            Our Craftsmanship Process
-          </h2>
-        </div>
-        <div className="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
-          {CRAFTSMANSHIP_STEPS.map((step) => (
-            <div
-              key={step.num}
-              className="flex h-full flex-col rounded-xl border border-[var(--color-hairline)] bg-[var(--color-secondary)] p-6"
-            >
-              <span
-                style={{
-                  backgroundColor: 'color-mix(in srgb, var(--color-primary) 6%, var(--color-secondary))',
-                }}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--color-primary)]/20 tabular-nums font-display text-base text-[var(--color-primary)]"
-              >
-                {step.num}
-              </span>
-              <h3 className="mt-4 font-sans text-sm font-semibold text-[var(--color-primary)]">
-                {step.title}
-              </h3>
-              <p className="mt-1.5 font-sans text-xs leading-relaxed text-[var(--color-primary)]/70 sm:text-[13px]">
-                {step.desc}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-      </ScrollReveal>
+      {/* 6. Our Craftsmanship Process (Option 1: Connected Scroll-Driven Timeline Rail) */}
+      <CraftsmanshipTimeline steps={CRAFTSMANSHIP_STEPS} />
 
-      {/* 7. Lab-Grown vs. Mined Diamonds Comparison Table (Soft Tinted Band) */}
-      <ScrollReveal variant="fade-up">
-      <section
-        style={{
-          backgroundColor: 'color-mix(in srgb, var(--color-primary) 4%, var(--color-secondary))',
-        }}
-        className="rounded-2xl border border-[var(--color-hairline)] px-5 py-12 sm:px-8 sm:py-16"
-      >
-        <div className="mb-8">
-          <p className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[var(--color-primary)]/60">
-            Diamond Guide
-          </p>
-          <h2 className="mt-1.5 font-display text-2xl font-normal text-[var(--color-primary)] sm:text-3xl">
-            Lab-Grown vs. Mined Diamonds
-          </h2>
-        </div>
-        {/* Desktop / Tablet (sm+): 3-Column Comparison Table */}
-        <div className="hidden overflow-x-auto rounded-xl border border-[var(--color-hairline)] bg-[var(--color-secondary)] sm:block">
-          <table className="w-full min-w-[540px] border-collapse text-left font-sans text-xs sm:text-sm">
-            <thead>
-              <tr className="text-[var(--color-primary)]">
-                <th className="border-b border-[var(--color-hairline)] px-5 py-4 font-medium">
-                  Attribute
-                </th>
-                <th
-                  style={{
-                    backgroundColor: 'color-mix(in srgb, var(--color-primary) 6%, var(--color-secondary))',
-                  }}
-                  className="border-t-2 border-t-[var(--color-primary)] border-b border-[var(--color-hairline)] px-5 py-4 font-semibold text-[var(--color-primary)]"
-                >
-                  Calliro Lab-Grown Diamond
-                </th>
-                <th className="border-b border-[var(--color-hairline)] px-5 py-4 font-medium text-[var(--color-primary)]/65">
-                  Mined Diamond
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--color-hairline)]">
-              {COMPARISON_ROWS.map((row) => (
-                <tr key={row.feature}>
-                  <td className="px-5 py-4 font-medium text-[var(--color-primary)]">{row.feature}</td>
-                  <td
-                    style={{
-                      backgroundColor: 'color-mix(in srgb, var(--color-primary) 5%, var(--color-secondary))',
-                    }}
-                    className="px-5 py-4 text-[var(--color-primary)]"
-                  >
-                    <span className="inline-flex items-start gap-2">
-                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]" />
-                      <span>{row.lab}</span>
-                    </span>
-                  </td>
-                  <td className="px-5 py-4 text-[var(--color-primary)]/70">{row.mined}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {/* 7. Lab-Grown vs. Mined Diamonds Comparison (Option 1: Elevated Center Pillar) */}
+      <DiamondComparisonSection rows={COMPARISON_ROWS} />
 
-        {/* Mobile (<sm): Side-by-Side Attribute Cards — Zero Cutoff, Zero Sideways Scroll */}
-        <div className="space-y-3 sm:hidden">
-          {COMPARISON_ROWS.map((row) => (
-            <div
-              key={row.feature}
-              className="overflow-hidden rounded-xl border border-[var(--color-hairline)] bg-[var(--color-secondary)]"
-            >
-              <div className="border-b border-[var(--color-hairline)] px-3.5 py-2.5">
-                <p className="font-sans text-[12px] font-semibold leading-snug text-[var(--color-primary)]">
-                  {row.feature}
-                </p>
-              </div>
-              <div className="grid grid-cols-2 divide-x divide-[var(--color-hairline)]">
-                <div
-                  style={{
-                    backgroundColor: 'color-mix(in srgb, var(--color-primary) 5%, var(--color-secondary))',
-                  }}
-                  className="border-t-2 border-t-[var(--color-primary)] p-3"
-                >
-                  <p className="mb-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--color-primary)]">
-                    Calliro Lab-Grown
-                  </p>
-                  <p className="flex items-start gap-1.5 font-sans text-[11.5px] leading-snug text-[var(--color-primary)]">
-                    <Check className="mt-0.5 h-3 w-3 shrink-0 text-[var(--color-primary)]" />
-                    <span>{row.lab}</span>
-                  </p>
-                </div>
-                <div className="p-3">
-                  <p className="mb-1.5 font-sans text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--color-primary)]/60">
-                    Mined Diamond
-                  </p>
-                  <p className="font-sans text-[11.5px] leading-snug text-[var(--color-primary)]/70">
-                    {row.mined}
-                  </p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-      </ScrollReveal>
+      {/* 8. Customer Reviews Section (Option 1: Split Summary & Editorial Ledger) */}
+      <CustomerReviewsLedger
+        reviews={reviews}
+        reviewCount={reviewCount}
+        averageRating={averageRating}
+        onWriteReview={() => setReviewModalOpen(true)}
+      />
 
-      {/* 8. Customer Reviews Section */}
-      <section id="reviews" className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-secondary)] p-6 sm:p-8">
-        {reviews.length === 0 ? (
-          <div
-            style={{
-              backgroundColor: 'color-mix(in srgb, var(--color-primary) 4%, var(--color-secondary))',
-            }}
-            className="rounded-2xl border border-[var(--color-hairline)] px-6 py-10 text-center"
-          >
-            <h2 className="font-display text-2xl font-normal text-[var(--color-primary)] sm:text-3xl">
-              Customer Reviews
-            </h2>
-            <div className="mt-4 flex items-center justify-center gap-1" aria-hidden="true">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Star key={i} className="h-5 w-5 text-[var(--color-primary)]/30" />
-              ))}
-            </div>
-            <p className="mt-3 font-sans text-sm text-[var(--color-primary)]/70">
-              Be the first to review this piece
-            </p>
-            <div className="mt-5 flex justify-center">
-              <Button variant="outline" size="sm" onClick={() => setReviewModalOpen(true)}>
-                Write a Review
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <>
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--color-hairline)] pb-5">
-              <div>
-                <h2 className="font-display text-2xl font-normal text-[var(--color-primary)] sm:text-3xl">
-                  Customer Reviews
-                </h2>
-                <p className="mt-1 flex items-center gap-1.5 font-sans text-xs text-[var(--color-primary)]/70">
-                  <Star className="h-3.5 w-3.5 fill-[var(--color-primary)] text-[var(--color-primary)]" />
-                  <span className="tabular-nums font-semibold text-[var(--color-primary)]">
-                    {averageRating.toFixed(1)}
-                  </span>
-                  <span>based on {reviewCount} verified {reviewCount === 1 ? 'review' : 'reviews'}</span>
-                </p>
-              </div>
-              <Button variant="outline" size="sm" onClick={() => setReviewModalOpen(true)}>
-                Write a Review
-              </Button>
-            </div>
-
-            <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-              {reviews.map((rev) => (
-                <article
-                  key={rev.id}
-                  style={{
-                    backgroundColor: 'color-mix(in srgb, var(--color-primary) 3%, var(--color-secondary))',
-                  }}
-                  className="rounded-lg border border-[var(--color-hairline)] p-5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-0.5">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Star
-                          key={i}
-                          className={`h-3.5 w-3.5 ${
-                            i < rev.rating ? 'fill-[var(--color-primary)] text-[var(--color-primary)]' : 'text-[var(--color-primary)]/25'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    <span className="font-sans text-[11px] text-[var(--color-primary)]/65">{rev.customerName}</span>
-                  </div>
-                  {rev.title && (
-                    <h3 className="mt-2 font-sans text-xs font-semibold text-[var(--color-primary)]">
-                      {rev.title}
-                    </h3>
-                  )}
-                  <p className="mt-1 font-sans text-xs leading-relaxed text-[var(--color-primary)]/75">{rev.body}</p>
-                  {rev.adminReply && (
-                    <p className="mt-3 border-l-2 border-[var(--color-primary)] pl-3 font-sans text-[11px] text-[var(--color-primary)]">
-                      Calliro Team: {rev.adminReply}
-                    </p>
-                  )}
-                </article>
-              ))}
-            </div>
-          </>
-        )}
-      </section>
-
-      {/* 9. From the Same Collection / Similar Pieces (Unified ProductCard) */}
+      {/* 9. From the Same Collection / Similar Pieces (Scattered Entrance + Spotlight Hover) */}
       {product.relatedProducts.length > 0 && (
-        <section className="border-t border-[#DBE2E6] pt-12">
-          <h2 className="mb-7 font-display text-3xl font-normal text-[#002235]">
-            From the Same Collection
-          </h2>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-12">
-            {product.relatedProducts.map((rp) => {
-              const cardItem: ProductListItem = {
-                id: rp.id,
-                name: rp.name,
-                slug: rp.slug,
-                shortDescription: null,
-                category: rp.category,
-                collection: null,
-                occasion: rp.occasion,
-                gender: null,
-                isReadyToShip: rp.isReadyToShip,
-                isFeatured: false,
-                isDemo: rp.isDemo,
-                status: 'active',
-                certifications: { hasIgiCert: false, hasSglCert: false, bisHallmarkCode: null },
-                primaryImage: rp.primaryImage,
-                defaultVariant: rp.defaultVariant
-                  ? {
-                      id: rp.defaultVariant.id ?? 0,
-                      sku: rp.defaultVariant.sku ?? '',
-                      metalType: rp.defaultVariant.metalType ?? '',
-                      metalPurity: rp.defaultVariant.metalPurity,
-                      diamondCarat: rp.defaultVariant.diamondCarat,
-                      diamondShape: rp.defaultVariant.diamondShape,
-                      stockQty: rp.defaultVariant.stockQty ?? 0,
-                    }
-                  : null,
-                availablePurities: rp.defaultVariant ? [rp.defaultVariant.metalPurity] : [],
-                availableShapes: rp.defaultVariant?.diamondShape ? [rp.defaultVariant.diamondShape] : [],
-                caratRange: null,
-                priceBreakup: rp.priceBreakup,
-                displayPricePaise: rp.priceBreakup?.finalTotalPaise ?? null,
-              };
-              return <ProductCard key={rp.id} product={cardItem} />;
-            })}
-          </div>
-        </section>
+        <RelatedCollectionSpotlight relatedProducts={product.relatedProducts} />
       )}
 
-      {/* 10. Product FAQs Accordion (single CMS-controlled instance on Soft Tinted Band) */}
+      {/* 10. Product FAQs Accordion (Full-Width Secondary/White Band — Editorial Split) */}
       {showFaqSection && (
         <section
           data-section-id={faqSection?.id || 'pdp-faq'}
           data-section-type={faqSection?.type || 'faq_accordion'}
           data-section-label={faqSection?.label || 'FAQ Accordion'}
-          style={{
-            backgroundColor: 'color-mix(in srgb, var(--color-primary) 4%, var(--color-secondary))',
-          }}
-          className="rounded-2xl border border-[var(--color-hairline)] px-5 py-12 sm:px-8 sm:py-16"
+          className="relative left-1/2 w-screen -translate-x-1/2 overflow-x-clip bg-[var(--color-secondary)]"
         >
-          <h2 className="mb-5 font-display text-2xl font-normal text-[var(--color-primary)] sm:text-3xl">
-            {faqSection?.heading || 'Frequently Asked Questions'}
-          </h2>
-          <div className="divide-y divide-[var(--color-hairline)] border-y border-[var(--color-hairline)]">
-            {displayFaqs.map((faq) => {
-              const isOpen = openFaqId === faq.id;
-              return (
-                <div key={faq.id}>
-                  <button
-                    type="button"
-                    onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
-                    aria-expanded={isOpen}
-                    className="flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left"
-                  >
-                    <span className="font-sans text-sm font-medium text-[var(--color-primary)]">
-                      {faq.question}
-                    </span>
-                    <ChevronDown
-                      className={`h-4 w-4 shrink-0 text-[var(--color-primary)]/60 transition-transform duration-200 ${
-                        isOpen ? 'rotate-180' : ''
-                      }`}
-                    />
-                  </button>
-                  <AccordionBody open={isOpen}>
-                    <p className="pb-4 font-sans text-xs leading-relaxed text-[var(--color-primary)]/75">
-                      {faq.answer}
-                    </p>
-                  </AccordionBody>
+          <div className="mx-auto max-w-[1440px] px-6 py-16 sm:px-10 sm:py-20 lg:px-12 lg:py-24 xl:px-16">
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14 xl:gap-20">
+              {/* Left Editorial Heading Column (Sticky on Desktop) */}
+              <div className="lg:col-span-4 lg:sticky lg:top-28 lg:self-start">
+                <div className="mb-3 flex items-center gap-3">
+                  <span className="h-px w-8 bg-[var(--color-primary)]/35" aria-hidden="true" />
+                  <p className="font-sans text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--color-primary)]/60">
+                    Questions &amp; Care
+                  </p>
                 </div>
-              );
-            })}
+                <h2 className="font-display text-3xl font-normal leading-[1.12] tracking-tight text-[var(--color-primary)] sm:text-4xl">
+                  {faqSection?.heading || 'Frequently Asked Questions'}
+                </h2>
+                <p className="mt-4 max-w-sm font-sans text-sm leading-relaxed text-[var(--color-primary)]/68">
+                  Everything you need to know about our lab-grown diamonds, certification,
+                  insured delivery, and lifelong care.
+                </p>
+
+                {/* Desktop Contact-Support Footer */}
+                <div className="mt-10 hidden border-t border-[var(--color-hairline)] pt-7 lg:block">
+                  <p className="font-display text-xl font-normal text-[var(--color-primary)]">
+                    Still have a question?
+                  </p>
+                  <p className="mt-2 max-w-xs font-sans text-xs leading-relaxed text-[var(--color-primary)]/65">
+                    Our specialists are happy to assist with sizing, grading reports, and
+                    custom requests.
+                  </p>
+                  <Link
+                    href="/contact"
+                    className="group mt-5 inline-flex items-center gap-2 rounded-full border border-[var(--color-primary)] bg-[var(--color-primary)] px-5 py-2.5 font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--color-secondary)] transition-all duration-200 hover:-translate-y-0.5 hover:opacity-92 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40 focus-visible:ring-offset-2"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5 stroke-[1.75]" />
+                    <span>Contact Concierge</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 stroke-[1.85] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                  </Link>
+                </div>
+              </div>
+
+              {/* Right Editorial Accordion Column */}
+              <div className="lg:col-span-8">
+                <div className="border-t border-[var(--color-hairline)]">
+                  {displayFaqs.map((faq, idx) => {
+                    const isOpen = openFaqId === faq.id;
+                    const faqNumber = String(idx + 1).padStart(2, '0');
+                    return (
+                      <div
+                        key={faq.id}
+                        className={`border-b border-[var(--color-hairline)] border-l-2 transition-colors duration-300 ${
+                          isOpen
+                            ? 'border-l-[var(--color-primary)] bg-[var(--color-primary)]/[0.03]'
+                            : 'border-l-transparent hover:bg-[var(--color-primary)]/[0.02]'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
+                          aria-expanded={isOpen}
+                          aria-controls={`pdp-faq-panel-${faq.id}`}
+                          className="group flex w-full cursor-pointer items-center gap-4 px-3 py-5 text-left transition-colors sm:gap-6 sm:px-5 sm:py-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-primary)]/30"
+                        >
+                          <span
+                            className={`w-6 shrink-0 font-display text-sm tabular-nums transition-colors duration-200 sm:w-7 sm:text-[15px] ${
+                              isOpen
+                                ? 'text-[var(--color-primary)]'
+                                : 'text-[var(--color-primary)]/40 group-hover:text-[var(--color-primary)]/75'
+                            }`}
+                          >
+                            {faqNumber}
+                          </span>
+
+                          <span className="flex-1 font-sans text-[15px] font-medium leading-snug text-[var(--color-primary)] sm:text-base">
+                            {faq.question}
+                          </span>
+
+                          <span
+                            aria-hidden="true"
+                            className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-all duration-300 sm:h-9 sm:w-9 ${
+                              isOpen
+                                ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-secondary)]'
+                                : 'border-[var(--color-hairline)] bg-[var(--color-secondary)] text-[var(--color-primary)] group-hover:border-[var(--color-primary)]/45'
+                            }`}
+                          >
+                            <span className="absolute h-[1.5px] w-3 rounded-full bg-current transition-transform duration-300" />
+                            <span
+                              className={`absolute h-3 w-[1.5px] rounded-full bg-current transition-all duration-300 ${
+                                isOpen ? 'rotate-90 scale-y-0 opacity-0' : 'rotate-0 scale-y-100 opacity-100'
+                              }`}
+                            />
+                          </span>
+                        </button>
+
+                        <AccordionBody open={isOpen}>
+                          <div
+                            id={`pdp-faq-panel-${faq.id}`}
+                            role="region"
+                            className="pl-[3.25rem] pr-6 pb-6 sm:pl-[4.25rem] sm:pr-14 sm:pb-7"
+                          >
+                            <p className="max-w-2xl font-sans text-sm leading-[1.78] text-[var(--color-primary)]/76">
+                              {faq.answer}
+                            </p>
+                          </div>
+                        </AccordionBody>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Mobile & Tablet Contact-Support Footer */}
+                <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-[var(--color-hairline)] pt-7 sm:flex-row sm:items-center lg:hidden">
+                  <div>
+                    <p className="font-display text-xl font-normal text-[var(--color-primary)]">
+                      Still have a question?
+                    </p>
+                    <p className="mt-1 font-sans text-xs leading-relaxed text-[var(--color-primary)]/65">
+                      Our specialists are happy to assist with sizing, grading reports, and
+                      custom requests.
+                    </p>
+                  </div>
+                  <Link
+                    href="/contact"
+                    className="group inline-flex shrink-0 items-center gap-2 rounded-full border border-[var(--color-primary)] bg-[var(--color-primary)] px-5 py-2.5 font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--color-secondary)] transition-all duration-200 hover:opacity-92"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5 stroke-[1.75]" />
+                    <span>Contact Concierge</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 stroke-[1.85]" />
+                  </Link>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
       )}
 
-      <RecentlyViewed currentSlug={product.slug} />
+      <div className="pt-4">
+        <RecentlyViewed currentSlug={product.slug} />
+      </div>
 
       {/* 11. Sticky Bottom Buy Bar (Desktop & Mobile) */}
       {showStickyBar && isCalculated && (

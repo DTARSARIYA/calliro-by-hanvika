@@ -647,3 +647,19 @@ body.no-scrollbar {
     animation: none !important;
   }
 }
+
+@keyframes calliro-pearl-sheen {
+  0% { transform: translate3d(-120%, 0, 0); }
+  100% { transform: translate3d(220%, 0, 0); }
+}
+
+.calliro-pearl-sheen {
+  animation: calliro-pearl-sheen 6.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calliro-pearl-sheen {
+    animation: none !important;
+    display: none !important;
+  }
+}
