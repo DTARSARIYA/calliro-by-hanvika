@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Link from '@/compat/link';
-import { BadgeCheck, LockKeyhole, PackageCheck, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
+import { BadgeCheck, LockKeyhole, PackageCheck, RefreshCw, ShieldCheck, Trash2, X } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -94,7 +94,7 @@ export default function CartPage() {
                 ))}
               </div>
 
-              <aside className="space-y-4 border border-hairline bg-[#faf9f7] p-5 self-start sm:p-6">
+              <aside className="space-y-4 self-start rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] p-5 sm:p-6">
                 <h2 className="font-display text-2xl text-ink">Order Summary</h2>
                 <dl className="space-y-2 text-xs">
                   <div className="flex justify-between">
@@ -109,6 +109,16 @@ export default function CartPage() {
                     <dt className="text-stone">Making Charges</dt>
                     <dd className="tabular-nums text-ink">{formatInrFromPaise(cart.totals?.makingSubtotalPaise)}</dd>
                   </div>
+                  {(cart.totals?.discountPaise ?? 0) > 0 && (
+                    <div className="flex justify-between text-green-700">
+                      <dt className="font-medium">
+                        Coupon Discount{cart.couponCode ? ` (${cart.couponCode})` : ''}
+                      </dt>
+                      <dd className="tabular-nums font-medium">
+                        −{formatInrFromPaise(cart.totals?.discountPaise)}
+                      </dd>
+                    </div>
+                  )}
                   <div className="flex justify-between">
                     <dt className="text-stone">GST</dt>
                     <dd className="tabular-nums text-ink">{formatInrFromPaise(cart.totals?.gstPaise)}</dd>
@@ -125,13 +135,18 @@ export default function CartPage() {
                       value={couponInput}
                       onChange={(e) => setCouponInput(e.target.value)}
                       placeholder="Coupon code"
-                      className="flex-1 rounded-sm border border-hairline bg-ivory px-3 py-2 text-xs"
+                      className="flex-1 rounded-sm border border-hairline bg-white px-3 py-2 text-xs text-ink focus:border-[#003049] focus:outline-none"
                     />
                     <Button type="submit" variant="outline" className="px-4 py-2">Apply</Button>
                   </div>
                   {cart.couponCode && (
-                    <button type="button" onClick={removeCoupon} className="text-[11px] text-champagne-dark hover:underline">
-                      Remove coupon {cart.couponCode}
+                    <button
+                      type="button"
+                      onClick={removeCoupon}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-crimson/35 bg-white px-3 py-1.5 text-[11px] font-medium text-crimson transition-colors hover:border-crimson hover:bg-crimson/5"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      <span>Remove coupon ({cart.couponCode})</span>
                     </button>
                   )}
                   {couponError && <p className="text-xs text-crimson">{couponError}</p>}
@@ -155,7 +170,7 @@ export default function CartPage() {
         </Container>
         <TemplateRenderer sections={templateSections} excludeTypes={['rich_text']} />
       </main>
-      <div className="border-t border-hairline bg-[#faf9f7] py-4">
+      <div className="border-t border-[var(--color-hairline)] bg-[var(--color-surface-soft)] py-4">
         <Container className="flex flex-wrap justify-center gap-x-8 gap-y-3 text-[9px] uppercase tracking-[0.07em] text-stone sm:text-[10px]">
           <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-heritage" />Secure shopping</span>
           <span className="inline-flex items-center gap-2"><PackageCheck className="h-4 w-4 text-heritage" />Careful delivery</span>

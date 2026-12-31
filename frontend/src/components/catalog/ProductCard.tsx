@@ -203,7 +203,7 @@ export function ProductCard({
         borderColor: 'color-mix(in srgb, var(--color-primary) 12%, transparent)',
         boxShadow: '0 6px 20px color-mix(in srgb, var(--color-primary) 6%, transparent)',
       }}
-      className={`group relative flex h-full flex-col rounded-[18px] border bg-white font-sans transition-[transform,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transform-none motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-[3px] [@media(hover:hover)_and_(pointer:fine)]:hover:!border-[color-mix(in_srgb,var(--color-primary)_22%,transparent)] ${isCompact ? 'p-2' : 'p-2.5 sm:p-3'
+      className={`group relative flex h-full flex-col rounded-[18px] border bg-white font-sans transition-[transform,border-color,box-shadow] duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transform-none motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-[3px] [@media(hover:hover)_and_(pointer:fine)]:hover:!border-[color-mix(in_srgb,var(--color-primary)_22%,transparent)] ${isCompact ? 'p-2' : 'p-2.5 sm:p-3'
         }`}
     >
       {/* Inner Rounded Image Well */}
@@ -220,7 +220,7 @@ export function ProductCard({
               <SmoothImage
                 src={primaryImageSrc}
                 alt={product.primaryImage?.altText || displayTitle}
-                className={`h-full w-full transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transform-none motion-reduce:transition-none ${fitClass} ${isOutOfStock ? 'opacity-70 saturate-[0.75]' : ''
+                className={`h-full w-full will-change-transform transition-[transform,opacity] duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transform-none motion-reduce:transition-none ${fitClass} ${isOutOfStock ? 'opacity-70 saturate-[0.75]' : ''
                   } ${secondaryImageSrc
                     ? '[@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-0'
                     : '[@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.04]'
@@ -231,7 +231,7 @@ export function ProductCard({
                   src={secondaryImageSrc}
                   alt={product.secondaryImage?.altText || `${displayTitle} alternate view`}
                   loading="lazy"
-                  className={`pointer-events-none absolute inset-0 h-full w-full opacity-0 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 ${fitClass}`}
+                  className={`pointer-events-none absolute inset-0 h-full w-full opacity-0 transition-opacity duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 ${fitClass}`}
                 />
               )}
             </>

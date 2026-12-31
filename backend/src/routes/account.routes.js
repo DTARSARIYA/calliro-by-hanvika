@@ -95,7 +95,7 @@ router.post('/account/addresses', validate({ body: addressSchema }), async (req,
     if (makeDefault === 1) {
       await db.prepare('UPDATE addresses SET is_default = 0 WHERE customer_id = ?').run(req.customer.sub);
     }
-    return await db.prepare(
+    const result = await db.prepare(
         `INSERT INTO addresses (customer_id, label, recipient_name, phone, line1, line2, city, state, state_code, pincode, is_default)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).run(
@@ -110,7 +110,8 @@ router.post('/account/addresses', validate({ body: addressSchema }), async (req,
         b.stateCode || null,
         b.pincode,
         makeDefault
-      ).lastInsertRowid;
+      );
+    return result.lastInsertRowid;
   });
 
   const addr = await db

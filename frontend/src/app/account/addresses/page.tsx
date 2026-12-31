@@ -40,6 +40,13 @@ export default function AddressesPage() {
     isDefault: false,
   });
   const [error, setError] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!successMsg) return;
+    const timer = window.setTimeout(() => setSuccessMsg(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [successMsg]);
 
   const loadAddresses = useCallback(async () => {
     if (!token) return;
@@ -57,6 +64,7 @@ export default function AddressesPage() {
     e.preventDefault();
     if (!token) return;
     setError(null);
+    setSuccessMsg(null);
     try {
       await apiFetch('/account/addresses', {
         method: 'POST',
@@ -75,6 +83,7 @@ export default function AddressesPage() {
         pincode: '',
         isDefault: false,
       });
+      setSuccessMsg('Address Saved Successfully.');
       await loadAddresses();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save address.');
@@ -167,6 +176,7 @@ export default function AddressesPage() {
                   Set as default address
                 </label>
                 {error && <p className="text-xs text-crimson">{error}</p>}
+                {successMsg && <p className="text-xs font-medium text-green-600">{successMsg}</p>}
                 <Button type="submit" className="w-full">Save Address</Button>
               </form>
             </div>

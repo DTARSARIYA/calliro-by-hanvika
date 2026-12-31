@@ -516,7 +516,7 @@ export function CuratedLooksSection({
               ? '0 18px 36px rgba(0, 48, 73, 0.28)'
               : '0 10px 26px rgba(0, 48, 73, 0.16)',
           }}
-          className={`block overflow-hidden rounded-[clamp(10px,1.4vw,16px)] border bg-[#003049] p-[clamp(5px,0.8vw,12px)] text-white transition-[border-color,box-shadow] duration-300 focus-visible:outline-none ${
+          className={`block overflow-hidden rounded-[clamp(10px,1.4vw,16px)] border bg-[#003049] p-[clamp(5px,0.8vw,12px)] text-white transition-[transform,border-color,box-shadow] duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none ${
             isActive ? 'border-white ring-2 ring-[#003049]/40' : 'border-[#003049]/15'
           }`}
         >
@@ -526,7 +526,7 @@ export function CuratedLooksSection({
               alt={spot.displayName}
               loading="lazy"
               decoding="async"
-              className={`h-full w-full transition-transform duration-500 ease-out hover:scale-[1.04] ${
+              className={`h-full w-full transition-transform duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.04] ${
                 isCutout
                   ? 'object-contain object-center p-[clamp(4px,0.9vw,12px)] mix-blend-multiply'
                   : 'object-cover object-center'

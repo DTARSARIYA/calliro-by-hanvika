@@ -186,7 +186,7 @@ function ScatteredProductCard({
             ? '0 20px 44px rgba(0, 48, 73, 0.16)'
             : '0 12px 32px rgba(0, 48, 73, 0.07)',
         }}
-        className={`flex flex-col rounded-[16px] border border-[var(--color-hairline)] bg-[#FFFFFF] p-2.5 transition-shadow duration-300 focus-visible:outline-none lg:p-3 ${floatCls || ''
+        className={`flex flex-col rounded-[16px] border border-[var(--color-hairline)] bg-[#FFFFFF] p-2.5 transition-[transform,box-shadow] duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none lg:p-3 ${floatCls || ''
           }`}
       >
         {/* Rounded Inner Image Well */}
@@ -196,7 +196,7 @@ function ScatteredProductCard({
               src={imageSrc}
               alt={product.primaryImage?.altText || title}
               loading="lazy"
-              className={`h-full w-full transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05] ${isCutout
+              className={`h-full w-full transition-transform duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05] ${isCutout
                 ? 'object-contain object-center p-4 mix-blend-multiply'
                 : 'object-cover object-center'
                 }`}

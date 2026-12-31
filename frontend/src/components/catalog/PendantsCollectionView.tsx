@@ -579,8 +579,7 @@ export function PendantsCollectionView({
   const clearAllLabel = gridCfg.clearAllLabel ?? 'CLEAR ALL';
   const sortLabel = gridCfg.sortLabel ?? 'Sort by:';
   const emptyButtonLabel = gridCfg.emptyButtonLabel ?? emptyCtaLabel;
-  const promoBannerImage =
-    gridCfg.promoBannerImage?.trim() || '/images/calliro/pendants-discount-banner.png';
+  const promoBannerImage = gridCfg.promoBannerImage?.trim() || '/images/calliro/pendants-discount-banner.png';
   const promoBannerHref = gridCfg.promoBannerHref?.trim() || '/appointments';
   const promoBannerAlt = gridCfg.promoBannerAlt?.trim() || 'Special Collection Offer';
 
@@ -620,9 +619,8 @@ export function PendantsCollectionView({
                 {selected.length > 0 ? ` (${selected.length})` : ''}
               </span>
               <ChevronDown
-                className={`h-4 w-4 text-[#003049]/60 transition-transform duration-200 ${
-                  isOpen ? 'rotate-180' : ''
-                }`}
+                className={`h-4 w-4 text-[#003049]/60 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''
+                  }`}
               />
             </button>
             {isOpen && (
@@ -771,7 +769,7 @@ export function PendantsCollectionView({
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(true)}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[6px] border border-[#DBE2E6] bg-white px-3 text-[12px] font-medium text-[#002235] lg:hidden"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#DBE2E6] bg-white px-4 text-[12px] font-medium text-[#002235] lg:hidden"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 {filterLabel.replace(/:$/, '')} {activeFilterCount > 0 ? `(${activeFilterCount})` : ''}
@@ -792,7 +790,7 @@ export function PendantsCollectionView({
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
                 aria-label="Sort products"
-                className="h-9 cursor-pointer rounded-[6px] border border-[#DBE2E6] bg-white px-3 text-[12.5px] font-medium text-[#002235] focus:border-[#003049] focus:outline-none"
+                className="h-9 cursor-pointer rounded-full border border-[#DBE2E6] bg-white px-4 text-[12.5px] font-medium text-[#002235] focus:border-[#003049] focus:outline-none"
               >
                 <option value="featured">Featured</option>
                 <option value="best_selling">Best selling</option>
@@ -822,28 +820,25 @@ export function PendantsCollectionView({
                   <button
                     type="button"
                     onClick={(e) => handleToggleDropdown(group.id, e.currentTarget)}
-                    className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[6px] border px-3 text-[12.5px] font-medium transition-colors ${
-                      selected.length > 0 || isOpen
-                        ? 'border-[#003049] bg-[#F5F8FA] text-[#003049]'
-                        : 'border-[#DBE2E6] bg-white text-[#002235] hover:border-[#003049]'
-                    }`}
+                    className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-[12.5px] font-medium transition-colors ${selected.length > 0 || isOpen
+                      ? 'border-[#003049] bg-[#F5F8FA] text-[#003049]'
+                      : 'border-[#DBE2E6] bg-white text-[#002235] hover:border-[#003049]'
+                      }`}
                   >
                     <span>
                       {group.label}
                       {selected.length > 0 ? ` (${selected.length})` : ''}
                     </span>
                     <ChevronDown
-                      className={`h-3.5 w-3.5 text-[#527283] transition-transform duration-200 ${
-                        isOpen ? 'rotate-180' : ''
-                      }`}
+                      className={`h-3.5 w-3.5 text-[#527283] transition-transform duration-200 ${isOpen ? 'rotate-180' : ''
+                        }`}
                     />
                   </button>
 
                   {isOpen && (
                     <div
-                      className={`absolute top-full z-30 mt-1.5 min-w-[210px] rounded-[6px] border border-[#DBE2E6] bg-white p-3 shadow-lg ${
-                        alignRightId === group.id ? 'right-0' : 'left-0'
-                      }`}
+                      className={`absolute top-full z-30 mt-1.5 min-w-[210px] rounded-[16px] border border-[#DBE2E6] bg-white p-3 shadow-lg ${alignRightId === group.id ? 'right-0' : 'left-0'
+                        }`}
                     >
                       <div className="space-y-2">
                         {group.options.map((opt) => {
@@ -995,9 +990,8 @@ export function PendantsCollectionView({
                         {selected.length > 0 ? ` (${selected.length})` : ''}
                       </span>
                       <ChevronDown
-                        className={`h-4 w-4 text-[#003049]/60 transition-transform duration-200 ${
-                          isOpen ? 'rotate-180' : ''
-                        }`}
+                        className={`h-4 w-4 text-[#003049]/60 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''
+                          }`}
                       />
                     </button>
                     {isOpen && (

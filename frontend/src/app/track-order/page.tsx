@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { OrderTimeline } from '@/components/orders/OrderTimeline';
 import { apiFetch } from '@/lib/api';
@@ -12,6 +11,52 @@ interface TrackData {
   status: string;
   history: Array<{ status: string; note: string | null; createdAt: string }>;
   shipment: { courierPartner: string | null; awbTrackingId: string | null } | null;
+}
+
+function getOrderStageBadge(status: string): {
+  label: string;
+  className: string;
+} {
+  const normalized = String(status || '').toLowerCase();
+  const label = normalized.replace(/_/g, ' ');
+  switch (normalized) {
+    case 'delivered':
+      return {
+        label,
+        className: 'border-[#ABEFC6] bg-[#ECFDF3] text-[#067647]',
+      };
+    case 'shipped':
+      return {
+        label,
+        className: 'border-[#B8D8E8] bg-[#EEF6FA] text-[#00557A]',
+      };
+    case 'certified':
+      return {
+        label,
+        className: 'border-[#C7D2FE] bg-[#EEF2FF] text-[#3730A3]',
+      };
+    case 'crafting':
+      return {
+        label,
+        className: 'border-[#E4D1D2] bg-[#F7F0F0] text-[#7D5153]',
+      };
+    case 'pending_payment':
+      return {
+        label,
+        className: 'border-[#E6D1AC] bg-[#F9F2E6] text-amber',
+      };
+    case 'cancelled':
+      return {
+        label,
+        className: 'border-[#E3C6C9] bg-[#F9EEEE] text-crimson',
+      };
+    case 'confirmed':
+    default:
+      return {
+        label,
+        className: 'border-[#DFD1B8] bg-[#F5EFE6] text-champagne-dark',
+      };
+  }
 }
 
 export default function TrackOrderPage() {
@@ -79,7 +124,16 @@ export default function TrackOrderPage() {
               <div className="mt-8 space-y-6 border-t border-hairline pt-6">
                 <div className="flex items-center justify-between">
                   <p className="text-sm font-semibold text-ink">{result.orderNumber}</p>
-                  <Badge tone="gold">{result.status.replace('_', ' ')}</Badge>
+                  {(() => {
+                    const stage = getOrderStageBadge(result.status);
+                    return (
+                      <span
+                        className={`inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-semibold capitalize tracking-[0.04em] ${stage.className}`}
+                      >
+                        {stage.label}
+                      </span>
+                    );
+                  })()}
                 </div>
                 <OrderTimeline status={result.status} />
                 {result.shipment?.awbTrackingId && (
