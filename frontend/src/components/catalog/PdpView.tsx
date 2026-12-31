@@ -1151,13 +1151,8 @@ export function PdpView({
                   <Button
                     variant="outline"
                     size="lg"
-<<<<<<< HEAD
                     className="w-full"
                     disabled={(!selectedVariant && !isInBag) || adding || buyingNow || (isOutOfStock && !isInBag)}
-=======
-                    className="w-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 motion-reduce:transform-none"
-                    disabled={!selectedVariant || adding || buyingNow || isOutOfStock}
->>>>>>> 8204a32d88085445c299620a177aea4c7f5a96e4
                     onClick={handleAddToBag}
                   >
                     <ShoppingBag className="h-4 w-4" />
