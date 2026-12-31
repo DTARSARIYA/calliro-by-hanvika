@@ -6,8 +6,9 @@ import { formatInrFromPaise } from '@/lib/format';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
+import { apiFetch } from '@/lib/api';
 import { SmoothImage } from '@/components/ui/SmoothImage';
-import type { ProductListItem, ProductMetalSwatch } from '@/types';
+import type { ProductDetail, ProductListItem, ProductMetalSwatch } from '@/types';
 
 export interface ProductCardProps {
   product: ProductListItem;
@@ -74,7 +75,7 @@ export function ProductCard({
   const isCompact = variant === 'compact';
   const navigate = useNavigate();
   const { token } = useAuth();
-  const { addItem } = useCart();
+  const { cart, addItem, openCartDrawer } = useCart();
   const {
     isWishlisted: checkWishlisted,
     isPending: checkWishPending,
@@ -88,7 +89,7 @@ export function ProductCard({
 
   const [selectedSwatchIdx] = useState(0);
   const [adding, setAdding] = useState(false);
-  const [added, setAdded] = useState(false);
+  const added = cart.items.some((item) => item.productId === product.id);
 
   const activeSwatch = hasMultipleSwatches ? swatches[selectedSwatchIdx] ?? null : null;
   const isWishlisted =
@@ -160,24 +161,28 @@ export function ProductCard({
   async function handleQuickAddClick(e: MouseEvent<HTMLButtonElement>) {
     e.preventDefault();
     e.stopPropagation();
-    if (adding || added || isOutOfStock) return;
+    if (adding) return;
 
-    if (!canQuickAdd) {
-      navigate(targetHref);
+    if (added) {
+      openCartDrawer();
       return;
     }
 
-    const variantId = activeSwatch?.variantId ?? product.defaultVariant?.id;
-    if (!variantId) {
-      navigate(targetHref);
-      return;
-    }
+    if (isOutOfStock) return;
 
     setAdding(true);
     try {
+      let variantId = activeSwatch?.variantId ?? product.defaultVariant?.id ?? 0;
+      if (!variantId || variantId <= 0) {
+        const res = await apiFetch<ProductDetail>(`/products/${encodeURIComponent(product.slug)}`);
+        const dv = res.data?.variants?.find((v) => v.isDefault) || res.data?.variants?.[0];
+        variantId = dv?.id ?? 0;
+      }
+      if (!variantId) {
+        navigate(targetHref);
+        return;
+      }
       await addItem(product.id, variantId, 1);
-      setAdded(true);
-      window.setTimeout(() => setAdded(false), 1200);
     } catch {
       navigate(targetHref);
     } finally {

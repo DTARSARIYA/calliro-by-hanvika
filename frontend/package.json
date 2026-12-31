@@ -14,7 +14,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@types/dompurify": "^3.0.5",
     "@types/three": "^0.188.0",
+    "dompurify": "^3.5.2",
     "lucide-react": "^0.487.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

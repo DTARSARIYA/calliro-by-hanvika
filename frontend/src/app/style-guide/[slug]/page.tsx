@@ -4,6 +4,7 @@ import { Check, Share2 } from 'lucide-react';
 import Link from '@/compat/link';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import { Container } from '@/components/ui/Container';
 import { buttonClasses } from '@/components/ui/Button';
 import { ArticleDetailSkeleton } from '@/components/ui/Skeletons';
@@ -103,7 +104,7 @@ export default function StyleGuideArticlePage() {
 
               <div
                 className="space-y-4 font-sans text-sm leading-relaxed text-[#303030] [&_h2]:mt-6 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:text-ink [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:mb-1.5"
-                dangerouslySetInnerHTML={{ __html: post.bodyHtml }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(post.bodyHtml) }}
               />
 
               <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[#DBE2E6] pt-6">

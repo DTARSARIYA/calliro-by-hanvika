@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import Link from '@/compat/link';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import { Container } from '@/components/ui/Container';
 import { CmsPageSkeleton } from '@/components/ui/Skeletons';
 import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
@@ -75,7 +76,7 @@ export default function CmsPublicPage() {
               </div>
               <div
                 className="space-y-4 font-sans text-sm leading-relaxed text-[#303030] [&_h2]:mt-6 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:text-ink [&_h3]:mt-4 [&_h3]:font-display [&_h3]:text-xl [&_h3]:text-ink [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_a]:text-heritage [&_a]:underline"
-                dangerouslySetInnerHTML={{ __html: page.bodyHtml }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(page.bodyHtml) }}
               />
             </article>
           )}

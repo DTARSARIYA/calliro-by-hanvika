@@ -18,6 +18,9 @@ out/
 *.db
 *.db-shm
 *.db-wal
+*.db.bak
+*.db.*backup*
+*.db.cms-backup
 *.sqlite
 *.sqlite3
 

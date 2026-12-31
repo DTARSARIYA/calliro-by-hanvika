@@ -7,19 +7,11 @@ import { DiamondShapesSection } from '@/components/home/DiamondShapesSection';
 import { BrandPromisesSection } from '@/components/home/BrandPromisesSection';
 import { CuratedLooksSection } from '@/components/home/CuratedLooksSection';
 import { MediaRenderer } from '@/components/ui/MediaRenderer';
+import { scopeSafeSectionCss } from '@/lib/sanitizeHtml';
 import type { ThemeSection } from '@/types/theme';
 
 function scopeSectionCss(sectionId: string, rawCss?: string): string {
-  if (!rawCss || typeof rawCss !== 'string') return '';
-  // Strip unsafe constructs (@import, script tags, expression(), javascript:)
-  const cleaned = rawCss
-    .replace(/@import[^;]*;?/gi, '')
-    .replace(/<\/?script[^>]*>/gi, '')
-    .replace(/expression\s*\([^)]*\)/gi, '')
-    .replace(/javascript\s*:/gi, '')
-    .trim();
-  if (!cleaned) return '';
-  return `[data-section-id="${sectionId}"] { ${cleaned} }`;
+  return scopeSafeSectionCss(sectionId, rawCss);
 }
 
 function InlineFaqSection({ section }: { section: ThemeSection }) {
