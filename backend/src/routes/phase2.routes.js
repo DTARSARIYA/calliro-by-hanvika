@@ -74,16 +74,56 @@ router.post('/appointments', validate({ body: appointmentSchema }), async (req, 
 
 router.get('/account/appointments', requireCustomerAuth, async (req, res) => {
   const db = getDb();
-  const rows = await db.prepare(
-      `SELECT id, reference_code AS referenceCode, appointment_type AS appointmentType,
-              preferred_date AS preferredDate, preferred_slot AS preferredSlot,
-              location_label AS locationLabel, topic, status, meeting_link AS meetingLink,
-              created_at AS createdAt
-       FROM appointments
-       WHERE customer_id = ?
-       ORDER BY id DESC`
-    )
-    .all(req.customer.sub);
+  const customer = await db
+    .prepare('SELECT email, phone FROM customers WHERE id = ?')
+    .get(req.customer.sub);
+
+  const email = customer?.email ? String(customer.email).trim().toLowerCase() : null;
+  const phone = customer?.phone ? String(customer.phone).trim() : null;
+
+  const whereParts = ['customer_id = ?'];
+  const params = [req.customer.sub];
+  if (email) {
+    whereParts.push('(customer_id IS NULL AND LOWER(email) = ?)');
+    params.push(email);
+  }
+  if (phone) {
+    whereParts.push('(customer_id IS NULL AND phone = ?)');
+    params.push(phone);
+  }
+  const whereSql = whereParts.join(' OR ');
+
+  let rows;
+  try {
+    rows = await db
+      .prepare(
+        `SELECT id, reference_code AS referenceCode, appointment_type AS appointmentType,
+                full_name AS fullName, phone, email,
+                preferred_date AS preferredDate, preferred_slot AS preferredSlot,
+                location_label AS locationLabel, topic, notes, status,
+                meeting_link AS meetingLink, admin_note AS adminNote,
+                created_at AS createdAt, updated_at AS updatedAt
+         FROM appointments
+         WHERE ${whereSql}
+         ORDER BY id DESC`
+      )
+      .all(...params);
+  } catch {
+    // Fallback if migration 011 (admin_note) has not yet been applied
+    rows = await db
+      .prepare(
+        `SELECT id, reference_code AS referenceCode, appointment_type AS appointmentType,
+                full_name AS fullName, phone, email,
+                preferred_date AS preferredDate, preferred_slot AS preferredSlot,
+                location_label AS locationLabel, topic, notes, status,
+                meeting_link AS meetingLink, NULL AS adminNote,
+                created_at AS createdAt, updated_at AS updatedAt
+         FROM appointments
+         WHERE ${whereSql}
+         ORDER BY id DESC`
+      )
+      .all(...params);
+  }
   return sendSuccess(res, rows);
 });
 

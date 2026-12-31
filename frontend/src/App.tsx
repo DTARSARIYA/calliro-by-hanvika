@@ -40,6 +40,8 @@ const NotFound = lazy(() => import('@/app/not-found'));
 
 // Customer account routes
 const AccountPage = lazy(() => import('@/app/account/page'));
+const AccountProfilePage = lazy(() => import('@/app/account/profile/page'));
+const AccountAppointmentsPage = lazy(() => import('@/app/account/appointments/page'));
 const AddressesPage = lazy(() => import('@/app/account/addresses/page'));
 const WishlistPage = lazy(() => import('@/app/account/wishlist/page'));
 const OrdersPage = lazy(() => import('@/app/account/orders/page'));
@@ -153,6 +155,8 @@ export default function App() {
 
             {/* Customer Account */}
             <Route path="/account" element={<AccountPage />} />
+            <Route path="/account/profile" element={<AccountProfilePage />} />
+            <Route path="/account/appointments" element={<AccountAppointmentsPage />} />
             <Route path="/account/addresses" element={<AddressesPage />} />
             <Route path="/account/wishlist" element={<WishlistPage />} />
             <Route path="/account/orders" element={<OrdersPage />} />

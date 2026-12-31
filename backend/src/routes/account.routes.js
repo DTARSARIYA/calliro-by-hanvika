@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { getDb, runInTransaction } from '../config/db.js';
 import { requireCustomerAuth } from '../middleware/auth.js';
@@ -23,7 +24,19 @@ const router = Router();
 router.use('/account', requireCustomerAuth);
 
 const profileSchema = z.object({
-  fullName: z.string().trim().min(2).max(100),
+  fullName: z.string().trim().min(2, 'Full name must be at least 2 characters.').max(100),
+  email: z.string().trim().email('Please enter a valid email address.').max(160).optional().nullable(),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^[6-9][0-9]{9}$/, 'Enter a valid 10-digit Indian mobile number.')
+    .optional()
+    .nullable(),
+});
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required.'),
+  newPassword: z.string().min(6, 'New password must be at least 6 characters.').max(128),
 });
 
 const addressSchema = z.object({
@@ -62,14 +75,112 @@ router.get('/account/profile', async (req, res, next) => {
   });
 });
 
-router.put('/account/profile', validate({ body: profileSchema }), async (req, res) => {
-  const db = getDb();
-  await db.prepare(
-    "UPDATE customers SET full_name = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
-  ).run(req.body.fullName, req.customer.sub);
+router.put('/account/profile', validate({ body: profileSchema }), async (req, res, next) => {
+  try {
+    const db = getDb();
+    const existing = await db
+      .prepare('SELECT id, email, phone, is_email_verified, is_phone_verified FROM customers WHERE id = ?')
+      .get(req.customer.sub);
 
-  const updated = await db.prepare('SELECT id, full_name AS fullName, email, phone FROM customers WHERE id = ?').get(req.customer.sub);
-  return sendSuccess(res, updated);
+    if (!existing) {
+      return next(new AppError(404, 'CUSTOMER_NOT_FOUND', 'Customer not found.'));
+    }
+
+    const nextEmail =
+      req.body.email !== undefined && req.body.email !== null && String(req.body.email).trim() !== ''
+        ? String(req.body.email).trim().toLowerCase()
+        : existing.email;
+
+    const nextPhone =
+      req.body.phone !== undefined && req.body.phone !== null && String(req.body.phone).trim() !== ''
+        ? String(req.body.phone).trim()
+        : existing.phone;
+
+    const emailChanged = Boolean(nextEmail && nextEmail.toLowerCase() !== String(existing.email || '').toLowerCase());
+    const phoneChanged = Boolean(nextPhone && nextPhone !== String(existing.phone || ''));
+
+    if (emailChanged) {
+      const dupEmail = await db
+        .prepare('SELECT id FROM customers WHERE LOWER(email) = ? AND id != ?')
+        .get(nextEmail, req.customer.sub);
+      if (dupEmail) {
+        return next(new AppError(409, 'EMAIL_EXISTS', 'This email address is already linked to another account.'));
+      }
+    }
+
+    if (phoneChanged) {
+      const dupPhone = await db
+        .prepare('SELECT id FROM customers WHERE phone = ? AND id != ?')
+        .get(nextPhone, req.customer.sub);
+      if (dupPhone) {
+        return next(new AppError(409, 'PHONE_EXISTS', 'This mobile number is already linked to another account.'));
+      }
+    }
+
+    await db
+      .prepare(
+        `UPDATE customers
+         SET full_name = ?,
+             email = ?,
+             phone = ?,
+             is_email_verified = CASE WHEN ? = 1 THEN 0 ELSE is_email_verified END,
+             is_phone_verified = CASE WHEN ? = 1 THEN 0 ELSE is_phone_verified END,
+             updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+         WHERE id = ?`
+      )
+      .run(
+        req.body.fullName,
+        nextEmail,
+        nextPhone,
+        emailChanged ? 1 : 0,
+        phoneChanged ? 1 : 0,
+        req.customer.sub
+      );
+
+    const updated = await db
+      .prepare(
+        `SELECT id, full_name AS fullName, email, phone,
+                is_email_verified AS isEmailVerified,
+                is_phone_verified AS isPhoneVerified
+         FROM customers WHERE id = ?`
+      )
+      .get(req.customer.sub);
+
+    return sendSuccess(res, {
+      ...updated,
+      isEmailVerified: updated.isEmailVerified === 1,
+      isPhoneVerified: updated.isPhoneVerified === 1,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/account/password', validate({ body: changePasswordSchema }), async (req, res, next) => {
+  try {
+    const db = getDb();
+    const customer = await db
+      .prepare('SELECT id, password_hash FROM customers WHERE id = ?')
+      .get(req.customer.sub);
+
+    if (!customer || !customer.password_hash) {
+      return next(new AppError(400, 'PASSWORD_UNAVAILABLE', 'Password change is not available for this account.'));
+    }
+
+    const ok = await bcrypt.compare(req.body.currentPassword, customer.password_hash);
+    if (!ok) {
+      return next(new AppError(401, 'INVALID_CURRENT_PASSWORD', 'Current password is incorrect.'));
+    }
+
+    const newHash = await bcrypt.hash(req.body.newPassword, 12);
+    await db
+      .prepare("UPDATE customers SET password_hash = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?")
+      .run(newHash, req.customer.sub);
+
+    return sendSuccess(res, { updated: true });
+  } catch (err) {
+    next(err);
+  }
 });
 
 // --- Addresses ---
@@ -281,19 +392,179 @@ router.delete('/account/wishlist/:productId', async (req, res) => {
   return sendSuccess(res, { removed: true });
 });
 
+const CANCELLABLE_ORDER_STATUSES = new Set([
+  'pending_payment',
+  'confirmed',
+  'crafting',
+  'certified',
+]);
+
+const cancelOrderSchema = z.object({
+  reason: z.string().trim().max(300).optional().nullable(),
+});
+
 // --- Customer Order History & Details (strict ownership) ---
 router.get('/account/orders', async (req, res) => {
   const db = getDb();
-  const rows = await db.prepare(
+  const rows = await db
+    .prepare(
       `SELECT o.id, o.order_number AS orderNumber, o.status,
               o.total_paise AS totalPaise, o.currency, o.created_at AS createdAt,
-              s.courier_partner AS courierPartner, s.awb_tracking_id AS awbTrackingId
+              s.courier_partner AS courierPartner, s.awb_tracking_id AS awbTrackingId,
+              s.tracking_url AS trackingUrl, s.estimated_delivery_date AS estimatedDeliveryDate,
+              s.shipped_at AS shippedAt, s.delivered_at AS deliveredAt
        FROM orders o
        LEFT JOIN shipments s ON s.order_id = o.id
        WHERE o.customer_id = ?
        ORDER BY o.id DESC`
-    ).all(req.customer.sub);
-  return sendSuccess(res, rows);
+    )
+    .all(req.customer.sub);
+
+  if (rows.length === 0) {
+    return sendSuccess(res, []);
+  }
+
+  const orderIds = rows.map((r) => r.id);
+  const placeholders = orderIds.map(() => '?').join(', ');
+
+  const allItems = await db
+    .prepare(
+      `SELECT oi.id, oi.order_id AS orderId, oi.sku, oi.title,
+              oi.metal_purity AS metalPurity, oi.ring_size AS ringSize,
+              oi.quantity, oi.line_total_paise AS lineTotalPaise,
+              p.slug AS productSlug,
+              (SELECT url FROM product_images img WHERE img.product_id = oi.product_id ORDER BY img.display_order ASC, img.id ASC LIMIT 1) AS imageUrl
+       FROM order_items oi
+       LEFT JOIN products p ON p.id = oi.product_id
+       WHERE oi.order_id IN (${placeholders})
+       ORDER BY oi.id ASC`
+    )
+    .all(...orderIds);
+
+  const allHistory = await db
+    .prepare(
+      `SELECT id, order_id AS orderId, status, note, created_at AS createdAt
+       FROM order_status_history
+       WHERE order_id IN (${placeholders})
+       ORDER BY id ASC`
+    )
+    .all(...orderIds);
+
+  const itemsByOrder = new Map();
+  for (const item of allItems) {
+    if (!itemsByOrder.has(item.orderId)) itemsByOrder.set(item.orderId, []);
+    itemsByOrder.get(item.orderId).push({
+      id: item.id,
+      sku: item.sku,
+      title: item.title,
+      productSlug: item.productSlug || null,
+      imageUrl: item.imageUrl || null,
+      metalPurity: item.metalPurity || null,
+      ringSize: item.ringSize || null,
+      quantity: item.quantity,
+      lineTotalPaise: item.lineTotalPaise,
+    });
+  }
+
+  const historyByOrder = new Map();
+  for (const h of allHistory) {
+    if (!historyByOrder.has(h.orderId)) historyByOrder.set(h.orderId, []);
+    historyByOrder.get(h.orderId).push({
+      id: h.id,
+      status: h.status,
+      note: h.note || null,
+      createdAt: h.createdAt,
+    });
+  }
+
+  const enriched = rows.map((row) => ({
+    ...row,
+    canCancel: CANCELLABLE_ORDER_STATUSES.has(row.status),
+    items: itemsByOrder.get(row.id) || [],
+    statusHistory: historyByOrder.get(row.id) || [],
+  }));
+
+  return sendSuccess(res, enriched);
+});
+
+router.post('/account/orders/:orderNumber/cancel', validate({ body: cancelOrderSchema }), async (req, res, next) => {
+  try {
+    const db = getDb();
+    const orderNumber = String(req.params.orderNumber || '').trim();
+    const order = await db
+      .prepare('SELECT id, order_number, status FROM orders WHERE order_number = ? AND customer_id = ?')
+      .get(orderNumber, req.customer.sub);
+
+    if (!order) {
+      return next(new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.'));
+    }
+
+    if (order.status === 'cancelled') {
+      return next(new AppError(409, 'ALREADY_CANCELLED', 'This order is already cancelled.'));
+    }
+
+    if (order.status === 'delivered') {
+      return next(new AppError(409, 'CANNOT_CANCEL_DELIVERED', 'Delivered orders cannot be cancelled.'));
+    }
+
+    if (order.status === 'shipped') {
+      return next(
+        new AppError(
+          409,
+          'CANNOT_CANCEL_SHIPPED',
+          'This order has already been shipped. Please contact concierge for assistance.'
+        )
+      );
+    }
+
+    const reasonText = req.body?.reason ? String(req.body.reason).trim() : '';
+    const historyNote = reasonText
+      ? `Cancelled by customer — ${reasonText}`
+      : 'Cancelled by customer';
+
+    await runInTransaction(db, async () => {
+      // Guard status atomically so concurrent cancel requests cannot double-restore stock
+      const upd = await db
+        .prepare(
+          `UPDATE orders
+           SET status = 'cancelled', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+           WHERE id = ? AND status IN ('pending_payment', 'confirmed', 'crafting', 'certified')`
+        )
+        .run(order.id);
+
+      if (upd.changes === 0) {
+        throw new AppError(409, 'CANCEL_CONFLICT', 'Order status changed and can no longer be cancelled.');
+      }
+
+      await db
+        .prepare(
+          `INSERT INTO order_status_history (order_id, status, note, updated_by_admin_id)
+           VALUES (?, 'cancelled', ?, NULL)`
+        )
+        .run(order.id, historyNote);
+
+      const items = await db
+        .prepare('SELECT variant_id, quantity FROM order_items WHERE order_id = ?')
+        .all(order.id);
+
+      const restoreStock = db.prepare(
+        'UPDATE product_variants SET stock_qty = stock_qty + ? WHERE id = ?'
+      );
+      for (const item of items) {
+        if (item.variant_id) {
+          await restoreStock.run(item.quantity, item.variant_id);
+        }
+      }
+    });
+
+    return sendSuccess(res, {
+      orderNumber: order.order_number,
+      status: 'cancelled',
+      note: historyNote,
+    });
+  } catch (err) {
+    next(err);
+  }
 });
 
 router.get('/account/orders/:orderNumber', async (req, res, next) => {
@@ -305,9 +576,14 @@ router.get('/account/orders/:orderNumber', async (req, res, next) => {
   }
 
   const items = (await db.prepare(
-      `SELECT id, sku, title, metal_purity AS metalPurity, ring_size AS ringSize,
-              quantity, unit_breakup_json AS unitBreakupJson, line_total_paise AS lineTotalPaise
-       FROM order_items WHERE order_id = ?`
+      `SELECT oi.id, oi.sku, oi.title, oi.metal_purity AS metalPurity, oi.ring_size AS ringSize,
+              oi.quantity, oi.unit_breakup_json AS unitBreakupJson, oi.line_total_paise AS lineTotalPaise,
+              p.slug AS productSlug,
+              (SELECT url FROM product_images img WHERE img.product_id = oi.product_id ORDER BY img.display_order ASC, img.id ASC LIMIT 1) AS imageUrl
+       FROM order_items oi
+       LEFT JOIN products p ON p.id = oi.product_id
+       WHERE oi.order_id = ?
+       ORDER BY oi.id ASC`
     ).all(order.id))
     .map((i) => ({ ...i, unitBreakup: JSON.parse(i.unitBreakupJson) }));
 
@@ -334,6 +610,7 @@ router.get('/account/orders/:orderNumber', async (req, res, next) => {
   return sendSuccess(res, {
     orderNumber: order.order_number,
     status: order.status,
+    canCancel: CANCELLABLE_ORDER_STATUSES.has(order.status),
     currency: order.currency,
     gstin: order.gstin,
     companyName: order.company_name,

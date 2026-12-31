@@ -1,14 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import Link from '@/compat/link';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
 import { useThemeTemplate } from '@/lib/useThemeTemplate';
+import { useAuth } from '@/context/AuthContext';
 import { apiFetch } from '@/lib/api';
 
 export default function AppointmentsPage() {
+  const { token, customer } = useAuth();
   const { sections: templateSections } = useThemeTemplate('page', 'appointments');
   const mainSection =
     templateSections.find((s) => s.id === 'page-content' || s.type === 'rich_text') || null;
@@ -21,21 +23,36 @@ export default function AppointmentsPage() {
     preferredSlot: '11:00 AM - 12:00 PM IST',
     locationLabel: '',
     topic: 'Solitaires & Engagement Rings',
+    notes: '',
   });
   const [result, setResult] = useState<{ referenceCode: string; notificationStatus: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!customer) return;
+    setForm((prev) => ({
+      ...prev,
+      fullName: prev.fullName || customer.fullName || '',
+      phone: prev.phone || customer.phone || '',
+      email: prev.email || customer.email || '',
+    }));
+  }, [customer]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setResult(null);
     try {
+      const headers: Record<string, string> = {};
+      if (token) headers.Authorization = `Bearer ${token}`;
       const res = await apiFetch<{ referenceCode: string; notificationStatus: string }>('/appointments', {
         method: 'POST',
+        headers,
         body: JSON.stringify({
           ...form,
           email: form.email || undefined,
           locationLabel: form.locationLabel || undefined,
+          notes: form.notes || undefined,
         }),
       });
       setResult(res.data);
@@ -92,16 +109,25 @@ export default function AppointmentsPage() {
                 </select>
               </div>
               <input placeholder="Preferred Topic (e.g. Engagement Ring)" value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })} className="w-full rounded-sm border border-hairline bg-ivory px-3 py-2.5 text-xs" />
+              <textarea rows={2} placeholder="Any special requests or designs you'd like to view (optional)" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="w-full rounded-sm border border-hairline bg-ivory px-3 py-2.5 text-xs" />
               <Button type="submit" className="w-full">Request Consultation</Button>
             </form>
 
             {error && <p className="mt-4 text-xs text-crimson">{error}</p>}
             {result && (
-              <div className="mt-6 rounded-sm border border-sage/40 bg-[#EDF5F0] p-4 text-xs text-sage">
+              <div className="mt-6 rounded-[12px] border border-[#ABEFC6] bg-[#ECFDF3] p-4 text-xs text-[#067647]">
                 <p className="font-semibold">Booking Received — Ref: {result.referenceCode}</p>
-                <p className="mt-1 text-stone">
-                  WhatsApp confirmation status: {result.notificationStatus} (live messaging awaits WhatsApp Business credentials).
+                <p className="mt-1 text-[#067647]/80">
+                  Our concierge team will confirm your slot and send a response in your dashboard.
                 </p>
+                {customer && (
+                  <Link
+                    href="/account/appointments"
+                    className="mt-3 inline-flex items-center font-semibold underline underline-offset-4 hover:opacity-80"
+                  >
+                    View My Appointments →
+                  </Link>
+                )}
               </div>
             )}
           </div>

@@ -13,14 +13,30 @@ router.use('/admin', requireAdminAuth);
 // --- Appointments (IN-06) ---
 router.get('/admin/appointments', requireRole('super_admin', 'order_manager', 'support'), async (_req, res) => {
   const db = getDb();
-  const rows = await db.prepare(
-      `SELECT id, reference_code AS referenceCode, appointment_type AS appointmentType,
-              full_name AS fullName, phone, email, preferred_date AS preferredDate,
-              preferred_slot AS preferredSlot, location_label AS locationLabel,
-              topic, status, meeting_link AS meetingLink, created_at AS createdAt
-       FROM appointments ORDER BY id DESC`
-    )
-    .all();
+  let rows;
+  try {
+    rows = await db
+      .prepare(
+        `SELECT id, reference_code AS referenceCode, appointment_type AS appointmentType,
+                full_name AS fullName, phone, email, preferred_date AS preferredDate,
+                preferred_slot AS preferredSlot, location_label AS locationLabel,
+                topic, notes, status, meeting_link AS meetingLink, admin_note AS adminNote,
+                created_at AS createdAt, updated_at AS updatedAt
+         FROM appointments ORDER BY id DESC`
+      )
+      .all();
+  } catch {
+    rows = await db
+      .prepare(
+        `SELECT id, reference_code AS referenceCode, appointment_type AS appointmentType,
+                full_name AS fullName, phone, email, preferred_date AS preferredDate,
+                preferred_slot AS preferredSlot, location_label AS locationLabel,
+                topic, notes, status, meeting_link AS meetingLink, NULL AS adminNote,
+                created_at AS createdAt, updated_at AS updatedAt
+         FROM appointments ORDER BY id DESC`
+      )
+      .all();
+  }
   return sendSuccess(res, rows, { total: rows.length });
 });
 
@@ -31,18 +47,38 @@ router.patch(
     body: z.object({
       status: z.enum(['requested', 'confirmed', 'completed', 'cancelled']),
       meetingLink: z.string().trim().max(400).optional().nullable(),
+      adminNote: z.string().trim().max(600).optional().nullable(),
     }),
   }),
   async (req, res, next) => {
     const db = getDb();
     const id = Number(req.params.id);
-    const upd = await db.prepare(
-        `UPDATE appointments
-         SET status = ?, meeting_link = ?, updated_by_admin_id = ?,
-             updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-         WHERE id = ?`
-      )
-      .run(req.body.status, req.body.meetingLink || null, req.admin.sub, id);
+    let upd;
+    try {
+      upd = await db
+        .prepare(
+          `UPDATE appointments
+           SET status = ?, meeting_link = ?, admin_note = ?, updated_by_admin_id = ?,
+               updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+           WHERE id = ?`
+        )
+        .run(
+          req.body.status,
+          req.body.meetingLink || null,
+          req.body.adminNote || null,
+          req.admin.sub,
+          id
+        );
+    } catch {
+      upd = await db
+        .prepare(
+          `UPDATE appointments
+           SET status = ?, meeting_link = ?, updated_by_admin_id = ?,
+               updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+           WHERE id = ?`
+        )
+        .run(req.body.status, req.body.meetingLink || null, req.admin.sub, id);
+    }
     if (upd.changes === 0) return next(new AppError(404, 'APPOINTMENT_NOT_FOUND', 'Appointment not found.'));
     await logAdminAction(db, { adminUserId: req.admin.sub, action: 'appointment.update', entityType: 'appointment', entityId: id, meta: req.body });
     return sendSuccess(res, { id, ...req.body });
