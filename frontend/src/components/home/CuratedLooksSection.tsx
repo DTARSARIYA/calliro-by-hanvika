@@ -138,14 +138,13 @@ export function CuratedLooksSection({
   const shopLookLabel = themeSection?.ctaLabel || 'Shop Entire Look';
 
   const navigate = useNavigate();
-  const { addItem, addMultipleToCart, showCartToast } = useCart();
+  const { cart, addItem, addMultipleToCart, openCartDrawer, showCartToast } = useCart();
 
   const [liveBySlug, setLiveBySlug] = useState<Map<string, ProductListItem>>(new Map());
   const [cmsLook, setCmsLook] = useState<CmsLookApi | null>(null);
   const [imgAspectRatio, setImgAspectRatio] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [addingId, setAddingId] = useState<string | null>(null);
-  const [addedId, setAddedId] = useState<string | null>(null);
   const [shopLookBusy, setShopLookBusy] = useState(false);
   const [shopLookState, setShopLookState] = useState<'idle' | 'added' | 'error'>('idle');
   const [shopLookMessage, setShopLookMessage] = useState<string | null>(null);
@@ -345,6 +344,10 @@ export function CuratedLooksSection({
     e.preventDefault();
     e.stopPropagation();
     const live = spot.liveProduct;
+    if (live && cart.items.some((item) => item.productId === live.id)) {
+      openCartDrawer();
+      return;
+    }
     const variantId = live?.defaultVariant?.id;
     if (!live || !variantId || addingId === spot.id) {
       navigate(spot.displayHref);
@@ -353,10 +356,6 @@ export function CuratedLooksSection({
     setAddingId(spot.id);
     try {
       await addItem(live.id, variantId, 1);
-      setAddedId(spot.id);
-      window.setTimeout(() => {
-        setAddedId((curr) => (curr === spot.id ? null : curr));
-      }, 1200);
     } catch {
       navigate(spot.displayHref);
     } finally {
@@ -472,7 +471,9 @@ export function CuratedLooksSection({
     const isActive = activeId === spot.id;
     const isDimmed = activeId !== null && !isActive;
     const isAdding = addingId === spot.id;
-    const isAdded = addedId === spot.id;
+    const isAdded = Boolean(
+      spot.liveProduct && cart.items.some((item) => item.productId === spot.liveProduct!.id)
+    );
     const isCutout = spot.slug === 'vespera-classic-tennis-bracelet';
     // Subtle proportional horizontal stagger mirroring desktop editorial balance
     const staggerClass =

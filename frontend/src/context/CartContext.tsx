@@ -71,7 +71,9 @@ interface CartContextValue {
     metalType: string;
     ringSize?: string | null;
     lineTotalPaise: number;
-  }) => void;
+    studioType?: 'bracelet' | 'necklace' | 'ring';
+    charms?: Array<{ id?: string; name?: string; quantity?: number }>;
+  }) => Promise<void>;
   updateQuantity: (cartItemId: number, quantity: number) => Promise<void>;
   removeItem: (cartItemId: number) => Promise<void>;
   applyCoupon: (code: string) => Promise<void>;
@@ -116,7 +118,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const openCartDrawer = useCallback(() => {
-    setToastMsg(null);
     setDrawerOpen(true);
   }, []);
   const closeCartDrawer = useCallback(() => setDrawerOpen(false), []);
@@ -124,7 +125,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setToastMsg(message);
     window.setTimeout(() => {
       setToastMsg((curr) => (curr === message ? null : curr));
-    }, 4500);
+    }, 3500);
   }, []);
 
   const buildHeaders = useCallback((): HeadersInit => {
@@ -192,6 +193,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
     applyResponse(res.data);
     openCartDrawer();
+    showCartToast('Item Added Into Bag');
   }
 
   /**
@@ -242,51 +244,75 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
     if (latestState) {
       setCart(latestState);
-      if (addedCount > 0) openCartDrawer();
+      if (addedCount > 0) {
+        openCartDrawer();
+        showCartToast('Item Added Into Bag');
+      }
     }
 
     return { addedCount, failedCount };
   }
 
   const addCustomItem = useCallback(
-    (item: {
+    async (item: {
       title: string;
       metalPurity: string;
       metalType: string;
       ringSize?: string | null;
       lineTotalPaise: number;
+      studioType?: 'bracelet' | 'necklace' | 'ring';
+      charms?: Array<{ id?: string; name?: string; quantity?: number }>;
     }) => {
       if (!token) {
         requireLoginForCart();
         return;
       }
-      const nextItem: CartItemView = {
-        cartItemId: -Date.now(),
-        productId: 0,
-        variantId: 0,
-        slug: 'custom-ring-builder',
-        sku: `CUSTOM-${Date.now().toString().slice(-5)}`,
-        title: item.title,
-        metalPurity: item.metalPurity,
-        metalType: item.metalType,
-        ringSize: item.ringSize ?? null,
-        quantity: 1,
-        isDemo: false,
-        stockQty: 1,
-        lineTotalPaise: item.lineTotalPaise,
-      };
-      setCustomItems((prev) => {
-        const next = [...prev, nextItem];
-        writeCustomItems(next);
-        return next;
-      });
-      openCartDrawer();
+      try {
+        const res = await apiFetch<CartState>('/cart/custom-items', {
+          method: 'POST',
+          headers: buildHeaders(),
+          body: JSON.stringify({
+            title: item.title,
+            studioType: item.studioType,
+            metalPurity: item.metalPurity,
+            metalType: item.metalType,
+            ringSize: item.ringSize ?? null,
+            charms: item.charms,
+          }),
+        });
+        setCart(res.data);
+        setCustomItems([]);
+        writeCustomItems([]);
+        openCartDrawer();
+        showCartToast('Item Added Into Bag');
+      } catch (err) {
+        showCartToast(err instanceof Error ? err.message : 'Could not save custom piece to bag');
+      }
     },
-    [token, requireLoginForCart, openCartDrawer]
+    [token, buildHeaders, requireLoginForCart, openCartDrawer, showCartToast]
   );
 
   async function updateQuantity(cartItemId: number, quantity: number) {
     if (cartItemId < 0) {
+      const serverCustomId = Math.abs(cartItemId);
+      const isServerCustom = cart.items.some((i) => i.cartItemId === cartItemId);
+      if (isServerCustom) {
+        if (quantity <= 0) {
+          const res = await apiFetch<CartState>(`/cart/custom-items/${serverCustomId}`, {
+            method: 'DELETE',
+            headers: buildHeaders(),
+          });
+          setCart(res.data);
+          return;
+        }
+        const res = await apiFetch<CartState>(`/cart/custom-items/${serverCustomId}`, {
+          method: 'PATCH',
+          headers: buildHeaders(),
+          body: JSON.stringify({ quantity }),
+        });
+        setCart(res.data);
+        return;
+      }
       setCustomItems((prev) => {
         const next =
           quantity <= 0
@@ -311,6 +337,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   async function removeItem(cartItemId: number) {
     if (cartItemId < 0) {
+      const serverCustomId = Math.abs(cartItemId);
+      const isServerCustom = cart.items.some((i) => i.cartItemId === cartItemId);
+      if (isServerCustom) {
+        const res = await apiFetch<CartState>(`/cart/custom-items/${serverCustomId}`, {
+          method: 'DELETE',
+          headers: buildHeaders(),
+        });
+        setCart(res.data);
+        return;
+      }
       setCustomItems((prev) => {
         const next = prev.filter((i) => i.cartItemId !== cartItemId);
         writeCustomItems(next);
@@ -389,7 +425,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-5 left-1/2 z-[160] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-full border border-[#003049]/15 bg-[#003049] px-4 py-2.5 text-[#FFFFFF] shadow-xl"
+            className="fixed bottom-5 left-1/2 z-[200] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-full border border-[#003049]/15 bg-[#003049] px-4 py-2.5 text-[#FFFFFF] shadow-xl"
           >
             <div className="flex min-w-0 items-center gap-2 text-xs font-medium">
               <Check className="h-4 w-4 shrink-0" />

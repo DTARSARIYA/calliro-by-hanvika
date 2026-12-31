@@ -93,7 +93,7 @@ router.post('/auth/register', otpLimiter, validate({ body: registerSchema }), as
     const customer = await db.prepare('SELECT * FROM customers WHERE id = ?').get(ins.lastInsertRowid);
     const guestCartToken = req.headers['x-cart-token'] || req.body?.guestCartToken;
     if (guestCartToken) {
-      mergeGuestCartIntoCustomer(db, guestCartToken, customer.id);
+      await mergeGuestCartIntoCustomer(db, guestCartToken, customer.id);
     }
     const token = issueCustomerToken(customer);
 
@@ -132,7 +132,7 @@ router.post('/auth/login', otpLimiter, validate({ body: loginSchema }), async (r
 
     const guestCartToken = req.headers['x-cart-token'] || req.body?.guestCartToken;
     if (guestCartToken) {
-      mergeGuestCartIntoCustomer(db, guestCartToken, customer.id);
+      await mergeGuestCartIntoCustomer(db, guestCartToken, customer.id);
     }
 
     const token = issueCustomerToken(customer);

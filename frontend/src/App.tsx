@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AuthProvider } from '@/context/AuthContext';
 import { WishlistProvider } from '@/context/WishlistContext';
@@ -7,70 +7,84 @@ import { AdminAuthProvider } from '@/context/AdminAuthContext';
 import { CmsBootstrapProvider } from '@/context/CmsBootstrapContext';
 import { Preloader } from '@/components/ui/Preloader';
 import { PageTransition } from '@/components/ui/PageTransition';
+import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { ThemePreviewInspector } from '@/components/editor/ThemePreviewInspector';
 import { TextOverridesApplier } from '@/components/editor/TextOverridesApplier';
 
+// Keep core storefront landing route eager for fastest initial paint
 import HomePage from '@/app/page';
-import AllJewelryPage from '@/app/jewelry/page';
-import CategoryPage from '@/app/jewelry/[category]/page';
-import SearchPage from '@/app/search/page';
-import ProductDetailPage from '@/app/products/[slug]/page';
-import LoginPage from '@/app/login/page';
-import CartPage from '@/app/cart/page';
-import CheckoutPage from '@/app/checkout/page';
-import TrackOrderPage from '@/app/track-order/page';
-import AboutPage from '@/app/about/page';
-import ContactPage from '@/app/contact/page';
-import FaqsPage from '@/app/faqs/page';
-import PolicyPage from '@/app/policies/[slug]/page';
-import CmsPublicPage from '@/app/pages/[slug]/page';
-import AppointmentsPage from '@/app/appointments/page';
-import CustomRingBuilderPage from '@/app/custom-ring-builder/page';
-import ComparePage from '@/app/compare/page';
-import StyleQuizPage from '@/app/style-quiz/page';
-import StyleGuideIndexPage from '@/app/style-guide/page';
-import StyleGuideArticlePage from '@/app/style-guide/[slug]/page';
-import VirtualTryOnPage from '@/app/virtual-try-on/page';
-import TypographyPreviewPage from '@/app/typography-preview/page';
-import NotFound from '@/app/not-found';
 
-import AccountPage from '@/app/account/page';
-import AddressesPage from '@/app/account/addresses/page';
-import WishlistPage from '@/app/account/wishlist/page';
-import OrdersPage from '@/app/account/orders/page';
-import OrderDetailPage from '@/app/account/orders/[orderNumber]/page';
-import CertificateVaultPage from '@/app/account/certificates/page';
+// Route-level code splitting for secondary storefront pages
+const AllJewelryPage = lazy(() => import('@/app/jewelry/page'));
+const CategoryPage = lazy(() => import('@/app/jewelry/[category]/page'));
+const SearchPage = lazy(() => import('@/app/search/page'));
+const ProductDetailPage = lazy(() => import('@/app/products/[slug]/page'));
+const LoginPage = lazy(() => import('@/app/login/page'));
+const CartPage = lazy(() => import('@/app/cart/page'));
+const CheckoutPage = lazy(() => import('@/app/checkout/page'));
+const TrackOrderPage = lazy(() => import('@/app/track-order/page'));
+const AboutPage = lazy(() => import('@/app/about/page'));
+const ContactPage = lazy(() => import('@/app/contact/page'));
+const FaqsPage = lazy(() => import('@/app/faqs/page'));
+const PolicyPage = lazy(() => import('@/app/policies/[slug]/page'));
+const CmsPublicPage = lazy(() => import('@/app/pages/[slug]/page'));
+const AppointmentsPage = lazy(() => import('@/app/appointments/page'));
+const CustomRingBuilderPage = lazy(() => import('@/app/custom-ring-builder/page'));
+const ComparePage = lazy(() => import('@/app/compare/page'));
+const StyleQuizPage = lazy(() => import('@/app/style-quiz/page'));
+const StyleGuideIndexPage = lazy(() => import('@/app/style-guide/page'));
+const StyleGuideArticlePage = lazy(() => import('@/app/style-guide/[slug]/page'));
+const VirtualTryOnPage = lazy(() => import('@/app/virtual-try-on/page'));
+const TypographyPreviewPage = lazy(() => import('@/app/typography-preview/page'));
+const NotFound = lazy(() => import('@/app/not-found'));
 
-import AdminLoginPage from '@/app/admin/login/page';
-import AdminDashboardPage from '@/app/admin/page';
-import AdminProductsPage from '@/app/admin/products/page';
-import AdminNewProductPage from '@/app/admin/products/new/page';
-import AdminProductEditPage from '@/app/admin/products/[id]/page';
-import AdminCategoriesPage from '@/app/admin/categories/page';
-import AdminDiamondsPage from '@/app/admin/diamonds/page';
-import AdminPricingPage from '@/app/admin/pricing/page';
-import AdminOrdersPage from '@/app/admin/orders/page';
-import AdminOrderDetailPage from '@/app/admin/orders/[id]/page';
-import AdminCustomersPage from '@/app/admin/customers/page';
-import AdminCouponsPage from '@/app/admin/coupons/page';
-import AdminCmsPage from '@/app/admin/cms/page';
-import AdminReportsPage from '@/app/admin/reports/page';
-import AdminSettingsPage from '@/app/admin/settings/page';
-import AdminAppointmentsPage from '@/app/admin/appointments/page';
-import AdminCustomRingsPage from '@/app/admin/custom-rings/page';
-import AdminAuditLogsPage from '@/app/admin/audit-logs/page';
-import AdminThemePage from '@/app/admin/theme/page';
-import AdminLooksPage from '@/app/admin/looks/page';
-import AdminPagesCmsPage from '@/app/admin/pages/page';
-import AdminNewPage from '@/app/admin/pages/new/page';
-import AdminEditPage from '@/app/admin/pages/[id]/page';
-import AdminBlogCmsPage from '@/app/admin/blog/page';
-import AdminNewBlogPage from '@/app/admin/blog/new/page';
-import AdminEditBlogPage from '@/app/admin/blog/[id]/page';
-import AdminNavigationPage from '@/app/admin/navigation/page';
-import AdminMediaLibraryPage from '@/app/admin/media/page';
-import AdminReviewsFaqsPage from '@/app/admin/reviews-faqs/page';
-import AdminInventoryPage from '@/app/admin/inventory/page';
+// Customer account routes
+const AccountPage = lazy(() => import('@/app/account/page'));
+const AddressesPage = lazy(() => import('@/app/account/addresses/page'));
+const WishlistPage = lazy(() => import('@/app/account/wishlist/page'));
+const OrdersPage = lazy(() => import('@/app/account/orders/page'));
+const OrderDetailPage = lazy(() => import('@/app/account/orders/[orderNumber]/page'));
+const CertificateVaultPage = lazy(() => import('@/app/account/certificates/page'));
+
+// Admin CMS & Operations routes (heavy; never downloaded by storefront shoppers)
+const AdminLoginPage = lazy(() => import('@/app/admin/login/page'));
+const AdminDashboardPage = lazy(() => import('@/app/admin/page'));
+const AdminProductsPage = lazy(() => import('@/app/admin/products/page'));
+const AdminNewProductPage = lazy(() => import('@/app/admin/products/new/page'));
+const AdminProductEditPage = lazy(() => import('@/app/admin/products/[id]/page'));
+const AdminCategoriesPage = lazy(() => import('@/app/admin/categories/page'));
+const AdminDiamondsPage = lazy(() => import('@/app/admin/diamonds/page'));
+const AdminPricingPage = lazy(() => import('@/app/admin/pricing/page'));
+const AdminOrdersPage = lazy(() => import('@/app/admin/orders/page'));
+const AdminOrderDetailPage = lazy(() => import('@/app/admin/orders/[id]/page'));
+const AdminCustomersPage = lazy(() => import('@/app/admin/customers/page'));
+const AdminCouponsPage = lazy(() => import('@/app/admin/coupons/page'));
+const AdminCmsPage = lazy(() => import('@/app/admin/cms/page'));
+const AdminReportsPage = lazy(() => import('@/app/admin/reports/page'));
+const AdminSettingsPage = lazy(() => import('@/app/admin/settings/page'));
+const AdminAppointmentsPage = lazy(() => import('@/app/admin/appointments/page'));
+const AdminCustomRingsPage = lazy(() => import('@/app/admin/custom-rings/page'));
+const AdminAuditLogsPage = lazy(() => import('@/app/admin/audit-logs/page'));
+const AdminThemePage = lazy(() => import('@/app/admin/theme/page'));
+const AdminLooksPage = lazy(() => import('@/app/admin/looks/page'));
+const AdminPagesCmsPage = lazy(() => import('@/app/admin/pages/page'));
+const AdminNewPage = lazy(() => import('@/app/admin/pages/new/page'));
+const AdminEditPage = lazy(() => import('@/app/admin/pages/[id]/page'));
+const AdminBlogCmsPage = lazy(() => import('@/app/admin/blog/page'));
+const AdminNewBlogPage = lazy(() => import('@/app/admin/blog/new/page'));
+const AdminEditBlogPage = lazy(() => import('@/app/admin/blog/[id]/page'));
+const AdminNavigationPage = lazy(() => import('@/app/admin/navigation/page'));
+const AdminMediaLibraryPage = lazy(() => import('@/app/admin/media/page'));
+const AdminReviewsFaqsPage = lazy(() => import('@/app/admin/reviews-faqs/page'));
+const AdminInventoryPage = lazy(() => import('@/app/admin/inventory/page'));
+
+function RouteLoadingFallback() {
+  return (
+    <div className="flex min-h-[50vh] items-center justify-center bg-white">
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#5C4142]/20 border-t-[#5C4142]" />
+    </div>
+  );
+}
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -87,23 +101,29 @@ function CategoryAliasRedirect() {
 
 function AdminProviderOutlet() {
   return (
-    <AdminAuthProvider>
-      <Outlet />
-    </AdminAuthProvider>
+    <ErrorBoundary scope="admin" fallbackTitle="Admin panel error">
+      <AdminAuthProvider>
+        <Suspense fallback={<RouteLoadingFallback />}>
+          <Outlet />
+        </Suspense>
+      </AdminAuthProvider>
+    </ErrorBoundary>
   );
 }
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <ScrollToTop />
-      <Preloader />
-      <CmsBootstrapProvider>
-      <AuthProvider>
-        <WishlistProvider>
-        <CartProvider>
-          <PageTransition>
-          <Routes>
+    <ErrorBoundary scope="app">
+      <BrowserRouter>
+        <ScrollToTop />
+        <Preloader />
+        <CmsBootstrapProvider>
+        <AuthProvider>
+          <WishlistProvider>
+          <CartProvider>
+            <PageTransition>
+            <Suspense fallback={<RouteLoadingFallback />}>
+            <Routes>
             {/* Public Storefront */}
             <Route path="/" element={<HomePage />} />
             <Route path="/jewelry" element={<AllJewelryPage />} />
@@ -183,6 +203,7 @@ export default function App() {
             {/* 404 Fallback */}
             <Route path="*" element={<NotFound />} />
           </Routes>
+            </Suspense>
           </PageTransition>
           <ThemePreviewInspector />
           <TextOverridesApplier />
@@ -191,5 +212,6 @@ export default function App() {
       </AuthProvider>
       </CmsBootstrapProvider>
     </BrowserRouter>
+    </ErrorBoundary>
   );
 }

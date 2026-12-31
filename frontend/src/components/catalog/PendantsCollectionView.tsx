@@ -340,27 +340,135 @@ export function PendantsCollectionView({
   const filteredItems = useMemo(() => {
     let list = [...liveProducts];
 
+    const getProductSearchText = (p: ProductListItem) =>
+      `${p.name || ''} ${p.shortDescription || ''} ${p.category?.name || ''} ${p.collection?.name || ''} ${p.occasion || ''}`.toLowerCase();
+
+    const materialTypes = selectedFilters.materialType || [];
+    if (materialTypes.length > 0) {
+      list = list.filter((p) => {
+        const metals = (p.availableMetalTypes || []).join(' ').toLowerCase();
+        const defMetal = (p.defaultVariant?.metalType || '').toLowerCase();
+        const text = `${metals} ${defMetal} ${getProductSearchText(p)}`;
+        return materialTypes.some((mt) => {
+          if (mt === 'Platinum & Diamond') return text.includes('platinum');
+          if (mt === 'Gold & Colour Diamond') return text.includes('colour') || text.includes('color') || text.includes('fancy');
+          if (mt === 'Gold, Diamond & Gemstone') return text.includes('gemstone') || text.includes('emerald') || text.includes('ruby') || text.includes('sapphire');
+          if (mt === 'Gold & Diamond') return text.includes('gold') || text.includes('yellow') || text.includes('white') || text.includes('rose');
+          return text.includes(mt.toLowerCase());
+        });
+      });
+    }
+
     const sf = selectedFilters.shopFor || [];
     if (sf.length > 0) {
-      list = list.filter((p) => sf.includes(p.gender === 'men' ? 'Men' : 'Women'));
+      list = list.filter((p) => {
+        const g = (p.gender || '').toLowerCase();
+        if (sf.includes('Unisex') && g === 'unisex') return true;
+        if (sf.includes('Kids') && g === 'kids') return true;
+        if (sf.includes('Men') && (g === 'men' || g === 'male')) return true;
+        if (sf.includes('Women') && (!g || g === 'women' || g === 'female')) return true;
+        return false;
+      });
+    }
+
+    const categories = selectedFilters.productCategory || [];
+    if (categories.length > 0) {
+      list = list.filter((p) => {
+        const catName = (p.category?.name || '').toLowerCase();
+        const colName = (p.collection?.name || '').toLowerCase();
+        return categories.some((c) => {
+          const target = c.toLowerCase().replace(/'s/g, '');
+          return catName.includes(target) || colName.includes(target) || target.includes(catName);
+        });
+      });
+    }
+
+    const subCategories = selectedFilters.subCategory || [];
+    if (subCategories.length > 0) {
+      list = list.filter((p) => {
+        const text = getProductSearchText(p);
+        return subCategories.some((sub) => {
+          const keyword = sub.toLowerCase().replace(/pendants?/g, '').trim();
+          return text.includes(sub.toLowerCase()) || (keyword.length > 0 && text.includes(keyword));
+        });
+      });
+    }
+
+    const weights = selectedFilters.weight || [];
+    if (weights.length > 0) {
+      list = list.filter((p) => {
+        const minW = p.weightRange?.min ?? p.defaultVariant?.metalWeightGrams ?? null;
+        const maxW = p.weightRange?.max ?? p.defaultVariant?.metalWeightGrams ?? null;
+        if (minW === null || maxW === null) return false;
+        return weights.some((range) => {
+          if (range === 'Under 2g') return minW < 2;
+          if (range === '2g - 5g') return maxW >= 2 && minW <= 5;
+          if (range === 'Above 5g') return maxW > 5;
+          return true;
+        });
+      });
+    }
+
+    const caratRanges = selectedFilters.caratRange || [];
+    if (caratRanges.length > 0) {
+      list = list.filter((p) => {
+        const minC = p.caratRange?.min ?? p.defaultVariant?.diamondCarat ?? null;
+        const maxC = p.caratRange?.max ?? p.defaultVariant?.diamondCarat ?? null;
+        if (minC === null || maxC === null) return false;
+        return caratRanges.some((range) => {
+          if (range === 'Under 0.5 ct') return minC < 0.5;
+          if (range === '0.5 - 1.0 ct') return maxC >= 0.5 && minC <= 1.0;
+          if (range === 'Above 1.0 ct') return maxC > 1.0;
+          return true;
+        });
+      });
     }
 
     const shapes = selectedFilters.diamondShapes || [];
     if (shapes.length > 0) {
       list = list.filter((p) => {
-        const shape = p.defaultVariant?.diamondShape || '';
-        return shapes.some((s) => s.toLowerCase() === shape.toLowerCase());
+        const avail = (p.availableShapes || []).map((s) => s.toLowerCase());
+        const defShape = (p.defaultVariant?.diamondShape || '').toLowerCase();
+        return shapes.some((s) => {
+          const sl = s.toLowerCase();
+          return avail.includes(sl) || defShape === sl;
+        });
+      });
+    }
+
+    const gemShapes = selectedFilters.gemstoneShapes || [];
+    if (gemShapes.length > 0) {
+      list = list.filter((p) => {
+        const text = `${(p.availableShapes || []).join(' ')} ${getProductSearchText(p)}`.toLowerCase();
+        return gemShapes.some((gs) => text.includes(gs.toLowerCase()));
       });
     }
 
     const purities = selectedFilters.metalPurity || [];
     if (purities.length > 0) {
       list = list.filter((p) => {
-        const available = (p.availablePurities || []).map((v) => v.toUpperCase());
-        const defPurity = (p.defaultVariant?.metalPurity || '').toUpperCase();
-        return purities.some(
-          (val) => available.includes(val.toUpperCase()) || defPurity === val.toUpperCase()
-        );
+        const available = (p.availablePurities || []).map((v) => v.toUpperCase().replace(/KT$/, 'K'));
+        const defPurity = (p.defaultVariant?.metalPurity || '').toUpperCase().replace(/KT$/, 'K');
+        return purities.some((val) => {
+          const norm = val.toUpperCase().replace(/KT$/, 'K');
+          return available.includes(norm) || defPurity === norm;
+        });
+      });
+    }
+
+    const designTypes = selectedFilters.designType || [];
+    if (designTypes.length > 0) {
+      list = list.filter((p) => {
+        const text = getProductSearchText(p);
+        return designTypes.some((dt) => text.includes(dt.toLowerCase()));
+      });
+    }
+
+    const finishings = selectedFilters.finishing || [];
+    if (finishings.length > 0) {
+      list = list.filter((p) => {
+        const text = getProductSearchText(p);
+        return finishings.some((fn) => text.includes(fn.toLowerCase()));
       });
     }
 
@@ -390,6 +498,12 @@ export function PendantsCollectionView({
     }
     if (sortBy === 'alpha_asc') {
       list.sort((a, b) => a.name.localeCompare(b.name));
+    }
+    if (sortBy === 'newest') {
+      list.sort((a, b) => b.id - a.id);
+    }
+    if (sortBy === 'oldest') {
+      list.sort((a, b) => a.id - b.id);
     }
     if (sortBy === 'discount_desc') {
       const discountRatio = (p: ProductListItem) => {
@@ -486,7 +600,7 @@ export function PendantsCollectionView({
           </button>
         )}
       </div>
-      {FILTER_GROUPS.map((group) => {
+      {visibleFilterGroups.map((group) => {
         const isOpen = !!openMobileGroups[group.id];
         const selected = selectedFilters[group.id] || [];
         return (
@@ -700,16 +814,14 @@ export function PendantsCollectionView({
             className="mb-6 hidden flex-wrap items-center gap-2 border-b border-[#DBE2E6] pb-4 lg:flex"
           >
             <span className="mr-1 text-[13px] font-medium text-[#002235]">{filterLabel}</span>
-            {FILTER_GROUPS.map((group) => {
+            {visibleFilterGroups.map((group) => {
               const isOpen = openDropdownId === group.id;
               const selected = selectedFilters[group.id] || [];
               return (
                 <div key={group.id} className="relative">
                   <button
                     type="button"
-                    onClick={() =>
-                      setOpenDropdownId((prev) => (prev === group.id ? null : group.id))
-                    }
+                    onClick={(e) => handleToggleDropdown(group.id, e.currentTarget)}
                     className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[6px] border px-3 text-[12.5px] font-medium transition-colors ${
                       selected.length > 0 || isOpen
                         ? 'border-[#003049] bg-[#F5F8FA] text-[#003049]'
@@ -728,7 +840,11 @@ export function PendantsCollectionView({
                   </button>
 
                   {isOpen && (
-                    <div className="absolute left-0 top-full z-30 mt-1.5 min-w-[210px] rounded-[6px] border border-[#DBE2E6] bg-white p-3 shadow-lg">
+                    <div
+                      className={`absolute top-full z-30 mt-1.5 min-w-[210px] rounded-[6px] border border-[#DBE2E6] bg-white p-3 shadow-lg ${
+                        alignRightId === group.id ? 'right-0' : 'left-0'
+                      }`}
+                    >
                       <div className="space-y-2">
                         {group.options.map((opt) => {
                           const checked = selected.includes(opt);
@@ -859,7 +975,7 @@ export function PendantsCollectionView({
               </div>
             </div>
             <div className="flex-1 divide-y divide-[color:var(--color-hairline)] overflow-y-auto px-5 py-2">
-              {FILTER_GROUPS.map((group) => {
+              {visibleFilterGroups.map((group) => {
                 const isOpen = !!openMobileGroups[group.id];
                 const selected = selectedFilters[group.id] || [];
                 return (

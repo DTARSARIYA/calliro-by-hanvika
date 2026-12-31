@@ -229,6 +229,8 @@ router.get('/products', async (req, res) => {
     const purities = [...new Set(variants.map((v) => v.metal_purity))];
     const shapes = [...new Set(variants.map((v) => v.diamond_shape).filter(Boolean))];
     const carats = variants.map((v) => v.diamond_carat).filter((v) => v !== null && v !== undefined);
+    const weights = variants.map((v) => v.metal_weight_grams).filter((v) => v !== null && v !== undefined);
+    const metalTypes = [...new Set(variants.map((v) => v.metal_type).filter(Boolean))];
 
     items.push({
       id: row.id,
@@ -260,6 +262,7 @@ router.get('/products', async (req, res) => {
             sku: defaultVariant.sku,
             metalType: defaultVariant.metal_type,
             metalPurity: defaultVariant.metal_purity,
+            metalWeightGrams: defaultVariant.metal_weight_grams ?? null,
             diamondCarat: defaultVariant.diamond_carat,
             diamondShape: defaultVariant.diamond_shape,
             stockQty: defaultVariant.stock_qty,
@@ -267,8 +270,11 @@ router.get('/products', async (req, res) => {
         : null,
       availablePurities: purities,
       availableShapes: shapes,
+      availableMetalTypes: metalTypes,
       caratRange:
         carats.length > 0 ? { min: Math.min(...carats), max: Math.max(...carats) } : null,
+      weightRange:
+        weights.length > 0 ? { min: Math.min(...weights), max: Math.max(...weights) } : null,
       priceBreakup,
       displayPricePaise: priceBreakup?.finalTotalPaise ?? null,
     });
@@ -452,9 +458,13 @@ router.get('/products/:slug', async (req, res, next) => {
       primaryImage: img || null,
       defaultVariant: dv
         ? {
+            id: dv.id,
+            sku: dv.sku,
+            metalType: dv.metal_type,
             metalPurity: dv.metal_purity,
             diamondCarat: dv.diamond_carat,
             diamondShape: dv.diamond_shape,
+            stockQty: dv.stock_qty,
           }
         : null,
       priceBreakup: dv ? await calculatePriceBreakup(db, r, dv, { sellerStateCode }) : null,

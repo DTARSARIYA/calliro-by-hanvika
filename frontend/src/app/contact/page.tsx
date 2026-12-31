@@ -3,6 +3,7 @@ import Link from '@/compat/link';
 import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import { Container } from '@/components/ui/Container';
 import { buttonClasses } from '@/components/ui/Button';
 import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
@@ -89,7 +90,7 @@ export default function ContactPage() {
                 ) : cmsPage?.bodyHtml ? (
                   <div
                     className="space-y-4 font-sans text-sm leading-relaxed text-[#303030] [&_h2]:mt-5 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:text-ink [&_ul]:list-disc [&_ul]:pl-5"
-                    dangerouslySetInnerHTML={{ __html: cmsPage.bodyHtml }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(cmsPage.bodyHtml) }}
                   />
                 ) : (
                   <p className="text-sm leading-relaxed text-stone">

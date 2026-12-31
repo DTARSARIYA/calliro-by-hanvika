@@ -101,13 +101,16 @@ export interface ProductListItem {
     sku: string;
     metalType: string;
     metalPurity: string;
+    metalWeightGrams?: number | null;
     diamondCarat: number | null;
     diamondShape: string | null;
     stockQty: number;
   } | null;
   availablePurities: string[];
   availableShapes: string[];
+  availableMetalTypes?: string[];
   caratRange: { min: number; max: number } | null;
+  weightRange?: { min: number; max: number } | null;
   priceBreakup: PriceBreakup | null;
   displayPricePaise: number | null;
   compareAtPricePaise?: number | null;
@@ -167,9 +170,13 @@ export interface ProductDetail {
     isReadyToShip: boolean;
     primaryImage: ProductImage | null;
     defaultVariant: {
+      id?: number;
+      sku?: string;
+      metalType?: string;
       metalPurity: string;
       diamondCarat: number | null;
       diamondShape: string | null;
+      stockQty?: number;
     } | null;
     priceBreakup: PriceBreakup | null;
   }>;

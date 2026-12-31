@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import Link from '@/compat/link';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import { Container } from '@/components/ui/Container';
 import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
 import { apiFetch } from '@/lib/api';
@@ -61,7 +62,7 @@ export default function PolicyPage() {
             {cms?.bodyHtml ? (
               <div
                 className="mt-5 space-y-4 font-sans text-sm leading-relaxed text-[#303030] [&_h2]:mt-5 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:text-ink [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5"
-                dangerouslySetInnerHTML={{ __html: cms.bodyHtml }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(cms.bodyHtml) }}
               />
             ) : (
               <p className="mt-4 text-sm leading-relaxed text-stone">

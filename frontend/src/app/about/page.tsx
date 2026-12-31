@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Link from '@/compat/link';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import { Container } from '@/components/ui/Container';
 import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
 import { apiFetch } from '@/lib/api';
@@ -73,7 +74,7 @@ export default function AboutPage() {
               ) : cmsPage?.bodyHtml ? (
                 <div
                   className="space-y-4 font-sans text-sm leading-relaxed text-[#303030] [&_h2]:mt-6 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:text-ink [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5"
-                  dangerouslySetInnerHTML={{ __html: cmsPage.bodyHtml }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(cmsPage.bodyHtml) }}
                 />
               ) : (
                 <>

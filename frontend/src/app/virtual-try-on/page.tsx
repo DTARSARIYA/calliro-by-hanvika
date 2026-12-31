@@ -1,7 +1,6 @@
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
-import { Badge } from '@/components/ui/Badge';
 import Link from '@/compat/link';
 import { Button } from '@/components/ui/Button';
 

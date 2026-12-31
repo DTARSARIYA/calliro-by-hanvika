@@ -68,10 +68,16 @@ export function createApp() {
   app.get('/health', simpleHealthHandler);
   app.get('/api/health', simpleHealthHandler);
 
+  // Larger JSON body limit strictly scoped to admin media upload endpoints
+  app.use(
+    '/api/v1/admin/media',
+    express.json({ limit: '72mb' })
+  );
+
   // Capture raw body for exact Razorpay webhook HMAC-SHA256 signature verification
   app.use(
     express.json({
-      limit: '72mb',
+      limit: '2mb',
       verify: (req, _res, buf) => {
         req.rawBody = buf;
       },
@@ -109,7 +115,11 @@ export function createApp() {
       acceptRanges: true,
       maxAge: '7d',
       setHeaders: (res) => {
-        res.setHeader('Access-Control-Allow-Origin', '*');
+        const reqOrigin = res.req?.headers?.origin;
+        if (reqOrigin && allowedOrigins.includes(normalizeOrigin(reqOrigin))) {
+          res.setHeader('Access-Control-Allow-Origin', reqOrigin);
+          res.setHeader('Vary', 'Origin');
+        }
         res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
       },
     })

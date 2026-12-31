@@ -14,13 +14,23 @@ services:
       - key: NODE_VERSION
         value: 22.14.0
       - key: FRONTEND_ORIGIN
-        value: https://calliro-ind.vercel.app
+        value: https://calliro-by-hanvika.vercel.app,https://calliro-ind.vercel.app
       - key: DB_PATH
         value: ./data/calliro_india.db
       - key: UPLOADS_DIR
         value: ./data/uploads
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
       - key: ALLOW_AUTO_SEED_DB
-        value: "true"
+        value: "false"
       - key: CHECKOUT_LIVE_ENABLED
         value: "false"
       - key: JWT_SECRET
@@ -33,6 +43,12 @@ services:
         sync: false
       - key: RAZORPAY_MODE
         value: sandbox
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
       - key: SHIPPING_PROVIDER
         value: unconfigured
       - key: OTP_PROVIDER

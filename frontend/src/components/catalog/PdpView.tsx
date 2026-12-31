@@ -179,7 +179,7 @@ export function PdpView({
   const showTrustBadges = pdpCfg.showTrustBadges !== false;
   const navigate = useNavigate();
   const { token, customer } = useAuth();
-  const { addItem } = useCart();
+  const { cart, addItem, openCartDrawer } = useCart();
 
   const displayTitle = cleanDisplayTitle(product.name);
   const defaultVariant = product.variants.find((v) => v.isDefault) || product.variants[0];
@@ -203,6 +203,7 @@ export function PdpView({
   // Interactive States
   const { isWishlisted: checkWishlisted, toggleWishlist } = useWishlist();
   const wishlisted = checkWishlisted(product.id);
+  const isInBag = cart.items.some((item) => item.productId === product.id);
   const [copied, setCopied] = useState(false);
   const [adding, setAdding] = useState(false);
   const [buyingNow, setBuyingNow] = useState(false);
@@ -378,6 +379,10 @@ export function PdpView({
   }
 
   async function handleAddToBag() {
+    if (isInBag) {
+      openCartDrawer();
+      return;
+    }
     if (!selectedVariant || adding || isOutOfStock) return;
     setAdding(true);
     setActionNotice(null);
@@ -1068,16 +1073,16 @@ export function PdpView({
                     variant="outline"
                     size="lg"
                     className="w-full"
-                    disabled={!selectedVariant || adding || buyingNow || isOutOfStock}
+                    disabled={(!selectedVariant && !isInBag) || adding || buyingNow || (isOutOfStock && !isInBag)}
                     onClick={handleAddToBag}
                   >
                     <ShoppingBag className="h-4 w-4" />
-                    {isOutOfStock
-                      ? 'Out of Stock'
-                      : adding
-                        ? 'Adding…'
-                        : addedFeedback
-                          ? 'Added to Bag'
+                    {isInBag
+                      ? 'Go To Bag'
+                      : isOutOfStock
+                        ? 'Out of Stock'
+                        : adding
+                          ? 'Adding…'
                           : addToBagLabel}
                   </Button>
 
@@ -1622,13 +1627,13 @@ export function PdpView({
                 primaryImage: rp.primaryImage,
                 defaultVariant: rp.defaultVariant
                   ? {
-                      id: 0,
-                      sku: '',
-                      metalType: '',
+                      id: rp.defaultVariant.id ?? 0,
+                      sku: rp.defaultVariant.sku ?? '',
+                      metalType: rp.defaultVariant.metalType ?? '',
                       metalPurity: rp.defaultVariant.metalPurity,
                       diamondCarat: rp.defaultVariant.diamondCarat,
                       diamondShape: rp.defaultVariant.diamondShape,
-                      stockQty: 0,
+                      stockQty: rp.defaultVariant.stockQty ?? 0,
                     }
                   : null,
                 availablePurities: rp.defaultVariant ? [rp.defaultVariant.metalPurity] : [],
@@ -1724,10 +1729,10 @@ export function PdpView({
                 variant="outline"
                 size="sm"
                 className="hidden sm:inline-flex"
-                disabled={!selectedVariant || adding || buyingNow || isOutOfStock}
+                disabled={(!selectedVariant && !isInBag) || adding || buyingNow || (isOutOfStock && !isInBag)}
                 onClick={handleAddToBag}
               >
-                {addedFeedback ? 'Added' : addToBagLabel}
+                {isInBag ? 'Go To Bag' : addToBagLabel}
               </Button>
               {showBuyNow && (
               <Button
