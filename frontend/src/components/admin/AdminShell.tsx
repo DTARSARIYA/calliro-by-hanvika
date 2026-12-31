@@ -387,11 +387,11 @@ export function AdminShell({
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Sticky Top Bar */}
         <header
-          className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-[#E3E3E3] bg-[#1A1A1A] px-4 py-2 text-white print:hidden sm:flex-nowrap sm:gap-3 sm:px-6 sm:py-0"
+          className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-[#E3E3E3] bg-[#1A1A1A] px-3 py-2 text-white print:hidden sm:flex-nowrap sm:gap-3 sm:px-6 sm:py-0"
           style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}
         >
-          <div className="flex min-w-0 flex-1 items-center sm:flex-initial">
-            <h1 className="truncate font-sans text-[15px] font-semibold text-white">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:flex-initial sm:gap-3">
+            <h1 className="truncate font-sans text-[14px] font-semibold text-white sm:text-[15px]">
               {title}
             </h1>
           </div>
@@ -473,66 +473,64 @@ export function AdminShell({
         </main>
       </div>
 
-      {/* Native-Style Mobile Bottom Navigation (hidden on lg+ and noPadding Theme Editor) */}
-      {!noPadding && (
-        <nav
-          aria-label="Mobile admin navigation"
-          className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#DCDCDC] bg-white/95 backdrop-blur-md print:hidden lg:hidden"
-          style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-        >
-          <div className="flex h-16 items-stretch justify-around">
-            {([
-              { label: 'Home', href: '/admin', icon: Home, roles: ALL_ROLES },
-              { label: 'Products', href: '/admin/products', icon: Package, roles: ALL_ROLES },
-              { label: 'Orders', href: '/admin/orders', icon: ShoppingBag, roles: ['super_admin', 'order_manager', 'support'] },
-              { label: 'Customers', href: '/admin/customers', icon: Users, roles: ['super_admin', 'order_manager', 'support'] },
-            ] as const)
-              .filter((t) => (t.roles as readonly string[]).includes(admin.role))
-              .map((tab) => {
-                const Icon = tab.icon;
-                const active =
-                  tab.href === '/admin'
-                    ? pathname === '/admin'
-                    : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
-                return (
-                  <Link
-                    key={tab.href}
-                    href={tab.href}
-                    className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium transition-colors active:scale-95 ${
-                      active ? 'text-[#003049]' : 'text-[#616161]'
+      {/* Native-Style Mobile Bottom Navigation (hidden on lg+) */}
+      <nav
+        aria-label="Mobile admin navigation"
+        className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#DCDCDC] bg-white/95 backdrop-blur-md print:hidden lg:hidden"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      >
+        <div className="flex h-16 items-stretch justify-around">
+          {([
+            { label: 'Home', href: '/admin', icon: Home, roles: ALL_ROLES },
+            { label: 'Products', href: '/admin/products', icon: Package, roles: ALL_ROLES },
+            { label: 'Orders', href: '/admin/orders', icon: ShoppingBag, roles: ['super_admin', 'order_manager', 'support'] },
+            { label: 'Customers', href: '/admin/customers', icon: Users, roles: ['super_admin', 'order_manager', 'support'] },
+          ] as const)
+            .filter((t) => (t.roles as readonly string[]).includes(admin.role))
+            .map((tab) => {
+              const Icon = tab.icon;
+              const active =
+                tab.href === '/admin'
+                  ? pathname === '/admin'
+                  : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+              return (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium transition-colors active:scale-95 ${
+                    active ? 'text-[#003049]' : 'text-[#616161]'
+                  }`}
+                >
+                  <span
+                    className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                      active ? 'bg-[#003049]/10' : ''
                     }`}
                   >
-                    <span
-                      className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
-                        active ? 'bg-[#003049]/10' : ''
-                      }`}
-                    >
-                      <Icon className={`h-[19px] w-[19px] ${active ? 'stroke-[2.2]' : 'stroke-[1.75]'}`} />
-                    </span>
-                    <span className="truncate">{tab.label}</span>
-                  </Link>
-                );
-              })}
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              aria-label="Open all admin modules"
-              className={`flex flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium transition-colors active:scale-95 ${
-                mobileOpen ? 'text-[#003049]' : 'text-[#616161]'
+                    <Icon className={`h-[19px] w-[19px] ${active ? 'stroke-[2.2]' : 'stroke-[1.75]'}`} />
+                  </span>
+                  <span className="truncate">{tab.label}</span>
+                </Link>
+              );
+            })}
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open all admin modules"
+            className={`flex flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium transition-colors active:scale-95 ${
+              mobileOpen ? 'text-[#003049]' : 'text-[#616161]'
+            }`}
+          >
+            <span
+              className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                mobileOpen ? 'bg-[#003049]/10' : ''
               }`}
             >
-              <span
-                className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
-                  mobileOpen ? 'bg-[#003049]/10' : ''
-                }`}
-              >
-                <Menu className="h-[19px] w-[19px] stroke-[1.85]" />
-              </span>
-              <span>More</span>
-            </button>
-          </div>
-        </nav>
-      )}
+              <Menu className="h-[19px] w-[19px] stroke-[1.85]" />
+            </span>
+            <span>More</span>
+          </button>
+        </div>
+      </nav>
 
       {/* Global Ctrl+K Command Search Modal */}
       {searchOpen && (

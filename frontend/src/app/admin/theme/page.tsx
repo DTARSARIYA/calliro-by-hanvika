@@ -1378,7 +1378,7 @@ export default function ThemeCustomizerPage() {
       )}
 
       {/* 3-PANEL EDITOR WORKSPACE (Desktop inline, Tablet/Mobile overlay drawers) */}
-      <div className="relative flex h-[calc(100vh-96px)] min-h-[480px] overflow-hidden">
+      <div className="relative flex h-[calc(100vh-96px)] min-h-[480px] overflow-hidden pb-16 lg:pb-0">
         {/* LEFT PANEL: Sections | Theme Settings */}
         {leftOpen && (
           <>
