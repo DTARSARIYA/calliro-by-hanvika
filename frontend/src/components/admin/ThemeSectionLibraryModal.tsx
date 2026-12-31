@@ -7,7 +7,6 @@ import {
   LayoutGrid,
   LayoutTemplate,
   Search,
-  Sparkles,
   Type,
   X,
 } from 'lucide-react';
@@ -126,7 +125,7 @@ function entryIcon(cat: SectionLibraryEntry['category']) {
   if (cat === 'Hero & Banners') return ImageIcon;
   if (cat === 'Merchandising') return LayoutGrid;
   if (cat === 'Story & Editorial') return Type;
-  if (cat === 'Custom') return Sparkles;
+  if (cat === 'Custom') return Layers;
   return Layers;
 }
 

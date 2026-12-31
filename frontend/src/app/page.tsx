@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import Link from '@/compat/link';
-import { Calendar, Gem, IndianRupee, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, Calendar, Gem, IndianRupee, ShieldCheck } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Container } from '@/components/ui/Container';
@@ -522,23 +522,48 @@ export default function HomePage() {
                 data-section-type="occasions"
                 data-section-label={occSec?.label || 'Diamond Jewellery by Occasion'}
                 style={occSec?.style?.backgroundColor ? { backgroundColor: occSec.style.backgroundColor } : undefined}
-                className="bg-[var(--color-primary)] py-14"
+                className="relative overflow-x-clip border-y border-white/10 bg-[var(--color-primary)] py-16 sm:py-20 lg:py-24"
               >
-                <Container>
-                  <h2
-                    style={occSec?.style?.headingColor ? { color: occSec.style.headingColor } : undefined}
-                    className="mb-8 text-center font-display text-[30px] font-normal tracking-[-0.01em] text-[var(--color-secondary)] sm:text-[36px]"
-                  >
-                    {occSec?.heading || 'Diamond Jewellery by Occasion'}
-                  </h2>
-                  <div className={occGridClass}>
+                {/* Subtle ambient radial glow for depth on deep navy */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      'radial-gradient(ellipse 68% 52% at 50% 42%, rgba(255, 255, 255, 0.08) 0%, transparent 72%)',
+                  }}
+                />
+
+                <Container className="relative z-10">
+                  <div className="mb-10 text-center sm:mb-12 lg:mb-14">
+                    <div className="mb-3 inline-flex items-center gap-3 text-[10.5px] font-medium uppercase tracking-[0.26em] text-white/65 sm:text-[11px]">
+                      <span aria-hidden="true" className="h-px w-7 bg-white/30 sm:w-10" />
+                      <span>Shop by Moment</span>
+                      <span aria-hidden="true" className="h-px w-7 bg-white/30 sm:w-10" />
+                    </div>
+                    <h2
+                      style={occSec?.style?.headingColor ? { color: occSec.style.headingColor } : undefined}
+                      className="font-display text-[32px] font-normal tracking-[-0.01em] text-[var(--color-secondary)] sm:text-[40px] lg:text-[44px]"
+                    >
+                      {occSec?.heading || 'Diamond Jewellery by Occasion'}
+                    </h2>
+                    <p className="mx-auto mt-2.5 max-w-md font-sans text-[13px] leading-relaxed text-white/70 sm:text-[14px]">
+                      Timeless lab-grown diamond creations curated for every milestone and everyday grace.
+                    </p>
+                  </div>
+
+                  <div className={`${occGridClass} items-start lg:gap-6`}>
                     {occItems.map((o, idx) => {
-                      const occImg = o.image || CALLIRO_ASSETS.occasions[o.name];
+                      const rawImg = o.image || CALLIRO_ASSETS.occasions[o.name];
+                      const occImg = rawImg ? resolveMediaUrl(rawImg) : '';
+                      const isStaggered = occCols === 4 && idx % 2 === 1;
                       return (
                         <Link
                           key={o.id || `${o.name}-${idx}`}
                           href={o.href || '/jewelry'}
-                          className="group relative flex aspect-[5/7] flex-col justify-end overflow-hidden rounded-[2px] bg-[#FFFFFF] p-4 sm:p-6"
+                          className={`group relative flex aspect-[4/5] sm:aspect-[5/7] flex-col justify-between overflow-hidden rounded-2xl border border-white/15 bg-[#002235] p-3.5 shadow-[0_18px_42px_rgba(0,18,29,0.38)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:border-white/45 hover:shadow-[0_26px_54px_rgba(0,12,20,0.52)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 sm:p-5 lg:p-6 ${
+                            isStaggered ? 'lg:mt-8' : ''
+                          }`}
                         >
                           {occImg && (
                             <>
@@ -547,17 +572,48 @@ export default function HomePage() {
                                 alt={o.name}
                                 loading="lazy"
                                 decoding="async"
-                                className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                                className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.07]"
                               />
-                              <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
+                              {/* Refined deep-navy editorial gradient scrim */}
+                              <div
+                                aria-hidden="true"
+                                className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,22,35,0.28)_0%,rgba(0,22,35,0.04)_34%,rgba(0,22,35,0.42)_68%,rgba(0,20,32,0.92)_100%)] transition-opacity duration-500 group-hover:opacity-95"
+                              />
                             </>
                           )}
-                          <h3 className={`relative z-10 break-words font-display text-lg font-normal leading-tight sm:text-2xl lg:text-3xl ${occImg ? 'text-white' : 'text-ink group-hover:text-heritage'}`}>
-                            {o.name}
-                          </h3>
-                          <p className={`relative z-10 mt-1 text-[11px] leading-snug sm:text-xs ${occImg ? 'text-white/85' : 'text-stone'}`}>
-                            {o.note}
-                          </p>
+
+                          {/* Subtle inner luxury frame that reveals on hover */}
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-2.5 z-10 rounded-xl border border-white/0 transition-colors duration-500 group-hover:border-white/25 sm:inset-3"
+                          />
+
+                          {/* Top Row: Circular Action Arrow */}
+                          <div className="relative z-10 flex items-center justify-end">
+                            <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/30 bg-[#001F30]/35 text-white backdrop-blur-sm transition-all duration-300 group-hover:scale-105 group-hover:border-white group-hover:bg-white group-hover:text-[var(--color-primary)] sm:h-9 sm:w-9">
+                              <ArrowUpRight className="h-3.5 w-3.5 stroke-[1.7] transition-transform duration-300 group-hover:translate-x-[1px] group-hover:-translate-y-[1px] sm:h-4 sm:w-4" />
+                            </span>
+                          </div>
+
+                          {/* Bottom Content Stack */}
+                          <div className="relative z-10">
+                            <h3 className={`break-words font-display text-[20px] font-normal leading-tight tracking-[0.01em] sm:text-2xl lg:text-[30px] ${occImg ? 'text-white' : 'text-ink group-hover:text-heritage'}`}>
+                              {o.name}
+                            </h3>
+                            <p className={`mt-1 font-sans text-[11px] leading-snug sm:text-[12.5px] ${occImg ? 'text-white/82' : 'text-stone'}`}>
+                              {o.note}
+                            </p>
+                            {/* Expanding editorial explore underline */}
+                            <div className="mt-3 flex items-center gap-2 sm:mt-4">
+                              <span className="font-sans text-[10px] font-medium uppercase tracking-[0.2em] text-white/85 transition-colors duration-300 group-hover:text-white sm:text-[10.5px]">
+                                Explore
+                              </span>
+                              <span
+                                aria-hidden="true"
+                                className="h-px w-6 bg-white/45 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:w-14 group-hover:bg-white"
+                              />
+                            </div>
+                          </div>
                         </Link>
                       );
                     })}

@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Feather,
   Gem,
   Heart,
   IndianRupee,
@@ -15,13 +16,13 @@ import {
   MessageCircle,
   Package,
   Pencil,
+  PenTool,
   Play,
   RefreshCw,
   Ruler,
   Share2,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Star,
   Truck,
   Video,
@@ -146,6 +147,19 @@ function cleanDisplayTitle(name: string): string {
   return name.replace(/\s*\(Sample\)\s*$/i, '').trim();
 }
 
+function AccordionBody({ open, children }: { open: boolean; children: React.ReactNode }) {
+  return (
+    <div
+      aria-hidden={!open}
+      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none ${
+        open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+      }`}
+    >
+      <div className="overflow-hidden">{children}</div>
+    </div>
+  );
+}
+
 export function PdpView({
   product,
   themeSection,
@@ -266,7 +280,10 @@ export function PdpView({
   }, [product.variants]);
 
   const variantSizes = useMemo(
-    () => [...new Set(product.variants.map((v) => v.ringSize).filter(Boolean))] as string[],
+    () =>
+      ([...new Set(product.variants.map((v) => v.ringSize).filter(Boolean))] as string[]).sort(
+        (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
+      ),
     [product.variants]
   );
 
@@ -333,7 +350,11 @@ export function PdpView({
     const el = mainCtaRef.current;
     if (!el) return;
     const observer = new IntersectionObserver(
-      (entries) => setShowStickyBar(!entries[0]?.isIntersecting),
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        setShowStickyBar(!entry.isIntersecting && entry.boundingClientRect.bottom < 0);
+      },
       { threshold: 0.05 }
     );
     observer.observe(el);
@@ -662,7 +683,7 @@ export function PdpView({
                   {/* Bottom-Left Virtual Try-On Pill */}
                   <Link
                     href={`/virtual-try-on?product=${encodeURIComponent(product.slug)}`}
-                    className="absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full border border-[#DBE2E6]/80 bg-white/92 px-3.5 py-1.5 font-sans text-[11px] font-medium text-[#002235] backdrop-blur-sm transition-colors hover:border-[#003049] hover:bg-white hover:text-[#003049]"
+                    className="absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full border border-[#DBE2E6]/80 bg-white/92 px-3.5 py-1.5 font-sans text-[11px] font-medium text-[#002235] backdrop-blur-md transition-colors hover:border-[#003049] hover:bg-white hover:text-[#003049]"
                   >
                     <Camera className="h-3.5 w-3.5 stroke-[1.5]" />
                     Virtual Try-On
@@ -673,7 +694,7 @@ export function PdpView({
                     type="button"
                     onClick={() => setLightboxOpen(true)}
                     aria-label="Zoom image"
-                    className="absolute bottom-4 right-4 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#DBE2E6]/80 bg-white/92 px-3 py-1.5 font-sans text-[11px] font-medium text-[#002235] backdrop-blur-sm transition-colors hover:bg-white"
+                    className="absolute bottom-4 right-4 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#DBE2E6]/80 bg-white/92 px-3 py-1.5 font-sans text-[11px] font-medium text-[#002235] backdrop-blur-md transition-colors hover:bg-white"
                   >
                     <Maximize2 className="h-3.5 w-3.5 stroke-[1.5]" /> Zoom
                   </button>
@@ -703,8 +724,8 @@ export function PdpView({
                             onClick={() => setActiveImageIdx(idx)}
                             aria-label={`View media ${idx + 1}`}
                             aria-pressed={active}
-                            className={`relative aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-[6px] border bg-[#FFFFFF] transition-colors ${
-                              active ? 'border-[#003049] ring-1 ring-[#003049]' : 'border-[#DBE2E6] hover:border-[#527283]'
+                            className={`relative aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-[6px] border bg-[#FFFFFF] transition-all ${
+                              active ? 'border-[#003049] ring-2 ring-[#003049] ring-offset-2' : 'border-[#DBE2E6] hover:border-[#527283]'
                             }`}
                           >
                             {isVid ? (
@@ -712,6 +733,10 @@ export function PdpView({
                                 <video src={resolveMediaUrl(img.url)} preload="metadata" muted className="h-full w-full object-cover" />
                                 <span className="absolute inset-0 flex items-center justify-center bg-black/25">
                                   <Play className="h-4 w-4 fill-white text-white" />
+                                </span>
+                                <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-[4px] bg-black/60 px-1.5 py-0.5 font-sans text-[9px] font-medium uppercase tracking-[0.06em] text-white backdrop-blur-sm">
+                                  <Play className="h-2.5 w-2.5 fill-white text-white" />
+                                  Video
                                 </span>
                               </>
                             ) : (
@@ -750,7 +775,7 @@ export function PdpView({
                         setLightboxOpen(true);
                       }}
                       aria-label={`Zoom image ${idx + 1}`}
-                      className="aspect-[4/5] w-full shrink-0 snap-center overflow-hidden"
+                      className="aspect-square w-full shrink-0 snap-center overflow-hidden"
                     >
                       <SmoothImage
                         src={resolveMediaUrl(img.url)}
@@ -787,10 +812,21 @@ export function PdpView({
 
                 <Link
                   href={`/virtual-try-on?product=${encodeURIComponent(product.slug)}`}
-                  className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-white/92 px-3 py-1 font-sans text-[10.5px] font-medium text-[#002235]"
+                  className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-white/92 px-2.5 py-1 font-sans text-[10.5px] font-medium text-[#002235] backdrop-blur-md"
                 >
                   <Camera className="h-3 w-3" /> Try-On
                 </Link>
+
+                {showZoom && (
+                  <button
+                    type="button"
+                    onClick={() => setLightboxOpen(true)}
+                    aria-label="Zoom image"
+                    className="absolute bottom-3 right-3 inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/92 px-2.5 py-1 font-sans text-[10.5px] font-medium text-[#002235] backdrop-blur-md"
+                  >
+                    <Maximize2 className="h-3 w-3 stroke-[1.5]" /> Zoom
+                  </button>
+                )}
 
                 {showThumbnails && product.images.length > 1 && (
                   <div className="mt-3 flex justify-center gap-1.5">
@@ -822,7 +858,7 @@ export function PdpView({
                 {product.category.name}
                 {product.occasion ? ` · ${product.occasion}` : ''}
               </p>
-              <h1 className="mt-1.5 font-display text-[30px] font-normal leading-[1.14] text-[#002235] sm:text-[36px]">
+              <h1 className="mt-1.5 text-balance font-display text-[30px] font-normal leading-[1.14] text-[#002235] sm:text-[36px]">
                 {displayTitle}
               </h1>
 
@@ -915,7 +951,7 @@ export function PdpView({
                         : ''}
                     </span>
                     {selectedVariant?.metalWeightGrams ? (
-                      <span className="ml-2 text-[#527283]">
+                      <span className="ml-2 tabular-nums text-[#527283]">
                         · {selectedVariant.metalWeightGrams} g net wt.
                       </span>
                     ) : null}
@@ -931,10 +967,18 @@ export function PdpView({
                           type="button"
                           onClick={() => selectMetalPurity(v.metalType, v.metalPurity)}
                           aria-pressed={active}
+                          style={
+                            active
+                              ? {
+                                  backgroundColor:
+                                    'color-mix(in srgb, var(--color-primary) 6%, var(--color-secondary))',
+                                }
+                              : undefined
+                          }
                           className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 font-sans text-xs transition-colors ${
                             active
-                              ? 'border-[#003049] bg-[#FFFFFF] font-medium text-[#003049]'
-                              : 'border-[#DBE2E6] bg-white text-[#002235] hover:border-[#003049]/60'
+                              ? 'border-[var(--color-primary)] ring-1 ring-[var(--color-primary)]/20 font-medium text-[var(--color-primary)]'
+                              : 'border-[var(--color-hairline)] bg-[var(--color-secondary)] text-[var(--color-primary)]/85 hover:border-[var(--color-primary)]/60'
                           }`}
                         >
                           <span
@@ -1023,11 +1067,11 @@ export function PdpView({
                     )}
                   </span>
                   <ChevronDown
-                    className={`h-4 w-4 text-[#527283] transition-transform ${engravingOpen ? 'rotate-180' : ''}`}
+                    className={`h-4 w-4 text-[#527283] transition-transform duration-200 ${engravingOpen ? 'rotate-180' : ''}`}
                   />
                 </button>
 
-                {engravingOpen && (
+                <AccordionBody open={engravingOpen}>
                   <div className="space-y-2.5 border-t border-[#DBE2E6] px-4 py-3.5">
                     <div className="flex gap-2">
                       <input
@@ -1054,7 +1098,7 @@ export function PdpView({
                       {engravingText.length}/18 characters · Stored with this piece on add to bag.
                     </p>
                   </div>
-                )}
+                </AccordionBody>
               </div>
             </div>
 
@@ -1072,8 +1116,13 @@ export function PdpView({
                   <Button
                     variant="outline"
                     size="lg"
+<<<<<<< HEAD
                     className="w-full"
                     disabled={(!selectedVariant && !isInBag) || adding || buyingNow || (isOutOfStock && !isInBag)}
+=======
+                    className="w-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 motion-reduce:transform-none"
+                    disabled={!selectedVariant || adding || buyingNow || isOutOfStock}
+>>>>>>> 8204a32d88085445c299620a177aea4c7f5a96e4
                     onClick={handleAddToBag}
                   >
                     <ShoppingBag className="h-4 w-4" />
@@ -1090,7 +1139,7 @@ export function PdpView({
                   <Button
                     variant="primary"
                     size="lg"
-                    className="w-full"
+                    className="w-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 motion-reduce:transform-none"
                     disabled={!selectedVariant || adding || buyingNow || isOutOfStock}
                     onClick={handleBuyNow}
                   >
@@ -1101,30 +1150,35 @@ export function PdpView({
               )}
 
               {/* Talk to Jewellery Expert Strip */}
-              <div className="rounded-[4px] border border-[#DBE2E6] bg-[#FFFFFF] px-4 py-3">
-                <p className="mb-2 font-sans text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#527283]">
+              <div
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--color-primary) 3%, var(--color-secondary))',
+                }}
+                className="rounded-lg border border-[var(--color-hairline)] px-3 py-3"
+              >
+                <p className="mb-2 px-1 font-sans text-[10.5px] font-medium uppercase tracking-[0.12em] text-[var(--color-primary)]/65">
                   Talk to Jewellery Expert
                 </p>
-                <div className="grid grid-cols-3 gap-2 text-center font-sans text-[11px]">
+                <div className="grid grid-cols-3 gap-0 text-center font-sans text-[11px] sm:divide-x sm:divide-[var(--color-hairline)]">
                   <Link
                     href={`/appointments?product=${encodeURIComponent(displayTitle)}`}
-                    className="inline-flex flex-col items-center gap-1 rounded-[4px] py-1.5 text-[#002235] transition-colors hover:bg-white hover:text-[#003049]"
+                    className="inline-flex flex-col items-center gap-1.5 rounded-[6px] px-2 py-2 text-[var(--color-primary)]/85 transition-colors hover:bg-[var(--color-primary)]/[0.06] hover:text-[var(--color-primary)]"
                   >
-                    <Video className="h-4 w-4 stroke-[1.5] text-[#003049]" />
+                    <Video className="h-4 w-4 stroke-[1.5] text-[var(--color-primary)]" />
                     <span>Video Viewing</span>
                   </Link>
                   <Link
                     href="/custom-ring-builder"
-                    className="inline-flex flex-col items-center gap-1 rounded-[4px] py-1.5 text-[#002235] transition-colors hover:bg-white hover:text-[#003049]"
+                    className="inline-flex flex-col items-center gap-1.5 rounded-[6px] px-2 py-2 text-[var(--color-primary)]/85 transition-colors hover:bg-[var(--color-primary)]/[0.06] hover:text-[var(--color-primary)]"
                   >
-                    <Sparkles className="h-4 w-4 stroke-[1.5] text-[#003049]" />
+                    <PenTool className="h-4 w-4 stroke-[1.5] text-[var(--color-primary)]" />
                     <span>Custom Studio</span>
                   </Link>
                   <Link
                     href="/contact"
-                    className="inline-flex flex-col items-center gap-1 rounded-[4px] py-1.5 text-[#002235] transition-colors hover:bg-white hover:text-[#003049]"
+                    className="inline-flex flex-col items-center gap-1.5 rounded-[6px] px-2 py-2 text-[var(--color-primary)]/85 transition-colors hover:bg-[var(--color-primary)]/[0.06] hover:text-[var(--color-primary)]"
                   >
-                    <MessageCircle className="h-4 w-4 stroke-[1.5] text-[#003049]" />
+                    <MessageCircle className="h-4 w-4 stroke-[1.5] text-[var(--color-primary)]" />
                     <span>Concierge</span>
                   </Link>
                 </div>
@@ -1145,22 +1199,33 @@ export function PdpView({
             <div
               data-block-id="pdp-b-trust"
               data-block-label="Trust Strip"
-              className="grid grid-cols-2 gap-3 rounded-[6px] border border-[#DBE2E6]/70 bg-white p-4 font-sans text-[11px] text-[#002235]"
+              style={{
+                backgroundColor: 'color-mix(in srgb, var(--color-primary) 4%, var(--color-secondary))',
+              }}
+              className="grid grid-cols-2 gap-x-4 gap-y-3.5 rounded-xl border border-[var(--color-hairline)] p-4 font-sans text-[11px] text-[var(--color-primary)] sm:p-5"
             >
-              <div className="flex items-center gap-2">
-                <Truck className="h-4 w-4 shrink-0 stroke-[1.4] text-[#003049]" />
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-secondary)] text-[var(--color-primary)]">
+                  <Truck className="h-3.5 w-3.5 stroke-[1.5]" />
+                </span>
                 <span>Free &amp; Insured Shipping</span>
               </div>
-              <div className="flex items-center gap-2">
-                <Gem className="h-4 w-4 shrink-0 stroke-[1.4] text-[#003049]" />
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-secondary)] text-[var(--color-primary)]">
+                  <Gem className="h-3.5 w-3.5 stroke-[1.5]" />
+                </span>
                 <span>Certified Lab-Grown</span>
               </div>
-              <div className="flex items-center gap-2">
-                <IndianRupee className="h-4 w-4 shrink-0 stroke-[1.4] text-[#003049]" />
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-secondary)] text-[var(--color-primary)]">
+                  <IndianRupee className="h-3.5 w-3.5 stroke-[1.5]" />
+                </span>
                 <span>Transparent INR Breakup</span>
               </div>
-              <div className="flex items-center gap-2">
-                <RefreshCw className="h-4 w-4 shrink-0 stroke-[1.4] text-[#003049]" />
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-secondary)] text-[var(--color-primary)]">
+                  <RefreshCw className="h-3.5 w-3.5 stroke-[1.5]" />
+                </span>
                 <span>15-Day Return &amp; Exchange</span>
               </div>
             </div>
@@ -1218,10 +1283,10 @@ export function PdpView({
           >
             <h2 className="font-display text-2xl font-normal text-[#002235]">Product Details</h2>
             <ChevronDown
-              className={`h-4 w-4 text-[#527283] transition-transform ${openDetails ? 'rotate-180' : ''}`}
+              className={`h-4 w-4 text-[#527283] transition-transform duration-200 ${openDetails ? 'rotate-180' : ''}`}
             />
           </button>
-          {openDetails && (
+          <AccordionBody open={openDetails}>
             <div className="space-y-5 border-t border-[#DBE2E6] px-6 py-5 text-xs">
               {selectedVariant && (
                 <div className="flex items-center justify-between border-b border-[#DBE2E6]/70 pb-3">
@@ -1262,7 +1327,7 @@ export function PdpView({
                 </div>
               )}
             </div>
-          )}
+          </AccordionBody>
         </div>
 
         {/* Price & Tax Breakup (Open by Default, scroll target) */}
@@ -1277,10 +1342,10 @@ export function PdpView({
               Price &amp; Tax Breakup
             </h2>
             <ChevronDown
-              className={`h-4 w-4 text-[#527283] transition-transform ${breakupOpen ? 'rotate-180' : ''}`}
+              className={`h-4 w-4 text-[#527283] transition-transform duration-200 ${breakupOpen ? 'rotate-180' : ''}`}
             />
           </button>
-          {breakupOpen && (
+          <AccordionBody open={breakupOpen}>
             <div className="border-t border-[#DBE2E6] px-6 py-5 text-xs">
               {isCalculated ? (
                 <dl className="space-y-2.5">
@@ -1321,10 +1386,15 @@ export function PdpView({
                   </div>
                   <div className="flex justify-between border-b border-[#DBE2E6]/70 pb-2">
                     <dt className="text-[#527283]">
-                      GST {priceBreakup?.gstRateBps ? `(${formatBpsAsPercent(priceBreakup.gstRateBps)})` : ''}
+                      GST{' '}
+                      {priceBreakup?.gstPaise != null && priceBreakup?.gstRateBps
+                        ? `(${formatBpsAsPercent(priceBreakup.gstRateBps)})`
+                        : ''}
                     </dt>
                     <dd className="tabular-nums font-medium text-[#002235]">
-                      {formatInrFromPaise(priceBreakup?.gstPaise ?? 0)}
+                      {priceBreakup?.gstPaise != null
+                        ? formatInrFromPaise(priceBreakup.gstPaise)
+                        : 'Pending pricing config'}
                     </dd>
                   </div>
                   <div className="flex justify-between pt-2 text-sm font-semibold">
@@ -1340,7 +1410,7 @@ export function PdpView({
                 </p>
               )}
             </div>
-          )}
+          </AccordionBody>
         </div>
       </section>
 
@@ -1357,10 +1427,10 @@ export function PdpView({
               Certified Quality &amp; Hallmarking
             </span>
             <ChevronDown
-              className={`h-4 w-4 text-[#527283] transition-transform ${openCertAcc ? 'rotate-180' : ''}`}
+              className={`h-4 w-4 text-[#527283] transition-transform duration-200 ${openCertAcc ? 'rotate-180' : ''}`}
             />
           </button>
-          {openCertAcc && (
+          <AccordionBody open={openCertAcc}>
             <div className="space-y-3 pb-5 text-xs leading-relaxed text-[#527283]">
               {hasAnyVerifiedCert ? (
                 <ul className="space-y-1.5 text-[#002235]">
@@ -1382,7 +1452,7 @@ export function PdpView({
                 View Sample Certificate Guide →
               </Link>
             </div>
-          )}
+          </AccordionBody>
         </div>
 
         <div>
@@ -1396,32 +1466,42 @@ export function PdpView({
               Care, Shipping &amp; Return Policy
             </span>
             <ChevronDown
-              className={`h-4 w-4 text-[#527283] transition-transform ${openPolicyAcc ? 'rotate-180' : ''}`}
+              className={`h-4 w-4 text-[#527283] transition-transform duration-200 ${openPolicyAcc ? 'rotate-180' : ''}`}
             />
           </button>
-          {openPolicyAcc && (
+          <AccordionBody open={openPolicyAcc}>
             <div className="space-y-2 pb-5 text-xs leading-relaxed text-[#527283]">
               <p>
                 Free insured delivery across serviceable Indian pincodes in tamper-evident packaging. Store pieces separately inside a soft pouch and clean gently with lukewarm water.
               </p>
               <Link
-                href="/policies/returns"
+                href="/policies/returns-exchange"
                 className="inline-block font-medium text-[#003049] underline underline-offset-4 hover:text-[#002235]"
               >
                 Read full Return &amp; Exchange Policy →
               </Link>
             </div>
-          )}
+          </AccordionBody>
         </div>
       </section>
 
-      {/* 4. What's In The Package (3-Card Unboxing Strip) */}
+      {/* 4. What's In The Package (3-Card Unboxing Strip on Soft Tinted Band) */}
       <ScrollReveal variant="fade-up">
-      <section>
-        <h2 className="mb-6 font-display text-2xl font-normal text-[#002235] sm:text-3xl">
-          What&apos;s In The Package
-        </h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <section
+        style={{
+          backgroundColor: 'color-mix(in srgb, var(--color-primary) 4%, var(--color-secondary))',
+        }}
+        className="rounded-2xl border border-[var(--color-hairline)] px-5 py-12 sm:px-8 sm:py-16"
+      >
+        <div className="mb-8 text-center">
+          <p className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[var(--color-primary)]/60">
+            Unboxing Experience
+          </p>
+          <h2 className="mt-1.5 font-display text-2xl font-normal text-[var(--color-primary)] sm:text-3xl">
+            What&apos;s In The Package
+          </h2>
+        </div>
+        <div className="grid grid-cols-1 items-stretch gap-5 sm:grid-cols-3">
           {[
             {
               icon: Package,
@@ -1429,9 +1509,9 @@ export function PdpView({
               desc: 'Cushioned keepsake box built for safekeeping and effortless gifting.',
             },
             {
-              icon: Sparkles,
+              icon: Feather,
               title: 'Soft Velvet Polishing Cloth',
-              desc: 'Lint-free cloth to preserve natural diamond sparkle and gold luster.',
+              desc: 'Lint-free cloth to preserve lab-grown diamond sparkle and gold luster.',
             },
             {
               icon: Award,
@@ -1443,13 +1523,20 @@ export function PdpView({
             return (
               <div
                 key={item.title}
-                className="rounded-[6px] border border-[#DBE2E6] bg-[#FFFFFF] p-6"
+                className="flex h-full flex-col rounded-xl border border-[var(--color-hairline)] bg-[var(--color-secondary)] p-6 shadow-sm"
               >
-                <Icon className="h-6 w-6 stroke-[1.4] text-[#003049]" />
-                <h3 className="mt-4 font-display text-xl font-normal text-[#002235]">
+                <span
+                  style={{
+                    backgroundColor: 'color-mix(in srgb, var(--color-primary) 7%, var(--color-secondary))',
+                  }}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--color-primary)]"
+                >
+                  <Icon className="h-5 w-5 stroke-[1.5]" />
+                </span>
+                <h3 className="mt-4 font-display text-xl font-normal text-[var(--color-primary)]">
                   {item.title}
                 </h3>
-                <p className="mt-1.5 font-sans text-xs leading-relaxed text-[#527283]">
+                <p className="mt-1.5 font-sans text-xs leading-relaxed text-[var(--color-primary)]/70 sm:text-[13px]">
                   {item.desc}
                 </p>
               </div>
@@ -1459,45 +1546,112 @@ export function PdpView({
       </section>
       </ScrollReveal>
 
-      {/* 5. Story Behind The Design (single source of truth; hidden when empty) */}
-      {showStorySection && (
-        <ScrollReveal variant="fade-up">
-        <section
-          data-section-id={storySection?.id || 'pdp-story'}
-          data-section-type={storySection?.type || 'editorial_banner'}
-          data-section-label={storySection?.label || 'Story Behind The Design'}
-          className="rounded-[6px] border border-[color:var(--color-hairline)] bg-[#FFFFFF] px-6 py-8 sm:px-10 sm:py-10"
-        >
-          <p className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#003049]">
-            {storySection?.eyebrow || 'Craftsmanship Notes'}
-          </p>
-          <h2 className="mt-1.5 font-display text-3xl font-normal text-[#002235]">
-            {storySection?.heading || 'Story Behind The Design'}
-          </h2>
-          {storyText && (
-            <p className="mt-3 max-w-3xl font-sans text-sm leading-relaxed text-[#527283]">
-              {storyText}
-            </p>
-          )}
-        </section>
-        </ScrollReveal>
-      )}
+      {/* 5. Story Behind The Design (Soft-Tinted 2-Column Split with Seamless Product Cutout) */}
+      {showStorySection && (() => {
+        const storyImage =
+          product.images.find(
+            (img) =>
+              !isVideoMedia(img.url, img.assetType) &&
+              Boolean(img.url) &&
+              selectedVariant?.id &&
+              (img as { variantId?: number | null }).variantId === selectedVariant.id
+          ) ||
+          product.images.find((img) => !isVideoMedia(img.url, img.assetType) && Boolean(img.url)) ||
+          null;
+        const storyImgSrc = storyImage?.url
+          ? resolveMediaUrl(storyImage.url)
+          : storySection?.mediaUrl
+            ? resolveMediaUrl(storySection.mediaUrl)
+            : null;
+        return (
+          <ScrollReveal variant="fade-up">
+            <section
+              data-section-id={storySection?.id || 'pdp-story'}
+              data-section-type={storySection?.type || 'editorial_banner'}
+              data-section-label={storySection?.label || 'Story Behind The Design'}
+              style={{
+                backgroundColor:
+                  'color-mix(in srgb, var(--color-primary) 5%, var(--color-secondary))',
+              }}
+              className="rounded-2xl border border-[var(--color-hairline)]"
+            >
+              <div
+                className={`mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-6 py-10 sm:px-10 sm:py-14 lg:gap-12 lg:px-14 lg:py-16 ${
+                  storyImgSrc ? 'md:grid-cols-[1.2fr_0.8fr]' : ''
+                }`}
+              >
+                {/* Left Column: Admin-Editable Story Copy */}
+                <div className={storyImgSrc ? 'text-center md:text-left' : 'mx-auto max-w-3xl text-center'}>
+                  <p className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[var(--color-primary)]/65">
+                    {storySection?.eyebrow || 'Craftsmanship Notes'}
+                  </p>
+                  <div
+                    aria-hidden="true"
+                    className={`my-4 h-px w-12 bg-[var(--color-primary)]/25 ${
+                      storyImgSrc ? 'mx-auto md:mx-0' : 'mx-auto'
+                    }`}
+                  />
+                  <h2 className="text-balance font-display text-3xl font-normal text-[var(--color-primary)] sm:text-4xl">
+                    {storySection?.heading || 'Story Behind The Design'}
+                  </h2>
+                  {storyText && (
+                    <p
+                      className={`mt-4 max-w-xl font-sans text-sm leading-relaxed text-[var(--color-primary)]/80 sm:text-[15px] ${
+                        storyImgSrc ? 'mx-auto md:mx-0' : 'mx-auto'
+                      }`}
+                    >
+                      {storyText}
+                    </p>
+                  )}
+                </div>
 
-      {/* 6. Our Craftsmanship Process (6-Step Horizontal Strip) */}
+                {/* Right Column: Background-less / Cutout-Style Product Photo */}
+                {storyImgSrc && (
+                  <div className="mx-auto flex aspect-square w-full max-w-[240px] items-center justify-center border-0 bg-transparent shadow-none sm:max-w-[280px] md:max-w-[320px] lg:max-w-[360px]">
+                    <img
+                      src={storyImgSrc}
+                      alt={storyImage?.altText || displayTitle}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full bg-transparent object-contain mix-blend-multiply transition-transform duration-500 ease-out [mask-image:radial-gradient(circle,black_68%,transparent_100%)] hover:scale-[1.03] motion-reduce:transform-none motion-reduce:transition-none"
+                    />
+                  </div>
+                )}
+              </div>
+            </section>
+          </ScrollReveal>
+        );
+      })()}
+
+      {/* 6. Our Craftsmanship Process (Spacious 3-Column Grid with Circular Badges) */}
       <ScrollReveal variant="fade-up">
       <section>
-        <h2 className="mb-6 font-display text-2xl font-normal text-[#002235] sm:text-3xl">
-          Our Craftsmanship Process
-        </h2>
-        <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2 lg:grid lg:grid-cols-6 lg:overflow-visible">
+        <div className="mb-8">
+          <p className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[var(--color-primary)]/60">
+            From Sketch to Keepsake
+          </p>
+          <h2 className="mt-1.5 font-display text-2xl font-normal text-[var(--color-primary)] sm:text-3xl">
+            Our Craftsmanship Process
+          </h2>
+        </div>
+        <div className="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
           {CRAFTSMANSHIP_STEPS.map((step) => (
             <div
               key={step.num}
-              className="min-w-[180px] shrink-0 rounded-[6px] border border-[#DBE2E6] bg-white p-4 lg:min-w-0"
+              className="flex h-full flex-col rounded-xl border border-[var(--color-hairline)] bg-[var(--color-secondary)] p-6"
             >
-              <span className="tabular-nums font-display text-2xl text-[#003049]">{step.num}</span>
-              <h3 className="mt-2 font-sans text-xs font-semibold text-[#002235]">{step.title}</h3>
-              <p className="mt-1 font-sans text-[11px] leading-relaxed text-[#527283]">
+              <span
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--color-primary) 6%, var(--color-secondary))',
+                }}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--color-primary)]/20 tabular-nums font-display text-base text-[var(--color-primary)]"
+              >
+                {step.num}
+              </span>
+              <h3 className="mt-4 font-sans text-sm font-semibold text-[var(--color-primary)]">
+                {step.title}
+              </h3>
+              <p className="mt-1.5 font-sans text-xs leading-relaxed text-[var(--color-primary)]/70 sm:text-[13px]">
                 {step.desc}
               </p>
             </div>
@@ -1506,99 +1660,190 @@ export function PdpView({
       </section>
       </ScrollReveal>
 
-      {/* 7. Lab-Grown vs. Mined Diamonds Comparison Table */}
+      {/* 7. Lab-Grown vs. Mined Diamonds Comparison Table (Soft Tinted Band) */}
       <ScrollReveal variant="fade-up">
-      <section>
-        <h2 className="mb-6 font-display text-2xl font-normal text-[#002235] sm:text-3xl">
-          Lab-Grown vs. Mined Diamonds
-        </h2>
-        <div className="overflow-x-auto rounded-[6px] border border-[#DBE2E6]">
+      <section
+        style={{
+          backgroundColor: 'color-mix(in srgb, var(--color-primary) 4%, var(--color-secondary))',
+        }}
+        className="rounded-2xl border border-[var(--color-hairline)] px-5 py-12 sm:px-8 sm:py-16"
+      >
+        <div className="mb-8">
+          <p className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[var(--color-primary)]/60">
+            Diamond Guide
+          </p>
+          <h2 className="mt-1.5 font-display text-2xl font-normal text-[var(--color-primary)] sm:text-3xl">
+            Lab-Grown vs. Mined Diamonds
+          </h2>
+        </div>
+        {/* Desktop / Tablet (sm+): 3-Column Comparison Table */}
+        <div className="hidden overflow-x-auto rounded-xl border border-[var(--color-hairline)] bg-[var(--color-secondary)] sm:block">
           <table className="w-full min-w-[540px] border-collapse text-left font-sans text-xs sm:text-sm">
             <thead>
-              <tr className="bg-[#FFFFFF] text-[#002235]">
-                <th className="border-b border-[#DBE2E6] px-5 py-3.5 font-medium">Attribute</th>
-                <th className="border-b border-[#DBE2E6] bg-[#FFFFFF] px-5 py-3.5 font-semibold text-[#003049]">
+              <tr className="text-[var(--color-primary)]">
+                <th className="border-b border-[var(--color-hairline)] px-5 py-4 font-medium">
+                  Attribute
+                </th>
+                <th
+                  style={{
+                    backgroundColor: 'color-mix(in srgb, var(--color-primary) 6%, var(--color-secondary))',
+                  }}
+                  className="border-t-2 border-t-[var(--color-primary)] border-b border-[var(--color-hairline)] px-5 py-4 font-semibold text-[var(--color-primary)]"
+                >
                   Calliro Lab-Grown Diamond
                 </th>
-                <th className="border-b border-[#DBE2E6] px-5 py-3.5 font-medium text-[#527283]">
+                <th className="border-b border-[var(--color-hairline)] px-5 py-4 font-medium text-[var(--color-primary)]/65">
                   Mined Diamond
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DBE2E6] bg-white">
+            <tbody className="divide-y divide-[var(--color-hairline)]">
               {COMPARISON_ROWS.map((row) => (
                 <tr key={row.feature}>
-                  <td className="px-5 py-3.5 font-medium text-[#002235]">{row.feature}</td>
-                  <td className="bg-[#FFFFFF]/70 px-5 py-3.5 text-[#002235]">{row.lab}</td>
-                  <td className="px-5 py-3.5 text-[#527283]">{row.mined}</td>
+                  <td className="px-5 py-4 font-medium text-[var(--color-primary)]">{row.feature}</td>
+                  <td
+                    style={{
+                      backgroundColor: 'color-mix(in srgb, var(--color-primary) 5%, var(--color-secondary))',
+                    }}
+                    className="px-5 py-4 text-[var(--color-primary)]"
+                  >
+                    <span className="inline-flex items-start gap-2">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]" />
+                      <span>{row.lab}</span>
+                    </span>
+                  </td>
+                  <td className="px-5 py-4 text-[var(--color-primary)]/70">{row.mined}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+
+        {/* Mobile (<sm): Side-by-Side Attribute Cards — Zero Cutoff, Zero Sideways Scroll */}
+        <div className="space-y-3 sm:hidden">
+          {COMPARISON_ROWS.map((row) => (
+            <div
+              key={row.feature}
+              className="overflow-hidden rounded-xl border border-[var(--color-hairline)] bg-[var(--color-secondary)]"
+            >
+              <div className="border-b border-[var(--color-hairline)] px-3.5 py-2.5">
+                <p className="font-sans text-[12px] font-semibold leading-snug text-[var(--color-primary)]">
+                  {row.feature}
+                </p>
+              </div>
+              <div className="grid grid-cols-2 divide-x divide-[var(--color-hairline)]">
+                <div
+                  style={{
+                    backgroundColor: 'color-mix(in srgb, var(--color-primary) 5%, var(--color-secondary))',
+                  }}
+                  className="border-t-2 border-t-[var(--color-primary)] p-3"
+                >
+                  <p className="mb-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--color-primary)]">
+                    Calliro Lab-Grown
+                  </p>
+                  <p className="flex items-start gap-1.5 font-sans text-[11.5px] leading-snug text-[var(--color-primary)]">
+                    <Check className="mt-0.5 h-3 w-3 shrink-0 text-[var(--color-primary)]" />
+                    <span>{row.lab}</span>
+                  </p>
+                </div>
+                <div className="p-3">
+                  <p className="mb-1.5 font-sans text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--color-primary)]/60">
+                    Mined Diamond
+                  </p>
+                  <p className="font-sans text-[11.5px] leading-snug text-[var(--color-primary)]/70">
+                    {row.mined}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       </section>
       </ScrollReveal>
 
       {/* 8. Customer Reviews Section */}
-      <section id="reviews" className="rounded-[6px] border border-[#DBE2E6] bg-white p-6 sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#DBE2E6] pb-5">
-          <div>
-            <h2 className="font-display text-2xl font-normal text-[#002235] sm:text-3xl">
+      <section id="reviews" className="rounded-xl border border-[var(--color-hairline)] bg-[var(--color-secondary)] p-6 sm:p-8">
+        {reviews.length === 0 ? (
+          <div
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--color-primary) 4%, var(--color-secondary))',
+            }}
+            className="rounded-2xl border border-[var(--color-hairline)] px-6 py-10 text-center"
+          >
+            <h2 className="font-display text-2xl font-normal text-[var(--color-primary)] sm:text-3xl">
               Customer Reviews
             </h2>
-            {reviewCount > 0 ? (
-              <p className="mt-1 flex items-center gap-1.5 font-sans text-xs text-[#527283]">
-                <Star className="h-3.5 w-3.5 fill-[#003049] text-[#003049]" />
-                <span className="tabular-nums font-semibold text-[#002235]">
-                  {averageRating.toFixed(1)}
-                </span>
-                <span>based on {reviewCount} verified {reviewCount === 1 ? 'review' : 'reviews'}</span>
-              </p>
-            ) : (
-              <p className="mt-1 font-sans text-xs text-[#527283]">
-                Be the first to share your experience with this piece.
-              </p>
-            )}
+            <div className="mt-4 flex items-center justify-center gap-1" aria-hidden="true">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Star key={i} className="h-5 w-5 text-[var(--color-primary)]/30" />
+              ))}
+            </div>
+            <p className="mt-3 font-sans text-sm text-[var(--color-primary)]/70">
+              Be the first to review this piece
+            </p>
+            <div className="mt-5 flex justify-center">
+              <Button variant="outline" size="sm" onClick={() => setReviewModalOpen(true)}>
+                Write a Review
+              </Button>
+            </div>
           </div>
-          <Button variant="outline" size="sm" onClick={() => setReviewModalOpen(true)}>
-            Write a Review
-          </Button>
-        </div>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--color-hairline)] pb-5">
+              <div>
+                <h2 className="font-display text-2xl font-normal text-[var(--color-primary)] sm:text-3xl">
+                  Customer Reviews
+                </h2>
+                <p className="mt-1 flex items-center gap-1.5 font-sans text-xs text-[var(--color-primary)]/70">
+                  <Star className="h-3.5 w-3.5 fill-[var(--color-primary)] text-[var(--color-primary)]" />
+                  <span className="tabular-nums font-semibold text-[var(--color-primary)]">
+                    {averageRating.toFixed(1)}
+                  </span>
+                  <span>based on {reviewCount} verified {reviewCount === 1 ? 'review' : 'reviews'}</span>
+                </p>
+              </div>
+              <Button variant="outline" size="sm" onClick={() => setReviewModalOpen(true)}>
+                Write a Review
+              </Button>
+            </div>
 
-        {reviews.length > 0 && (
-          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-            {reviews.map((rev) => (
-              <article
-                key={rev.id}
-                className="rounded-[4px] border border-[#DBE2E6] bg-[#FFFFFF] p-5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-0.5">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Star
-                        key={i}
-                        className={`h-3.5 w-3.5 ${
-                          i < rev.rating ? 'fill-[#003049] text-[#003049]' : 'text-[#003049]/25'
-                        }`}
-                      />
-                    ))}
+            <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+              {reviews.map((rev) => (
+                <article
+                  key={rev.id}
+                  style={{
+                    backgroundColor: 'color-mix(in srgb, var(--color-primary) 3%, var(--color-secondary))',
+                  }}
+                  className="rounded-lg border border-[var(--color-hairline)] p-5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-0.5">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <Star
+                          key={i}
+                          className={`h-3.5 w-3.5 ${
+                            i < rev.rating ? 'fill-[var(--color-primary)] text-[var(--color-primary)]' : 'text-[var(--color-primary)]/25'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <span className="font-sans text-[11px] text-[var(--color-primary)]/65">{rev.customerName}</span>
                   </div>
-                  <span className="font-sans text-[11px] text-[#527283]">{rev.customerName}</span>
-                </div>
-                {rev.title && (
-                  <h3 className="mt-2 font-sans text-xs font-semibold text-[#002235]">
-                    {rev.title}
-                  </h3>
-                )}
-                <p className="mt-1 font-sans text-xs leading-relaxed text-[#527283]">{rev.body}</p>
-                {rev.adminReply && (
-                  <p className="mt-3 border-l-2 border-[#003049] pl-3 font-sans text-[11px] text-[#003049]">
-                    Calliro Team: {rev.adminReply}
-                  </p>
-                )}
-              </article>
-            ))}
-          </div>
+                  {rev.title && (
+                    <h3 className="mt-2 font-sans text-xs font-semibold text-[var(--color-primary)]">
+                      {rev.title}
+                    </h3>
+                  )}
+                  <p className="mt-1 font-sans text-xs leading-relaxed text-[var(--color-primary)]/75">{rev.body}</p>
+                  {rev.adminReply && (
+                    <p className="mt-3 border-l-2 border-[var(--color-primary)] pl-3 font-sans text-[11px] text-[var(--color-primary)]">
+                      Calliro Team: {rev.adminReply}
+                    </p>
+                  )}
+                </article>
+              ))}
+            </div>
+          </>
         )}
       </section>
 
@@ -1648,17 +1893,21 @@ export function PdpView({
         </section>
       )}
 
-      {/* 10. Product FAQs Accordion (single CMS-controlled instance) */}
+      {/* 10. Product FAQs Accordion (single CMS-controlled instance on Soft Tinted Band) */}
       {showFaqSection && (
         <section
           data-section-id={faqSection?.id || 'pdp-faq'}
           data-section-type={faqSection?.type || 'faq_accordion'}
           data-section-label={faqSection?.label || 'FAQ Accordion'}
+          style={{
+            backgroundColor: 'color-mix(in srgb, var(--color-primary) 4%, var(--color-secondary))',
+          }}
+          className="rounded-2xl border border-[var(--color-hairline)] px-5 py-12 sm:px-8 sm:py-16"
         >
-          <h2 className="mb-4 font-display text-2xl font-normal text-[#002235] sm:text-3xl">
+          <h2 className="mb-5 font-display text-2xl font-normal text-[var(--color-primary)] sm:text-3xl">
             {faqSection?.heading || 'Frequently Asked Questions'}
           </h2>
-          <div className="divide-y divide-[#DBE2E6] border-y border-[#DBE2E6]">
+          <div className="divide-y divide-[var(--color-hairline)] border-y border-[var(--color-hairline)]">
             {displayFaqs.map((faq) => {
               const isOpen = openFaqId === faq.id;
               return (
@@ -1669,20 +1918,20 @@ export function PdpView({
                     aria-expanded={isOpen}
                     className="flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left"
                   >
-                    <span className="font-sans text-sm font-medium text-[#002235]">
+                    <span className="font-sans text-sm font-medium text-[var(--color-primary)]">
                       {faq.question}
                     </span>
                     <ChevronDown
-                      className={`h-4 w-4 shrink-0 text-[#527283] transition-transform ${
+                      className={`h-4 w-4 shrink-0 text-[var(--color-primary)]/60 transition-transform duration-200 ${
                         isOpen ? 'rotate-180' : ''
                       }`}
                     />
                   </button>
-                  {isOpen && (
-                    <p className="pb-4 font-sans text-xs leading-relaxed text-[#527283]">
+                  <AccordionBody open={isOpen}>
+                    <p className="pb-4 font-sans text-xs leading-relaxed text-[var(--color-primary)]/75">
                       {faq.answer}
                     </p>
-                  )}
+                  </AccordionBody>
                 </div>
               );
             })}
