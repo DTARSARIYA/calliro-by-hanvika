@@ -25,31 +25,31 @@ function resolveCustomerId(req) {
   return null;
 }
 
-function getOrCreateCart(db, req) {
+async function getOrCreateCart(db, req) {
   const customerId = resolveCustomerId(req);
   if (customerId) {
-    let cart = db.prepare('SELECT * FROM carts WHERE customer_id = ?').get(customerId);
+    let cart = await db.prepare('SELECT * FROM carts WHERE customer_id = ?').get(customerId);
     if (!cart) {
-      const ins = db.prepare('INSERT INTO carts (customer_id) VALUES (?)').run(customerId);
-      cart = db.prepare('SELECT * FROM carts WHERE id = ?').get(ins.lastInsertRowid);
+      const ins = await db.prepare('INSERT INTO carts (customer_id) VALUES (?)').run(customerId);
+      cart = await db.prepare('SELECT * FROM carts WHERE id = ?').get(ins.lastInsertRowid);
     }
     return cart;
   }
 
   let guestToken = String(req.headers['x-cart-token'] || '').trim();
   if (guestToken) {
-    const existing = db.prepare('SELECT * FROM carts WHERE guest_token = ?').get(guestToken);
+    const existing = await db.prepare('SELECT * FROM carts WHERE guest_token = ?').get(guestToken);
     if (existing) return existing;
   } else {
     guestToken = crypto.randomUUID();
   }
 
-  const ins = db.prepare('INSERT INTO carts (guest_token) VALUES (?)').run(guestToken);
-  return db.prepare('SELECT * FROM carts WHERE id = ?').get(ins.lastInsertRowid);
+  const ins = await db.prepare('INSERT INTO carts (guest_token) VALUES (?)').run(guestToken);
+  return await db.prepare('SELECT * FROM carts WHERE id = ?').get(ins.lastInsertRowid);
 }
 
-function serializeCart(db, cart) {
-  const count = db.prepare('SELECT COUNT(*) AS c FROM cart_items WHERE cart_id = ?').get(cart.id).c;
+async function serializeCart(db, cart) {
+  const count = (await db.prepare('SELECT COUNT(*) AS c FROM cart_items WHERE cart_id = ?').get(cart.id)).c;
   if (count === 0) {
     return {
       cartId: cart.id,
@@ -62,7 +62,7 @@ function serializeCart(db, cart) {
       canProceedToPayment: false,
     };
   }
-  const quote = buildCheckoutQuote(db, cart);
+  const quote = await buildCheckoutQuote(db, cart);
   return {
     cartId: cart.id,
     guestToken: cart.guest_token || null,
@@ -86,35 +86,27 @@ const couponSchema = z.object({
   code: z.string().trim().min(2).max(40),
 });
 
-export function mergeGuestCartIntoCustomer(db, rawGuestToken, customerId) {
+export async function mergeGuestCartIntoCustomer(db, rawGuestToken, customerId) {
   const guestToken = String(rawGuestToken || '').trim();
   if (!guestToken || !customerId) {
     return { merged: 0, guestCartFound: false };
   }
 
-  return runInTransaction(db, () => {
-    const guestCart = db
-      .prepare('SELECT * FROM carts WHERE guest_token = ?')
-      .get(guestToken);
+  return await runInTransaction(db, async () => {
+    const guestCart = await db.prepare('SELECT * FROM carts WHERE guest_token = ?').get(guestToken);
     if (!guestCart || guestCart.customer_id === customerId) {
       return { merged: 0, guestCartFound: false };
     }
 
-    let userCart = db
-      .prepare('SELECT * FROM carts WHERE customer_id = ?')
-      .get(customerId);
+    let userCart = await db.prepare('SELECT * FROM carts WHERE customer_id = ?').get(customerId);
     if (!userCart) {
-      const ins = db
-        .prepare('INSERT INTO carts (customer_id) VALUES (?)')
-        .run(customerId);
-      userCart = db
+      const ins = await db.prepare('INSERT INTO carts (customer_id) VALUES (?)').run(customerId);
+      userCart = await db
         .prepare('SELECT * FROM carts WHERE id = ?')
         .get(ins.lastInsertRowid);
     }
 
-    const guestItems = db
-      .prepare('SELECT product_id, variant_id, quantity FROM cart_items WHERE cart_id = ?')
-      .all(guestCart.id);
+    const guestItems = await db.prepare('SELECT product_id, variant_id, quantity FROM cart_items WHERE cart_id = ?').all(guestCart.id);
 
     const upsertItem = db.prepare(
       `INSERT INTO cart_items (cart_id, product_id, variant_id, quantity)
@@ -126,49 +118,47 @@ export function mergeGuestCartIntoCustomer(db, rawGuestToken, customerId) {
 
     let mergedCount = 0;
     for (const item of guestItems) {
-      upsertItem.run(userCart.id, item.product_id, item.variant_id, item.quantity);
+      await upsertItem.run(userCart.id, item.product_id, item.variant_id, item.quantity);
       mergedCount += 1;
     }
 
     if (guestCart.coupon_code && !userCart.coupon_code) {
-      db.prepare(
+      await db.prepare(
         "UPDATE carts SET coupon_code = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
       ).run(guestCart.coupon_code, userCart.id);
     }
 
-    db.prepare('DELETE FROM cart_items WHERE cart_id = ?').run(guestCart.id);
-    db.prepare('DELETE FROM carts WHERE id = ?').run(guestCart.id);
+    await db.prepare('DELETE FROM cart_items WHERE cart_id = ?').run(guestCart.id);
+    await db.prepare('DELETE FROM carts WHERE id = ?').run(guestCart.id);
 
     return { merged: mergedCount, guestCartFound: true };
   });
 }
 
-router.post('/cart/merge', requireCustomerAuth, (req, res) => {
+router.post('/cart/merge', requireCustomerAuth, async (req, res) => {
   const db = getDb();
   const guestToken = req.headers['x-cart-token'] || req.body?.guestCartToken || '';
-  const result = mergeGuestCartIntoCustomer(db, guestToken, req.customer.sub);
-  const cart = getOrCreateCart(db, req);
-  return sendSuccess(res, { ...serializeCart(db, cart), mergeResult: result });
+  const result = await mergeGuestCartIntoCustomer(db, guestToken, req.customer.sub);
+  const cart = await getOrCreateCart(db, req);
+  return sendSuccess(res, { ...await serializeCart(db, cart), mergeResult: result });
 });
 
-router.get('/cart', (req, res) => {
+router.get('/cart', async (req, res) => {
   const db = getDb();
-  const cart = getOrCreateCart(db, req);
-  return sendSuccess(res, serializeCart(db, cart));
+  const cart = await getOrCreateCart(db, req);
+  return sendSuccess(res, await serializeCart(db, cart));
 });
 
-router.post('/cart/items', requireCustomerAuth, validate({ body: addItemSchema }), (req, res, next) => {
+router.post('/cart/items', requireCustomerAuth, validate({ body: addItemSchema }), async (req, res, next) => {
   const db = getDb();
   const { productId, variantId, quantity } = req.body;
 
-  const variant = db
-    .prepare(
-      `SELECT v.*, p.is_demo, p.status AS product_status
+  const variant = await db.prepare(
+    `SELECT v.*, p.is_demo, p.status AS product_status
        FROM product_variants v
        JOIN products p ON p.id = v.product_id
        WHERE v.id = ? AND v.product_id = ? AND v.is_active = 1`
-    )
-    .get(variantId, productId);
+  ).get(variantId, productId);
 
   if (!variant) {
     return next(new AppError(404, 'VARIANT_NOT_FOUND', 'Selected product variant was not found.'));
@@ -178,8 +168,8 @@ router.post('/cart/items', requireCustomerAuth, validate({ body: addItemSchema }
     return next(new AppError(403, 'DEMO_BLOCKED', 'Demo products cannot be added in production.'));
   }
 
-  const cart = getOrCreateCart(db, req);
-  db.prepare(
+  const cart = await getOrCreateCart(db, req);
+  await db.prepare(
     `INSERT INTO cart_items (cart_id, product_id, variant_id, quantity)
      VALUES (?, ?, ?, ?)
      ON CONFLICT(cart_id, variant_id) DO UPDATE SET
@@ -187,72 +177,68 @@ router.post('/cart/items', requireCustomerAuth, validate({ body: addItemSchema }
        updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
   ).run(cart.id, productId, variantId, quantity);
 
-  return sendSuccess(res, serializeCart(db, cart), undefined, 201);
+  return sendSuccess(res, await serializeCart(db, cart), undefined, 201);
 });
 
-router.patch('/cart/items/:id', validate({ body: updateItemSchema }), (req, res, next) => {
+router.patch('/cart/items/:id', validate({ body: updateItemSchema }), async (req, res, next) => {
   const db = getDb();
-  const cart = getOrCreateCart(db, req);
+  const cart = await getOrCreateCart(db, req);
   const itemId = Number(req.params.id);
 
-  const existing = db
-    .prepare('SELECT id FROM cart_items WHERE id = ? AND cart_id = ?')
-    .get(itemId, cart.id);
+  const existing = await db.prepare('SELECT id FROM cart_items WHERE id = ? AND cart_id = ?').get(itemId, cart.id);
   if (!existing) {
     return next(new AppError(404, 'CART_ITEM_NOT_FOUND', 'Cart item not found.'));
   }
 
-  db.prepare(
+  await db.prepare(
     "UPDATE cart_items SET quantity = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ? AND cart_id = ?"
   ).run(req.body.quantity, itemId, cart.id);
 
-  return sendSuccess(res, serializeCart(db, cart));
+  return sendSuccess(res, await serializeCart(db, cart));
 });
 
-router.delete('/cart/items/:id', (req, res, next) => {
+router.delete('/cart/items/:id', async (req, res, next) => {
   const db = getDb();
-  const cart = getOrCreateCart(db, req);
-  const resDel = db
-    .prepare('DELETE FROM cart_items WHERE id = ? AND cart_id = ?')
-    .run(Number(req.params.id), cart.id);
+  const cart = await getOrCreateCart(db, req);
+  const resDel = await db.prepare('DELETE FROM cart_items WHERE id = ? AND cart_id = ?').run(Number(req.params.id), cart.id);
   if (resDel.changes === 0) {
     return next(new AppError(404, 'CART_ITEM_NOT_FOUND', 'Cart item not found.'));
   }
-  return sendSuccess(res, serializeCart(db, cart));
+  return sendSuccess(res, await serializeCart(db, cart));
 });
 
-router.post('/cart/coupon', validate({ body: couponSchema }), (req, res, next) => {
+router.post('/cart/coupon', validate({ body: couponSchema }), async (req, res, next) => {
   try {
     const db = getDb();
-    const cart = getOrCreateCart(db, req);
-    const quote = serializeCart(db, cart);
+    const cart = await getOrCreateCart(db, req);
+    const quote = await serializeCart(db, cart);
     const subtotal =
       quote.totals?.metalSubtotalPaise !== null && quote.totals?.metalSubtotalPaise !== undefined
         ? quote.totals.metalSubtotalPaise +
-          (quote.totals.diamondSubtotalPaise || 0) +
-          (quote.totals.makingSubtotalPaise || 0)
+        (quote.totals.diamondSubtotalPaise || 0) +
+        (quote.totals.makingSubtotalPaise || 0)
         : null;
 
-    evaluateCoupon(db, req.body.code, subtotal);
-    db.prepare(
+    await evaluateCoupon(db, req.body.code, subtotal);
+    await db.prepare(
       "UPDATE carts SET coupon_code = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
     ).run(req.body.code.toUpperCase(), cart.id);
 
-    const updatedCart = db.prepare('SELECT * FROM carts WHERE id = ?').get(cart.id);
-    return sendSuccess(res, serializeCart(db, updatedCart));
+    const updatedCart = await db.prepare('SELECT * FROM carts WHERE id = ?').get(cart.id);
+    return sendSuccess(res, await serializeCart(db, updatedCart));
   } catch (err) {
     next(err);
   }
 });
 
-router.delete('/cart/coupon', (req, res) => {
+router.delete('/cart/coupon', async (req, res) => {
   const db = getDb();
-  const cart = getOrCreateCart(db, req);
-  db.prepare(
+  const cart = await getOrCreateCart(db, req);
+  await db.prepare(
     "UPDATE carts SET coupon_code = NULL, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
   ).run(cart.id);
-  const updatedCart = db.prepare('SELECT * FROM carts WHERE id = ?').get(cart.id);
-  return sendSuccess(res, serializeCart(db, updatedCart));
+  const updatedCart = await db.prepare('SELECT * FROM carts WHERE id = ?').get(cart.id);
+  return sendSuccess(res, await serializeCart(db, updatedCart));
 });
 
 export default router;

@@ -138,7 +138,7 @@ export function DiamondShapesSection({
   const rafRef = useRef<number | null>(null);
   const startIndexRef = useRef<number>(0);
 
-  const [nearViewport, setNearViewport] = useState(true);
+  const [nearViewport, setNearViewport] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   const [layout, setLayout] = useState(() =>
@@ -180,7 +180,7 @@ export function DiamondShapesSection({
       (entries) => {
         setNearViewport(Boolean(entries[0]?.isIntersecting));
       },
-      { rootMargin: '400px 0px', threshold: 0.01 }
+      { rootMargin: '250px 0px', threshold: 0.01 }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -468,8 +468,8 @@ export function DiamondShapesSection({
               muted
               loop
               playsInline
-              autoPlay={playbackMode !== 'hover' && !reducedMotion}
-              preload="metadata"
+              autoPlay={false}
+              preload={nearViewport ? 'metadata' : 'none'}
               disablePictureInPicture
               aria-label={`${s.name} cut diamond`}
               onLoadedData={(e) => {

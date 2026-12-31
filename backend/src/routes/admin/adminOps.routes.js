@@ -13,42 +13,32 @@ router.use('/admin', requireAdminAuth);
 const ALL_ROLES = ['super_admin', 'catalog_manager', 'order_manager', 'support'];
 
 // --- Dashboard Overview (Real DB records only) ---
-router.get('/admin/dashboard', requireRole(...ALL_ROLES), (_req, res) => {
+router.get('/admin/dashboard', requireRole(...ALL_ROLES), async (_req, res) => {
   const db = getDb();
-  const totalOrders = db.prepare('SELECT COUNT(*) AS c FROM orders').get().c;
-  const pendingOrders = db
-    .prepare("SELECT COUNT(*) AS c FROM orders WHERE status IN ('pending_payment', 'confirmed', 'crafting')")
-    .get().c;
-  const verifiedRevenuePaise = db
-    .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM payments WHERE status = 'captured'")
-    .get().total;
-  const totalCustomers = db.prepare('SELECT COUNT(*) AS c FROM customers').get().c;
-  const totalProducts = db.prepare('SELECT COUNT(*) AS c FROM products').get().c;
-  const demoProducts = db.prepare('SELECT COUNT(*) AS c FROM products WHERE is_demo = 1').get().c;
-  const pendingSettings = db
-    .prepare("SELECT COUNT(*) AS c FROM store_settings WHERE approval_status = 'Pending Client Approval'")
-    .get().c;
+  const totalOrders = (await db.prepare('SELECT COUNT(*) AS c FROM orders').get()).c;
+  const pendingOrders = (await db.prepare("SELECT COUNT(*) AS c FROM orders WHERE status IN ('pending_payment', 'confirmed', 'crafting')").get()).c;
+  const verifiedRevenuePaise = (await db.prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM payments WHERE status = 'captured'").get()).total;
+  const totalCustomers = (await db.prepare('SELECT COUNT(*) AS c FROM customers').get()).c;
+  const totalProducts = (await db.prepare('SELECT COUNT(*) AS c FROM products').get()).c;
+  const demoProducts = (await db.prepare('SELECT COUNT(*) AS c FROM products WHERE is_demo = 1').get()).c;
+  const pendingSettings = (await db.prepare("SELECT COUNT(*) AS c FROM store_settings WHERE approval_status = 'Pending Client Approval'").get()).c;
 
-  const recentOrders = db
-    .prepare(
+  const recentOrders = await db.prepare(
       `SELECT o.order_number AS orderNumber, o.status, o.total_paise AS totalPaise,
               o.created_at AS createdAt, c.email, c.phone
        FROM orders o
        LEFT JOIN customers c ON c.id = o.customer_id
        ORDER BY o.id DESC LIMIT 10`
-    )
-    .all();
+    ).all();
 
-  const lowStock = db
-    .prepare(
+  const lowStock = (await db.prepare(
       `SELECT v.sku, v.metal_purity AS metalPurity, v.stock_qty AS stockQty,
               p.name AS productName, p.is_demo AS isDemo
        FROM product_variants v
        JOIN products p ON p.id = v.product_id
        WHERE v.is_active = 1 AND v.stock_qty <= 3
        ORDER BY v.stock_qty ASC, v.id DESC LIMIT 10`
-    )
-    .all()
+    ).all())
     .map((r) => ({ ...r, isDemo: r.isDemo === 1 }));
 
   return sendSuccess(res, {
@@ -90,20 +80,20 @@ const gstSchema = z.object({
   approvalStatus: z.enum(['Pending Client Approval', 'Approved']).default('Pending Client Approval'),
 });
 
-router.get('/admin/pricing', requireRole('super_admin'), (_req, res) => {
+router.get('/admin/pricing', requireRole('super_admin'), async (_req, res) => {
   const db = getDb();
   return sendSuccess(res, {
-    metalRates: db.prepare('SELECT * FROM metal_rates ORDER BY metal_type, purity').all(),
-    makingChargeRules: db.prepare('SELECT * FROM making_charge_rules ORDER BY id DESC').all(),
-    gstConfigs: db.prepare('SELECT * FROM gst_configs ORDER BY id DESC').all(),
-    settings: db.prepare('SELECT * FROM store_settings ORDER BY key').all(),
+    metalRates: await db.prepare('SELECT * FROM metal_rates ORDER BY metal_type, purity').all(),
+    makingChargeRules: await db.prepare('SELECT * FROM making_charge_rules ORDER BY id DESC').all(),
+    gstConfigs: await db.prepare('SELECT * FROM gst_configs ORDER BY id DESC').all(),
+    settings: await db.prepare('SELECT * FROM store_settings ORDER BY key').all(),
   });
 });
 
-router.put('/admin/pricing/metal-rates', requireRole('super_admin'), validate({ body: metalRateSchema }), (req, res) => {
+router.put('/admin/pricing/metal-rates', requireRole('super_admin'), validate({ body: metalRateSchema }), async (req, res) => {
   const db = getDb();
   const b = req.body;
-  db.prepare(
+  await db.prepare(
     `INSERT INTO metal_rates (metal_type, purity, rate_per_gram_paise, is_configured, approval_status, effective_from, updated_by)
      VALUES (?, ?, ?, 1, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ?)
      ON CONFLICT(metal_type, purity) DO UPDATE SET
@@ -115,40 +105,36 @@ router.put('/admin/pricing/metal-rates', requireRole('super_admin'), validate({ 
        updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
   ).run(b.metalType, b.purity, b.ratePerGramPaise, b.approvalStatus, req.admin.sub);
 
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'metal_rate.upsert', entityType: 'metal_rate', meta: b });
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'metal_rate.upsert', entityType: 'metal_rate', meta: b });
   return sendSuccess(res, b);
 });
 
-router.post('/admin/pricing/making-charges', requireRole('super_admin'), validate({ body: makingRuleSchema }), (req, res) => {
+router.post('/admin/pricing/making-charges', requireRole('super_admin'), validate({ body: makingRuleSchema }), async (req, res) => {
   const db = getDb();
   const b = req.body;
-  const ins = db
-    .prepare(
+  const ins = await db.prepare(
       `INSERT INTO making_charge_rules (name, rule_type, value, min_charge_paise, is_configured, approval_status, is_active)
        VALUES (?, ?, ?, ?, 1, ?, 1)`
-    )
-    .run(b.name, b.ruleType, b.value, b.minChargePaise ?? null, b.approvalStatus);
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'making_rule.create', entityType: 'making_charge_rule', entityId: ins.lastInsertRowid, meta: b });
+    ).run(b.name, b.ruleType, b.value, b.minChargePaise ?? null, b.approvalStatus);
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'making_rule.create', entityType: 'making_charge_rule', entityId: ins.lastInsertRowid, meta: b });
   return sendSuccess(res, { id: ins.lastInsertRowid, ...b }, undefined, 201);
 });
 
-router.post('/admin/pricing/gst-configs', requireRole('super_admin'), validate({ body: gstSchema }), (req, res) => {
+router.post('/admin/pricing/gst-configs', requireRole('super_admin'), validate({ body: gstSchema }), async (req, res) => {
   const db = getDb();
   const b = req.body;
-  const ins = db
-    .prepare(
+  const ins = await db.prepare(
       `INSERT INTO gst_configs (name, hsn_code, rate_bps, making_rate_bps, is_configured, approval_status, is_active)
        VALUES (?, ?, ?, ?, 1, ?, 1)`
-    )
-    .run(b.name, b.hsnCode, b.rateBps, b.makingRateBps ?? null, b.approvalStatus);
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'gst_config.create', entityType: 'gst_config', entityId: ins.lastInsertRowid, meta: b });
+    ).run(b.name, b.hsnCode, b.rateBps, b.makingRateBps ?? null, b.approvalStatus);
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'gst_config.create', entityType: 'gst_config', entityId: ins.lastInsertRowid, meta: b });
   return sendSuccess(res, { id: ins.lastInsertRowid, ...b }, undefined, 201);
 });
 
 // --- Orders & Shipments ---
-router.get('/admin/orders', requireRole('super_admin', 'order_manager', 'support'), (_req, res) => {
+router.get('/admin/orders', requireRole('super_admin', 'order_manager', 'support'), async (_req, res) => {
   const db = getDb();
-  const rows = db
+  const rows = await db
     .prepare(
       `SELECT o.id, o.order_number AS orderNumber, o.status, o.total_paise AS totalPaise,
               o.currency, o.created_at AS createdAt, c.full_name AS customerName,
@@ -169,22 +155,19 @@ router.get('/admin/orders', requireRole('super_admin', 'order_manager', 'support
   return sendSuccess(res, rows, { total: rows.length });
 });
 
-router.get('/admin/orders/:id', requireRole('super_admin', 'order_manager', 'support'), (req, res, next) => {
+router.get('/admin/orders/:id', requireRole('super_admin', 'order_manager', 'support'), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
-  const order = db
-    .prepare(
+  const order = await db.prepare(
       `SELECT o.*, c.full_name AS customer_name, c.email AS customer_email, c.phone AS customer_phone,
               (SELECT COUNT(*) FROM orders o2 WHERE o2.customer_id = o.customer_id) AS customer_order_count
        FROM orders o
        LEFT JOIN customers c ON c.id = o.customer_id
        WHERE o.id = ?`
-    )
-    .get(id);
+    ).get(id);
   if (!order) return next(new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.'));
 
-  const items = db
-    .prepare(
+  const items = (await db.prepare(
       `SELECT oi.id, oi.product_id AS productId, oi.variant_id AS variantId,
               oi.sku, oi.title, oi.metal_purity AS metalPurity, oi.ring_size AS ringSize,
               oi.quantity, oi.unit_breakup_json AS unitBreakupJson, oi.line_total_paise AS lineTotalPaise,
@@ -194,39 +177,32 @@ router.get('/admin/orders/:id', requireRole('super_admin', 'order_manager', 'sup
        LEFT JOIN products p ON p.id = oi.product_id
        WHERE oi.order_id = ?
        ORDER BY oi.id ASC`
-    )
-    .all(id)
+    ).all(id))
     .map((it) => ({
       ...it,
       unitBreakup: it.unitBreakupJson ? JSON.parse(it.unitBreakupJson) : null,
       unitBreakupJson: undefined,
     }));
 
-  const payment = db
-    .prepare(
+  const payment = await db.prepare(
       `SELECT id, provider, razorpay_order_id AS referenceId, razorpay_payment_id AS paymentId,
               amount_paise AS amountPaise, currency, status, created_at AS createdAt
        FROM payments WHERE order_id = ? ORDER BY id DESC LIMIT 1`
-    )
-    .get(id) || null;
+    ).get(id) || null;
 
-  const shipment = db
-    .prepare(
+  const shipment = await db.prepare(
       `SELECT id, courier_partner AS courierPartner, awb_tracking_id AS awbTrackingId,
               tracking_url AS trackingUrl, status, shipped_at AS shippedAt, updated_at AS updatedAt
        FROM shipments WHERE order_id = ? ORDER BY id DESC LIMIT 1`
-    )
-    .get(id) || null;
+    ).get(id) || null;
 
-  const timeline = db
-    .prepare(
+  const timeline = await db.prepare(
       `SELECT h.id, h.status, h.note, h.created_at AS createdAt, a.name AS adminName
        FROM order_status_history h
        LEFT JOIN admin_users a ON a.id = h.updated_by_admin_id
        WHERE h.order_id = ?
        ORDER BY h.id DESC`
-    )
-    .all(id);
+    ).all(id);
 
   let shippingAddress = null;
   try {
@@ -276,28 +252,28 @@ const paymentUpdateSchema = z.object({
   note: z.string().trim().max(300).optional(),
 });
 
-router.patch('/admin/orders/:id/payment', requireRole('super_admin', 'order_manager'), validate({ body: paymentUpdateSchema }), (req, res, next) => {
+router.patch('/admin/orders/:id/payment', requireRole('super_admin', 'order_manager'), validate({ body: paymentUpdateSchema }), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
-  const order = db.prepare('SELECT id, order_number, status FROM orders WHERE id = ?').get(id);
+  const order = await db.prepare('SELECT id, order_number, status FROM orders WHERE id = ?').get(id);
   if (!order) return next(new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.'));
 
-  const existing = db.prepare('SELECT id FROM payments WHERE order_id = ? ORDER BY id DESC LIMIT 1').get(id);
+  const existing = await db.prepare('SELECT id FROM payments WHERE order_id = ? ORDER BY id DESC LIMIT 1').get(id);
   const label = req.body.status === 'captured' ? 'Paid' : req.body.status;
-  runInTransaction(db, () => {
+  await runInTransaction(db, async () => {
     if (existing) {
-      db.prepare("UPDATE payments SET status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?").run(
+      await db.prepare("UPDATE payments SET status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?").run(
         req.body.status,
         existing.id
       );
     }
-    db.prepare(
+    await db.prepare(
       `INSERT INTO order_status_history (order_id, status, note, updated_by_admin_id)
        VALUES (?, ?, ?, ?)`
     ).run(id, order.status, req.body.note || `Payment marked as ${label}.`, req.admin.sub);
   });
 
-  logAdminAction(db, {
+  await logAdminAction(db, {
     adminUserId: req.admin.sub,
     action: 'order.payment_update',
     entityType: 'order',
@@ -307,19 +283,17 @@ router.patch('/admin/orders/:id/payment', requireRole('super_admin', 'order_mana
   return sendSuccess(res, { id, paymentStatus: req.body.status });
 });
 
-router.post('/admin/orders/:id/notes', requireRole('super_admin', 'order_manager', 'support'), (req, res, next) => {
+router.post('/admin/orders/:id/notes', requireRole('super_admin', 'order_manager', 'support'), async (req, res, next) => {
   const note = String(req.body?.note || '').trim();
   if (!note) return next(new AppError(400, 'NOTE_REQUIRED', 'Enter a note before posting.'));
   const db = getDb();
   const id = Number(req.params.id);
-  const order = db.prepare('SELECT id, status FROM orders WHERE id = ?').get(id);
+  const order = await db.prepare('SELECT id, status FROM orders WHERE id = ?').get(id);
   if (!order) return next(new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.'));
-  const ins = db
-    .prepare(
+  const ins = await db.prepare(
       `INSERT INTO order_status_history (order_id, status, note, updated_by_admin_id)
        VALUES (?, ?, ?, ?)`
-    )
-    .run(id, order.status, `Note: ${note.slice(0, 500)}`, req.admin.sub);
+    ).run(id, order.status, `Note: ${note.slice(0, 500)}`, req.admin.sub);
   return sendSuccess(res, { id: ins.lastInsertRowid, note }, undefined, 201);
 });
 
@@ -329,10 +303,10 @@ const statusUpdateSchema = z.object({
   certificateReference: z.string().trim().max(120).optional(),
 });
 
-router.patch('/admin/orders/:id/status', requireRole('super_admin', 'order_manager'), validate({ body: statusUpdateSchema }), (req, res, next) => {
+router.patch('/admin/orders/:id/status', requireRole('super_admin', 'order_manager'), validate({ body: statusUpdateSchema }), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
-  const order = db.prepare('SELECT id, order_number, status FROM orders WHERE id = ?').get(id);
+  const order = await db.prepare('SELECT id, order_number, status FROM orders WHERE id = ?').get(id);
   if (!order) return next(new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.'));
 
   // Certified stage MUST include verified certificate information
@@ -351,17 +325,17 @@ router.patch('/admin/orders/:id/status', requireRole('super_admin', 'order_manag
       ? `Certified (${req.body.certificateReference})${req.body.note ? ` — ${req.body.note}` : ''}`
       : req.body.note || `Updated to ${req.body.status}`;
 
-  runInTransaction(db, () => {
-    db.prepare(
+  await runInTransaction(db, async () => {
+    await db.prepare(
       "UPDATE orders SET status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
     ).run(req.body.status, id);
-    db.prepare(
+    await db.prepare(
       `INSERT INTO order_status_history (order_id, status, note, updated_by_admin_id)
        VALUES (?, ?, ?, ?)`
     ).run(id, req.body.status, note, req.admin.sub);
   });
 
-  logAdminAction(db, {
+  await logAdminAction(db, {
     adminUserId: req.admin.sub,
     action: 'order.status_update',
     entityType: 'order',
@@ -378,34 +352,34 @@ const shipmentSchema = z.object({
   trackingUrl: z.string().trim().max(400).optional().nullable(),
 });
 
-router.post('/admin/orders/:id/shipment', requireRole('super_admin', 'order_manager'), validate({ body: shipmentSchema }), (req, res, next) => {
+router.post('/admin/orders/:id/shipment', requireRole('super_admin', 'order_manager'), validate({ body: shipmentSchema }), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
-  const order = db.prepare('SELECT id FROM orders WHERE id = ?').get(id);
+  const order = await db.prepare('SELECT id FROM orders WHERE id = ?').get(id);
   if (!order) return next(new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.'));
 
   const b = req.body;
-  const existing = db.prepare('SELECT id FROM shipments WHERE order_id = ?').get(id);
+  const existing = await db.prepare('SELECT id FROM shipments WHERE order_id = ?').get(id);
   if (existing) {
-    db.prepare(
+    await db.prepare(
       `UPDATE shipments SET courier_partner = ?, awb_tracking_id = ?, tracking_url = ?, status = 'shipped',
        shipped_at = COALESCE(shipped_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
        updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
        WHERE id = ?`
     ).run(b.courierPartner, b.awbTrackingId, b.trackingUrl || null, existing.id);
   } else {
-    db.prepare(
+    await db.prepare(
       `INSERT INTO shipments (order_id, courier_partner, awb_tracking_id, tracking_url, status, shipped_at)
        VALUES (?, ?, ?, ?, 'shipped', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`
     ).run(id, b.courierPartner, b.awbTrackingId, b.trackingUrl || null);
   }
 
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'shipment.update', entityType: 'order', entityId: id, meta: b });
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'shipment.update', entityType: 'order', entityId: id, meta: b });
   return sendSuccess(res, { orderId: id, ...b });
 });
 
 // --- Customers ---
-router.get('/admin/customers', requireRole('super_admin', 'order_manager', 'support'), (req, res) => {
+router.get('/admin/customers', requireRole('super_admin', 'order_manager', 'support'), async (req, res) => {
   const db = getDb();
   const q = String(req.query.q || '').trim();
   const params = [];
@@ -415,8 +389,7 @@ router.get('/admin/customers', requireRole('super_admin', 'order_manager', 'supp
     const like = `%${q}%`;
     params.push(like, like, like);
   }
-  const rows = db
-    .prepare(
+  const rows = (await db.prepare(
       `SELECT c.id, c.full_name AS fullName, c.email, c.phone, c.is_active AS isActive,
               c.created_at AS createdAt, COUNT(o.id) AS orderCount
        FROM customers c
@@ -424,8 +397,7 @@ router.get('/admin/customers', requireRole('super_admin', 'order_manager', 'supp
        WHERE ${where}
        GROUP BY c.id
        ORDER BY c.id DESC`
-    )
-    .all(...params)
+    ).all(...params))
     .map((r) => ({ ...r, isActive: r.isActive === 1 }));
   return sendSuccess(res, rows, { total: rows.length });
 });
@@ -443,35 +415,31 @@ const couponSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
-router.get('/admin/coupons', requireRole('super_admin'), (_req, res) => {
+router.get('/admin/coupons', requireRole('super_admin'), async (_req, res) => {
   const db = getDb();
-  const rows = db
-    .prepare(
+  const rows = (await db.prepare(
       `SELECT id, code, description, discount_type AS discountType, discount_value AS discountValue,
               max_discount_paise AS maxDiscountPaise, min_order_paise AS minOrderPaise,
               usage_limit AS usageLimit, used_count AS usedCount, valid_until AS validUntil,
               is_active AS isActive
        FROM coupons ORDER BY id DESC`
-    )
-    .all()
+    ).all())
     .map((r) => ({ ...r, isActive: r.isActive === 1 }));
   return sendSuccess(res, rows);
 });
 
-router.post('/admin/coupons', requireRole('super_admin'), validate({ body: couponSchema }), (req, res, next) => {
+router.post('/admin/coupons', requireRole('super_admin'), validate({ body: couponSchema }), async (req, res, next) => {
   try {
     const db = getDb();
     const b = req.body;
-    const ins = db
-      .prepare(
+    const ins = await db.prepare(
         `INSERT INTO coupons (code, description, discount_type, discount_value, max_discount_paise, min_order_paise, usage_limit, valid_until, is_active)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      )
-      .run(
+      ).run(
         b.code, b.description || null, b.discountType, b.discountValue, b.maxDiscountPaise ?? null,
         b.minOrderPaise, b.usageLimit ?? null, b.validUntil || null, b.isActive ? 1 : 0
       );
-    logAdminAction(db, { adminUserId: req.admin.sub, action: 'coupon.create', entityType: 'coupon', entityId: ins.lastInsertRowid, meta: { code: b.code } });
+    await logAdminAction(db, { adminUserId: req.admin.sub, action: 'coupon.create', entityType: 'coupon', entityId: ins.lastInsertRowid, meta: { code: b.code } });
     return sendSuccess(res, { id: ins.lastInsertRowid, ...b }, undefined, 201);
   } catch (err) {
     if (String(err.message).includes('UNIQUE')) {
@@ -493,40 +461,40 @@ const cmsSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
-router.get('/admin/cms/sections', requireRole('super_admin', 'catalog_manager'), (_req, res) => {
+router.get('/admin/cms/sections', requireRole('super_admin', 'catalog_manager'), async (_req, res) => {
   const db = getDb();
-  const rows = db
+  const rows = (await db
     .prepare(
       `SELECT id, page_key AS pageKey, section_type AS sectionType, title, subtitle,
               media_url AS mediaUrl, cta_label AS ctaLabel, cta_href AS ctaHref,
               display_order AS displayOrder, is_active AS isActive
        FROM cms_sections ORDER BY display_order ASC, id ASC`
     )
-    .all()
+    .all())
     .map((r) => ({ ...r, isActive: r.isActive === 1 }));
   return sendSuccess(res, rows);
 });
 
-router.post('/admin/cms/sections', requireRole('super_admin', 'catalog_manager'), validate({ body: cmsSchema }), (req, res) => {
+router.post('/admin/cms/sections', requireRole('super_admin', 'catalog_manager'), validate({ body: cmsSchema }), async (req, res) => {
   const db = getDb();
   const b = req.body;
-  const ins = db
+  const ins = await db
     .prepare(
       `INSERT INTO cms_sections (page_key, section_type, title, subtitle, media_url, cta_label, cta_href, display_order, is_active)
        VALUES ('home', ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(b.sectionType, b.title || null, b.subtitle || null, b.mediaUrl || null, b.ctaLabel || null, b.ctaHref || null, b.displayOrder, b.isActive ? 1 : 0);
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms.create', entityType: 'cms_section', entityId: ins.lastInsertRowid });
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'cms.create', entityType: 'cms_section', entityId: ins.lastInsertRowid });
   return sendSuccess(res, { id: ins.lastInsertRowid, ...b }, undefined, 201);
 });
 
 // --- Storage Readiness Status ---
-router.get('/admin/storage/status', requireRole('super_admin', 'catalog_manager'), (_req, res) => {
+router.get('/admin/storage/status', requireRole('super_admin', 'catalog_manager'), async (_req, res) => {
   return sendSuccess(res, getStorageStatus());
 });
 
 // --- Structured Sales & GST Report Summary (for Printable PDF view) ---
-router.get('/admin/reports/sales/summary', requireRole('super_admin', 'order_manager'), (req, res) => {
+router.get('/admin/reports/sales/summary', requireRole('super_admin', 'order_manager'), async (req, res) => {
   const db = getDb();
   const from = req.query.from ? String(req.query.from) : null;
   const to = req.query.to ? String(req.query.to) : null;
@@ -542,7 +510,7 @@ router.get('/admin/reports/sales/summary', requireRole('super_admin', 'order_man
     params.push(to);
   }
 
-  const rows = db
+  const rows = await db
     .prepare(
       `SELECT o.order_number AS orderNumber, o.status, o.currency,
               o.taxable_amount_paise AS taxableAmountPaise,
@@ -594,10 +562,9 @@ router.get('/admin/reports/sales/summary', requireRole('super_admin', 'order_man
 });
 
 // --- Reports (CSV export backed by verified DB records) ---
-router.get('/admin/reports/sales.csv', requireRole('super_admin', 'order_manager'), (_req, res) => {
+router.get('/admin/reports/sales.csv', requireRole('super_admin', 'order_manager'), async (_req, res) => {
   const db = getDb();
-  const rows = db
-    .prepare(
+  const rows = await db.prepare(
       `SELECT o.order_number, o.status, o.currency,
               o.taxable_amount_paise, o.cgst_paise, o.sgst_paise, o.igst_paise, o.total_paise,
               COALESCE(p.status, 'none') AS payment_status,
@@ -605,8 +572,7 @@ router.get('/admin/reports/sales.csv', requireRole('super_admin', 'order_manager
        FROM orders o
        LEFT JOIN payments p ON p.order_id = o.id
        ORDER BY o.id DESC`
-    )
-    .all();
+    ).all();
 
   const header = 'order_number,status,payment_status,currency,taxable_inr,cgst_inr,sgst_inr,igst_inr,total_inr,gstin,created_at';
   const lines = rows.map((r) => [
@@ -629,18 +595,16 @@ router.get('/admin/reports/sales.csv', requireRole('super_admin', 'order_manager
 });
 
 // --- Audit Logs (super_admin ONLY) ---
-router.get('/admin/audit-logs', requireRole('super_admin'), (_req, res) => {
+router.get('/admin/audit-logs', requireRole('super_admin'), async (_req, res) => {
   const db = getDb();
-  const rows = db
-    .prepare(
+  const rows = await db.prepare(
       `SELECT l.id, l.action, l.entity_type AS entityType, l.entity_id AS entityId,
               l.meta_json AS metaJson, l.created_at AS createdAt,
               u.email AS adminEmail, u.name AS adminName
        FROM admin_audit_logs l
        LEFT JOIN admin_users u ON u.id = l.admin_user_id
        ORDER BY l.id DESC LIMIT 100`
-    )
-    .all();
+    ).all();
   return sendSuccess(res, rows);
 });
 
@@ -672,9 +636,9 @@ const settingUpsertSchema = z.object({
   description: z.string().trim().max(300).optional(),
 });
 
-router.get('/admin/settings', requireRole('super_admin'), (_req, res) => {
+router.get('/admin/settings', requireRole('super_admin'), async (_req, res) => {
   const db = getDb();
-  const rows = db.prepare('SELECT key, value_json, approval_status, description, updated_at FROM store_settings ORDER BY key').all();
+  const rows = await db.prepare('SELECT key, value_json, approval_status, description, updated_at FROM store_settings ORDER BY key').all();
   const rowMap = new Map(rows.map((r) => [r.key, r]));
 
   const settings = DEFAULT_CLIENT_SETTINGS.map((def) => {
@@ -720,15 +684,15 @@ router.get('/admin/settings', requireRole('super_admin'), (_req, res) => {
   }
 
   const checklist = {
-    publishedProducts: db.prepare("SELECT COUNT(*) AS c FROM products WHERE status = 'active' AND is_demo = 0").get().c,
-    totalCategories: db.prepare('SELECT COUNT(*) AS c FROM categories').get().c,
-    collectionsCount: db.prepare('SELECT COUNT(*) AS c FROM collections').get().c,
-    metalRatesApproved: db.prepare("SELECT COUNT(*) AS c FROM metal_rates WHERE approval_status = 'Approved'").get().c,
-    metalRatesTotal: db.prepare('SELECT COUNT(*) AS c FROM metal_rates').get().c,
-    gstApproved: db.prepare("SELECT COUNT(*) AS c FROM gst_configs WHERE approval_status = 'Approved'").get().c,
-    gstTotal: db.prepare('SELECT COUNT(*) AS c FROM gst_configs').get().c,
-    makingApproved: db.prepare("SELECT COUNT(*) AS c FROM making_charge_rules WHERE approval_status = 'Approved'").get().c,
-    makingTotal: db.prepare('SELECT COUNT(*) AS c FROM making_charge_rules').get().c,
+    publishedProducts: (await db.prepare("SELECT COUNT(*) AS c FROM products WHERE status = 'active' AND is_demo = 0").get()).c,
+    totalCategories: (await db.prepare('SELECT COUNT(*) AS c FROM categories').get()).c,
+    collectionsCount: (await db.prepare('SELECT COUNT(*) AS c FROM collections').get()).c,
+    metalRatesApproved: (await db.prepare("SELECT COUNT(*) AS c FROM metal_rates WHERE approval_status = 'Approved'").get()).c,
+    metalRatesTotal: (await db.prepare('SELECT COUNT(*) AS c FROM metal_rates').get()).c,
+    gstApproved: (await db.prepare("SELECT COUNT(*) AS c FROM gst_configs WHERE approval_status = 'Approved'").get()).c,
+    gstTotal: (await db.prepare('SELECT COUNT(*) AS c FROM gst_configs').get()).c,
+    makingApproved: (await db.prepare("SELECT COUNT(*) AS c FROM making_charge_rules WHERE approval_status = 'Approved'").get()).c,
+    makingTotal: (await db.prepare('SELECT COUNT(*) AS c FROM making_charge_rules').get()).c,
     pendingSettings: settings.filter((s) => s.approvalStatus !== 'Approved' || !s.value.trim()).length,
     totalSettings: settings.length,
   };
@@ -761,7 +725,7 @@ router.get('/admin/settings', requireRole('super_admin'), (_req, res) => {
   return sendSuccess(res, { settings, checklist, integrations });
 });
 
-router.put('/admin/settings', requireRole('super_admin'), validate({ body: settingUpsertSchema }), (req, res, next) => {
+router.put('/admin/settings', requireRole('super_admin'), validate({ body: settingUpsertSchema }), async (req, res, next) => {
   const db = getDb();
   const { key, value, approvalStatus, description } = req.body;
 
@@ -779,7 +743,7 @@ router.put('/admin/settings', requireRole('super_admin'), validate({ body: setti
   const normalized = value === null || value.trim() === '' ? null : JSON.stringify(value.trim());
   const defaultDesc = DEFAULT_CLIENT_SETTINGS.find((d) => d.key === key)?.description || '';
 
-  db.prepare(
+  await db.prepare(
     `INSERT INTO store_settings (key, value_json, approval_status, description, updated_at)
      VALUES (?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
      ON CONFLICT(key) DO UPDATE SET
@@ -789,7 +753,7 @@ router.put('/admin/settings', requireRole('super_admin'), validate({ body: setti
        updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
   ).run(key, normalized, approvalStatus, description ?? defaultDesc);
 
-  logAdminAction(db, {
+  await logAdminAction(db, {
     adminUserId: req.admin.sub,
     action: 'store_setting.upsert',
     entityType: 'store_setting',

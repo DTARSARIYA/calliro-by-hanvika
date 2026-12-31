@@ -5,10 +5,18 @@ import { sendSuccess } from '../middleware/errorHandler.js';
 
 const router = Router();
 
-router.get('/health', (_req, res) => {
+router.get('/health', async (_req, res) => {
   const db = getDb();
-  const row = db.prepare('SELECT 1 AS ok').get();
-  const journalRow = db.prepare('PRAGMA journal_mode').get();
+  const row = await db.prepare('SELECT 1 AS ok').get();
+  let journalMode = db.isRemote ? 'turso_managed' : 'unknown';
+  if (!db.isRemote) {
+    try {
+      const journalRow = await db.prepare('PRAGMA journal_mode').get();
+      journalMode = journalRow?.journal_mode || 'unknown';
+    } catch {
+      journalMode = 'unknown';
+    }
+  }
 
   return sendSuccess(res, {
     status: row?.ok === 1 ? 'healthy' : 'degraded',
@@ -17,27 +25,24 @@ router.get('/health', (_req, res) => {
     currency: 'INR',
     environment: env.nodeEnv,
     database: {
-      filename: 'calliro_india.db',
+      mode: db.mode,
+      filename: db.isRemote ? 'turso' : 'calliro_india.db',
       connected: row?.ok === 1,
-      journalMode: journalRow?.journal_mode || 'unknown',
+      journalMode,
     },
     checkoutLiveEnabled: env.checkoutLiveEnabled,
     timestamp: new Date().toISOString(),
   });
 });
 
-router.get('/meta/status', (_req, res) => {
+router.get('/meta/status', async (_req, res) => {
   const db = getDb();
-  const categoryCount = db.prepare('SELECT COUNT(*) AS count FROM categories WHERE is_active = 1').get().count;
-  const demoProductCount = db.prepare('SELECT COUNT(*) AS count FROM products WHERE is_demo = 1').get().count;
-  const liveProductCount = db
-    .prepare("SELECT COUNT(*) AS count FROM products WHERE is_demo = 0 AND status = 'active'")
-    .get().count;
-  const pendingSettings = db
-    .prepare(
+  const categoryCount = (await db.prepare('SELECT COUNT(*) AS count FROM categories WHERE is_active = 1').get()).count;
+  const demoProductCount = (await db.prepare('SELECT COUNT(*) AS count FROM products WHERE is_demo = 1').get()).count;
+  const liveProductCount = (await db.prepare("SELECT COUNT(*) AS count FROM products WHERE is_demo = 0 AND status = 'active'").get()).count;
+  const pendingSettings = await db.prepare(
       "SELECT key, description FROM store_settings WHERE approval_status = 'Pending Client Approval' ORDER BY key"
-    )
-    .all();
+    ).all();
 
   return sendSuccess(res, {
     brand: 'Calliro by Hanvika',

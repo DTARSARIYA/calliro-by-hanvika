@@ -11,7 +11,7 @@ import {
   SaveBar,
   StatusPill,
 } from '@/components/admin/AdminPrimitives';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, resolveMediaUrl } from '@/lib/api';
 import { formatInrFromPaise } from '@/lib/format';
 import { useAdminAuth } from '@/context/AdminAuthContext';
 
@@ -606,7 +606,7 @@ export function ProductEditorForm({
                       ))
                     : images.map((img, idx) => (
                         <div key={img.id} className="overflow-hidden rounded-lg border border-[#E3E3E3] bg-[#F7F5F2]">
-                          <img src={img.url} alt={img.altText || form.name} className="aspect-[4/5] w-full object-cover" />
+                          <img src={resolveMediaUrl(img.url)} alt={img.altText || form.name} className="aspect-[4/5] w-full object-cover" />
                           <div className="flex items-center justify-between bg-white px-2 py-1.5 text-[10.5px]">
                             <span className="font-medium text-[#616161]">{idx === 0 ? 'Main' : `#${idx + 1}`}</span>
                             <div className="flex items-center gap-1">

@@ -7,9 +7,8 @@ import { checkPincodeServiceability } from '../services/shippingService.js';
 
 const router = Router();
 
-function getSellerStateCode(db) {
-  const row = db
-    .prepare("SELECT value_json, approval_status FROM store_settings WHERE key = 'seller_state_code'")
+async function getSellerStateCode(db) {
+  const row = await db.prepare("SELECT value_json, approval_status FROM store_settings WHERE key = 'seller_state_code'")
     .get();
   if (!row || !row.value_json || row.approval_status !== 'Approved') return null;
   try {
@@ -28,12 +27,11 @@ function getVisibilitySql(alias = 'p') {
  * GET /api/v1/categories
  * Returns the 11 P0 active India product categories with product counts.
  */
-router.get('/categories', (_req, res) => {
+router.get('/categories', async (_req, res) => {
   const db = getDb();
   const visibility = getVisibilitySql('p');
 
-  const rows = db
-    .prepare(
+  const rows = await db.prepare(
       `SELECT
          c.id,
          c.name,
@@ -60,10 +58,9 @@ router.get('/categories', (_req, res) => {
 /**
  * GET /api/v1/collections
  */
-router.get('/collections', (_req, res) => {
+router.get('/collections', async (_req, res) => {
   const db = getDb();
-  const rows = db
-    .prepare(
+  const rows = await db.prepare(
       `SELECT
          id,
          name,
@@ -89,7 +86,7 @@ router.get('/collections', (_req, res) => {
  * GET /api/v1/products
  * Faceted product listing backed by SQLite (IN-01 & IN-02).
  */
-router.get('/products', (req, res) => {
+router.get('/products', async (req, res) => {
   const db = getDb();
   const {
     category,
@@ -198,8 +195,7 @@ router.get('/products', (req, res) => {
 
   const whereSql = conditions.join(' AND ');
 
-  const rows = db
-    .prepare(
+  const rows = await db.prepare(
       `SELECT
          p.*,
          c.name AS category_name,
@@ -214,27 +210,27 @@ router.get('/products', (req, res) => {
     )
     .all(...params);
 
-  const sellerStateCode = getSellerStateCode(db);
+  const sellerStateCode = await getSellerStateCode(db);
   const getVariants = db.prepare(
     'SELECT * FROM product_variants WHERE product_id = ? AND is_active = 1 ORDER BY is_default DESC, id ASC'
   );
   const getPrimaryImage = db.prepare(
     "SELECT url, alt_text AS altText FROM product_images WHERE product_id = ? AND asset_type = 'image' ORDER BY display_order ASC, id ASC LIMIT 1"
   );
-
-  let items = rows.map((row) => {
-    const variants = getVariants.all(row.id);
+  let items = [];
+  for (const row of rows) {
+    const variants = await getVariants.all(row.id);
     const defaultVariant = variants[0] || null;
-    const primaryImage = getPrimaryImage.get(row.id) || null;
+    const primaryImage = (await getPrimaryImage.get(row.id)) || null;
     const priceBreakup = defaultVariant
-      ? calculatePriceBreakup(db, row, defaultVariant, { sellerStateCode })
+      ? await calculatePriceBreakup(db, row, defaultVariant, { sellerStateCode })
       : null;
 
     const purities = [...new Set(variants.map((v) => v.metal_purity))];
     const shapes = [...new Set(variants.map((v) => v.diamond_shape).filter(Boolean))];
     const carats = variants.map((v) => v.diamond_carat).filter((v) => v !== null && v !== undefined);
 
-    return {
+    items.push({
       id: row.id,
       name: row.name,
       slug: row.slug,
@@ -275,8 +271,8 @@ router.get('/products', (req, res) => {
         carats.length > 0 ? { min: Math.min(...carats), max: Math.max(...carats) } : null,
       priceBreakup,
       displayPricePaise: priceBreakup?.finalTotalPaise ?? null,
-    };
-  });
+    });
+  }
 
   // Price filter in INR (converted to integer paise) applies strictly to real calculated prices
   const minPricePaise =
@@ -315,40 +311,34 @@ router.get('/products', (req, res) => {
 
   // Dynamic facets from actual DB rows
   const visSql = getVisibilitySql('p');
-  const facetPurities = db
-    .prepare(
+  const facetPurities = (await db.prepare(
       `SELECT DISTINCT v.metal_purity AS value
        FROM product_variants v
        JOIN products p ON p.id = v.product_id
        WHERE ${visSql} AND v.is_active = 1 AND v.metal_purity IS NOT NULL
        ORDER BY v.metal_purity ASC`
     )
-    .all()
+    .all())
     .map((r) => r.value);
 
-  const facetShapes = db
-    .prepare(
+  const facetShapes = (await db.prepare(
       `SELECT DISTINCT v.diamond_shape AS value
        FROM product_variants v
        JOIN products p ON p.id = v.product_id
        WHERE ${visSql} AND v.is_active = 1 AND v.diamond_shape IS NOT NULL
        ORDER BY v.diamond_shape ASC`
-    )
-    .all()
+    ).all())
     .map((r) => r.value);
 
-  const facetOccasions = db
-    .prepare(
+  const facetOccasions = (await db.prepare(
       `SELECT DISTINCT p.occasion AS value
        FROM products p
        WHERE ${visSql} AND p.occasion IS NOT NULL
        ORDER BY p.occasion ASC`
-    )
-    .all()
+    ).all())
     .map((r) => r.value);
 
-  const caratBounds = db
-    .prepare(
+  const caratBounds = await db.prepare(
       `SELECT MIN(v.diamond_carat) AS minCarat, MAX(v.diamond_carat) AS maxCarat
        FROM product_variants v
        JOIN products p ON p.id = v.product_id
@@ -378,14 +368,13 @@ router.get('/products', (req, res) => {
  * GET /api/v1/products/:slug
  * Full Product Detail Page payload (IN-03).
  */
-router.get('/products/:slug', (req, res, next) => {
+router.get('/products/:slug', async (req, res, next) => {
   const db = getDb();
   const { slug } = req.params;
   const buyerStateCode = req.query.buyerStateCode ? String(req.query.buyerStateCode) : null;
   const visSql = getVisibilitySql('p');
 
-  const product = db
-    .prepare(
+  const product = await db.prepare(
       `SELECT
          p.*,
          c.name AS category_name,
@@ -403,31 +392,32 @@ router.get('/products/:slug', (req, res, next) => {
     return next(new AppError(404, 'PRODUCT_NOT_FOUND', `Product not found: ${slug}`));
   }
 
-  const sellerStateCode = getSellerStateCode(db);
-  const variantRows = db
-    .prepare('SELECT * FROM product_variants WHERE product_id = ? AND is_active = 1 ORDER BY is_default DESC, id ASC')
+  const sellerStateCode = await getSellerStateCode(db);
+  const variantRows = await db.prepare('SELECT * FROM product_variants WHERE product_id = ? AND is_active = 1 ORDER BY is_default DESC, id ASC')
     .all(product.id);
 
-  const variants = variantRows.map((v) => ({
-    id: v.id,
-    sku: v.sku,
-    metalType: v.metal_type,
-    metalPurity: v.metal_purity,
-    ringSize: v.ring_size,
-    metalWeightGrams: v.metal_weight_grams,
-    diamondCarat: v.diamond_carat,
-    diamondShape: v.diamond_shape,
-    diamondColor: v.diamond_color,
-    diamondClarity: v.diamond_clarity,
-    diamondCut: v.diamond_cut,
-    stockQty: v.stock_qty,
-    isReadyToShip: v.is_ready_to_ship === 1,
-    isDefault: v.is_default === 1,
-    priceBreakup: calculatePriceBreakup(db, product, v, { buyerStateCode, sellerStateCode }),
-  }));
+  const variants = [];
+  for (const v of variantRows) {
+    variants.push({
+      id: v.id,
+      sku: v.sku,
+      metalType: v.metal_type,
+      metalPurity: v.metal_purity,
+      ringSize: v.ring_size,
+      metalWeightGrams: v.metal_weight_grams,
+      diamondCarat: v.diamond_carat,
+      diamondShape: v.diamond_shape,
+      diamondColor: v.diamond_color,
+      diamondClarity: v.diamond_clarity,
+      diamondCut: v.diamond_cut,
+      stockQty: v.stock_qty,
+      isReadyToShip: v.is_ready_to_ship === 1,
+      isDefault: v.is_default === 1,
+      priceBreakup: await calculatePriceBreakup(db, product, v, { buyerStateCode, sellerStateCode }),
+    });
+  }
 
-  const images = db
-    .prepare(
+  const images = await db.prepare(
       `SELECT id, variant_id AS variantId, url, alt_text AS altText, asset_type AS assetType, display_order AS displayOrder
        FROM product_images
        WHERE product_id = ?
@@ -435,8 +425,7 @@ router.get('/products/:slug', (req, res, next) => {
     )
     .all(product.id);
 
-  const relatedRows = db
-    .prepare(
+  const relatedRows = await db.prepare(
       `SELECT p.*, c.name AS category_name, c.slug AS category_slug
        FROM products p
        JOIN categories c ON c.id = p.category_id
@@ -446,14 +435,13 @@ router.get('/products/:slug', (req, res, next) => {
     )
     .all(product.id, product.category_id);
 
-  const relatedProducts = relatedRows.map((r) => {
-    const dv = db
-      .prepare('SELECT * FROM product_variants WHERE product_id = ? AND is_active = 1 ORDER BY is_default DESC, id ASC LIMIT 1')
+  const relatedProducts = [];
+  for (const r of relatedRows) {
+    const dv = await db.prepare('SELECT * FROM product_variants WHERE product_id = ? AND is_active = 1 ORDER BY is_default DESC, id ASC LIMIT 1')
       .get(r.id);
-    const img = db
-      .prepare("SELECT url, alt_text AS altText FROM product_images WHERE product_id = ? AND asset_type = 'image' ORDER BY display_order ASC LIMIT 1")
+    const img = await db.prepare("SELECT url, alt_text AS altText FROM product_images WHERE product_id = ? AND asset_type = 'image' ORDER BY display_order ASC LIMIT 1")
       .get(r.id);
-    return {
+    relatedProducts.push({
       id: r.id,
       name: r.name,
       slug: r.slug,
@@ -469,9 +457,9 @@ router.get('/products/:slug', (req, res, next) => {
             diamondShape: dv.diamond_shape,
           }
         : null,
-      priceBreakup: dv ? calculatePriceBreakup(db, r, dv, { sellerStateCode }) : null,
-    };
-  });
+      priceBreakup: dv ? await calculatePriceBreakup(db, r, dv, { sellerStateCode }) : null,
+    });
+  }
 
   return sendSuccess(res, {
     id: product.id,
@@ -511,7 +499,7 @@ router.get('/products/:slug', (req, res, next) => {
 /**
  * GET /api/v1/search/autocomplete?q=
  */
-router.get('/search/autocomplete', (req, res) => {
+router.get('/search/autocomplete', async (req, res) => {
   const db = getDb();
   const q = String(req.query.q || '').trim();
   if (q.length < 1) {
@@ -521,8 +509,7 @@ router.get('/search/autocomplete', (req, res) => {
   const like = `%${q}%`;
   const visSql = getVisibilitySql('p');
 
-  const categories = db
-    .prepare(
+  const categories = await db.prepare(
       `SELECT name, slug
        FROM categories
        WHERE is_active = 1 AND (name LIKE ? OR description LIKE ?)
@@ -531,8 +518,7 @@ router.get('/search/autocomplete', (req, res) => {
     )
     .all(like, like);
 
-  const products = db
-    .prepare(
+  const products = (await db.prepare(
       `SELECT DISTINCT p.id, p.name, p.slug, p.is_demo AS isDemo, c.name AS categoryName, c.slug AS categorySlug
        FROM products p
        JOIN categories c ON c.id = p.category_id
@@ -542,7 +528,7 @@ router.get('/search/autocomplete', (req, res) => {
        ORDER BY p.is_featured DESC, p.name ASC
        LIMIT 8`
     )
-    .all(like, like, like, like, like, like)
+    .all(like, like, like, like, like, like))
     .map((r) => ({ ...r, isDemo: r.isDemo === 1 }));
 
   return sendSuccess(res, { products, categories });
@@ -551,9 +537,9 @@ router.get('/search/autocomplete', (req, res) => {
 /**
  * GET /api/v1/pincode/:pincode
  */
-router.get('/pincode/:pincode', (req, res) => {
+router.get('/pincode/:pincode', async (req, res) => {
   const db = getDb();
-  const result = checkPincodeServiceability(db, req.params.pincode);
+  const result = await checkPincodeServiceability(db, req.params.pincode);
   return sendSuccess(res, result, undefined, result.valid ? 200 : 400);
 });
 

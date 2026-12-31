@@ -54,14 +54,14 @@ function generateOrderNumber() {
   return `CBH-${datePart}-${rand}`;
 }
 
-router.post('/checkout/quote', requireCheckoutCustomerAuth, validate({ body: quoteSchema }), (req, res, next) => {
+router.post('/checkout/quote', requireCheckoutCustomerAuth, validate({ body: quoteSchema }), async (req, res, next) => {
   try {
     const db = getDb();
-    const cart = db.prepare('SELECT * FROM carts WHERE customer_id = ?').get(req.customer.sub);
+    const cart = await db.prepare('SELECT * FROM carts WHERE customer_id = ?').get(req.customer.sub);
     if (!cart) {
       throw new AppError(400, 'EMPTY_CART', 'Your bag is empty.');
     }
-    const quote = buildCheckoutQuote(db, cart, {
+    const quote = await buildCheckoutQuote(db, cart, {
       pincode: req.body.pincode || null,
       buyerStateCode: req.body.buyerStateCode || null,
     });
@@ -78,19 +78,18 @@ router.post(
   async (req, res, next) => {
     try {
       const db = getDb();
-      const cart = db.prepare('SELECT * FROM carts WHERE customer_id = ?').get(req.customer.sub);
+      const cart = await db.prepare('SELECT * FROM carts WHERE customer_id = ?').get(req.customer.sub);
       if (!cart) {
         throw new AppError(400, 'EMPTY_CART', 'Your bag is empty.');
       }
 
-      const address = db
-        .prepare('SELECT * FROM addresses WHERE id = ? AND customer_id = ?')
+      const address = await db.prepare('SELECT * FROM addresses WHERE id = ? AND customer_id = ?')
         .get(req.body.addressId, req.customer.sub);
       if (!address) {
         throw new AppError(404, 'ADDRESS_NOT_FOUND', 'Selected delivery address was not found.');
       }
 
-      const quote = buildCheckoutQuote(db, cart, {
+      const quote = await buildCheckoutQuote(db, cart, {
         pincode: address.pincode,
         buyerStateCode: address.state_code || null,
       });
@@ -111,9 +110,8 @@ router.post(
         notes: { orderNumber, customerId: String(req.customer.sub) },
       });
 
-      runInTransaction(db, () => {
-        const ordIns = db
-          .prepare(
+      await runInTransaction(db, async () => {
+        const ordIns = await db.prepare(
             `INSERT INTO orders (
                order_number, customer_id, status, shipping_address_json,
                gstin, company_name,
@@ -160,7 +158,7 @@ router.post(
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         );
         for (const item of quote.items) {
-          insertItem.run(
+          await insertItem.run(
             orderId,
             item.productId,
             item.variantId,
@@ -174,12 +172,12 @@ router.post(
           );
         }
 
-        db.prepare(
+        await db.prepare(
           `INSERT INTO order_status_history (order_id, status, note)
            VALUES (?, 'pending_payment', 'Order created awaiting verified Razorpay payment.')`
         ).run(orderId);
 
-        db.prepare(
+        await db.prepare(
           `INSERT INTO payments (order_id, provider, razorpay_order_id, amount_paise, currency, status)
            VALUES (?, 'razorpay', ?, ?, 'INR', 'created')`
         ).run(orderId, rzpOrder.razorpayOrderId, rzpOrder.amountPaise);
@@ -200,20 +198,18 @@ router.post(
   '/checkout/razorpay/verify',
   requireCheckoutCustomerAuth,
   validate({ body: verifyPaymentSchema }),
-  (req, res, next) => {
+  async (req, res, next) => {
     try {
       const db = getDb();
       const { orderNumber, razorpayOrderId, razorpayPaymentId, razorpaySignature } = req.body;
 
-      const order = db
-        .prepare('SELECT * FROM orders WHERE order_number = ? AND customer_id = ?')
+      const order = await db.prepare('SELECT * FROM orders WHERE order_number = ? AND customer_id = ?')
         .get(orderNumber, req.customer.sub);
       if (!order) {
         throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
       }
 
-      const payment = db
-        .prepare('SELECT * FROM payments WHERE order_id = ? AND razorpay_order_id = ?')
+      const payment = await db.prepare('SELECT * FROM payments WHERE order_id = ? AND razorpay_order_id = ?')
         .get(order.id, razorpayOrderId);
       if (!payment) {
         throw new AppError(404, 'PAYMENT_NOT_FOUND', 'Payment record not found.');
@@ -231,51 +227,50 @@ router.post(
       });
 
       if (!valid) {
-        db.prepare(
+        await db.prepare(
           "UPDATE payments SET status = 'failed', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
         ).run(payment.id);
         throw new AppError(400, 'INVALID_PAYMENT_SIGNATURE', 'Razorpay payment signature verification failed.');
       }
 
-      runInTransaction(db, () => {
-        db.prepare(
+      await runInTransaction(db, async () => {
+        await db.prepare(
           `UPDATE payments
            SET razorpay_payment_id = ?, razorpay_signature = ?, status = 'captured',
                updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
            WHERE id = ?`
         ).run(razorpayPaymentId, razorpaySignature, payment.id);
 
-        db.prepare(
+        await db.prepare(
           "UPDATE orders SET status = 'confirmed', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
         ).run(order.id);
 
-        db.prepare(
+        await db.prepare(
           `INSERT INTO order_status_history (order_id, status, note)
            VALUES (?, 'confirmed', 'Payment signature verified via backend.')`
         ).run(order.id);
 
         // Decrement stock safely
-        const items = db
-          .prepare('SELECT variant_id, quantity FROM order_items WHERE order_id = ?')
+        const items = await db.prepare('SELECT variant_id, quantity FROM order_items WHERE order_id = ?')
           .all(order.id);
         const decStock = db.prepare(
           'UPDATE product_variants SET stock_qty = MAX(0, stock_qty - ?) WHERE id = ?'
         );
         for (const item of items) {
-          if (item.variant_id) decStock.run(item.quantity, item.variant_id);
+          if (item.variant_id) await decStock.run(item.quantity, item.variant_id);
         }
 
         if (order.coupon_code) {
-          db.prepare('UPDATE coupons SET used_count = used_count + 1 WHERE UPPER(code) = UPPER(?)').run(
+          await db.prepare('UPDATE coupons SET used_count = used_count + 1 WHERE UPPER(code) = UPPER(?)').run(
             order.coupon_code
           );
         }
 
         // Clear customer cart
-        const cart = db.prepare('SELECT id FROM carts WHERE customer_id = ?').get(req.customer.sub);
+        const cart = await db.prepare('SELECT id FROM carts WHERE customer_id = ?').get(req.customer.sub);
         if (cart) {
-          db.prepare('DELETE FROM cart_items WHERE cart_id = ?').run(cart.id);
-          db.prepare('UPDATE carts SET coupon_code = NULL WHERE id = ?').run(cart.id);
+          await db.prepare('DELETE FROM cart_items WHERE cart_id = ?').run(cart.id);
+          await db.prepare('UPDATE carts SET coupon_code = NULL WHERE id = ?').run(cart.id);
         }
       });
 
@@ -316,18 +311,17 @@ router.post(
   '/checkout/place-order',
   requireCheckoutCustomerAuth,
   validate({ body: placeOrderSchema }),
-  (req, res, next) => {
+  async (req, res, next) => {
     try {
       const db = getDb();
       const customerId = req.customer.sub;
-      const customer = db
-        .prepare('SELECT id, full_name, email, phone, is_active FROM customers WHERE id = ?')
+      const customer = await db.prepare('SELECT id, full_name, email, phone, is_active FROM customers WHERE id = ?')
         .get(customerId);
       if (!customer || customer.is_active !== 1) {
         throw new AppError(401, 'SIGN_IN_REQUIRED', 'Please sign in to place your order.');
       }
 
-      const cart = db.prepare('SELECT * FROM carts WHERE customer_id = ?').get(customerId);
+      const cart = await db.prepare('SELECT * FROM carts WHERE customer_id = ?').get(customerId);
       if (!cart) {
         throw new AppError(400, 'EMPTY_CART', 'Your bag is empty. Add a piece before checking out.');
       }
@@ -335,8 +329,7 @@ router.post(
       let shippingSnapshot = null;
 
       if (req.body.addressId) {
-        const address = db
-          .prepare('SELECT * FROM addresses WHERE id = ? AND customer_id = ?')
+        const address = await db.prepare('SELECT * FROM addresses WHERE id = ? AND customer_id = ?')
           .get(req.body.addressId, customerId);
         if (!address) {
           throw new AppError(404, 'ADDRESS_NOT_FOUND', 'Selected delivery address was not found.');
@@ -371,7 +364,7 @@ router.post(
         throw new AppError(400, 'ADDRESS_REQUIRED', 'Please enter or select a delivery address.');
       }
 
-      const quote = buildCheckoutQuote(db, cart, {
+      const quote = await buildCheckoutQuote(db, cart, {
         pincode: shippingSnapshot.pincode,
         buyerStateCode: shippingSnapshot.stateCode,
       });
@@ -391,9 +384,8 @@ router.post(
       const orderNumber = generateOrderNumber();
       let createdOrderId = null;
 
-      runInTransaction(db, () => {
-        const ordIns = db
-          .prepare(
+      await runInTransaction(db, async () => {
+        const ordIns = await db.prepare(
             `INSERT INTO orders (
                order_number, customer_id, status, shipping_address_json,
                gstin, company_name,
@@ -435,7 +427,7 @@ router.post(
         );
 
         for (const item of quote.items) {
-          insertItem.run(
+          await insertItem.run(
             createdOrderId,
             item.productId,
             item.variantId,
@@ -448,11 +440,11 @@ router.post(
             item.lineTotalPaise
           );
           if (item.variantId) {
-            decStock.run(item.quantity, item.variantId);
+            await decStock.run(item.quantity, item.variantId);
           }
         }
 
-        db.prepare(
+        await db.prepare(
           `INSERT INTO order_status_history (order_id, status, note)
            VALUES (?, ?, ?)`
         ).run(
@@ -463,7 +455,7 @@ router.post(
             : 'Order placed with Cash on Delivery (COD).'
         );
 
-        db.prepare(
+        await db.prepare(
           `INSERT INTO payments (order_id, provider, razorpay_order_id, amount_paise, currency, status)
            VALUES (?, ?, ?, ?, 'INR', ?)`
         ).run(
@@ -475,13 +467,13 @@ router.post(
         );
 
         if (cart.coupon_code) {
-          db.prepare('UPDATE coupons SET used_count = used_count + 1 WHERE UPPER(code) = UPPER(?)').run(
+          await db.prepare('UPDATE coupons SET used_count = used_count + 1 WHERE UPPER(code) = UPPER(?)').run(
             cart.coupon_code
           );
         }
 
-        db.prepare('DELETE FROM cart_items WHERE cart_id = ?').run(cart.id);
-        db.prepare('UPDATE carts SET coupon_code = NULL WHERE id = ?').run(cart.id);
+        await db.prepare('DELETE FROM cart_items WHERE cart_id = ?').run(cart.id);
+        await db.prepare('UPDATE carts SET coupon_code = NULL WHERE id = ?').run(cart.id);
       });
 
       return sendSuccess(

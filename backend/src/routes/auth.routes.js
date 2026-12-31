@@ -73,25 +73,24 @@ router.post('/auth/register', otpLimiter, validate({ body: registerSchema }), as
     }
 
     const db = getDb();
-    const existingEmail = db.prepare('SELECT id FROM customers WHERE LOWER(email) = ?').get(email);
+    const existingEmail = await db.prepare('SELECT id FROM customers WHERE LOWER(email) = ?').get(email);
     if (existingEmail) {
       throw new AppError(409, 'EMAIL_EXISTS', 'An account with this email already exists. Please sign in.');
     }
 
-    const existingPhone = db.prepare('SELECT id FROM customers WHERE phone = ?').get(phone);
+    const existingPhone = await db.prepare('SELECT id FROM customers WHERE phone = ?').get(phone);
     if (existingPhone) {
       throw new AppError(409, 'PHONE_EXISTS', 'An account with this mobile number already exists.');
     }
 
     const passwordHash = await bcrypt.hash(req.body.password, 12);
-    const ins = db
-      .prepare(
+    const ins = await db.prepare(
         `INSERT INTO customers (full_name, email, phone, password_hash, is_email_verified, is_phone_verified, is_active)
          VALUES (?, ?, ?, ?, 0, 0, 1)`
       )
       .run(req.body.fullName, email, phone, passwordHash);
 
-    const customer = db.prepare('SELECT * FROM customers WHERE id = ?').get(ins.lastInsertRowid);
+    const customer = await db.prepare('SELECT * FROM customers WHERE id = ?').get(ins.lastInsertRowid);
     const guestCartToken = req.headers['x-cart-token'] || req.body?.guestCartToken;
     if (guestCartToken) {
       mergeGuestCartIntoCustomer(db, guestCartToken, customer.id);
@@ -116,7 +115,7 @@ router.post('/auth/login', otpLimiter, validate({ body: loginSchema }), async (r
 
     const db = getDb();
     const email = req.body.email.toLowerCase();
-    const customer = db.prepare('SELECT * FROM customers WHERE LOWER(email) = ?').get(email);
+    const customer = await db.prepare('SELECT * FROM customers WHERE LOWER(email) = ?').get(email);
 
     if (!customer || !customer.password_hash) {
       throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
@@ -143,14 +142,13 @@ router.post('/auth/login', otpLimiter, validate({ body: loginSchema }), async (r
   }
 });
 
-router.post('/auth/logout', (_req, res) => {
+router.post('/auth/logout', async (_req, res) => {
   return sendSuccess(res, { loggedOut: true });
 });
 
-router.get('/auth/me', requireCustomerAuth, (req, res, next) => {
+router.get('/auth/me', requireCustomerAuth, async (req, res, next) => {
   const db = getDb();
-  const customer = db
-    .prepare(
+  const customer = await db.prepare(
       `SELECT id, full_name AS fullName, email, phone,
               is_email_verified AS isEmailVerified,
               is_phone_verified AS isPhoneVerified,

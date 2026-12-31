@@ -15,7 +15,7 @@ import { CuratedLooksSection } from '@/components/home/CuratedLooksSection';
 import { BrandPromisesSection } from '@/components/home/BrandPromisesSection';
 import { FaqAccordion } from '@/components/home/FaqAccordion';
 import { ProductCard } from '@/components/catalog/ProductCard';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, resolveMediaUrl } from '@/lib/api';
 import { CALLIRO_ASSETS, getCategoryImage } from '@/lib/assets';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
 import { useThemeTemplate } from '@/lib/useThemeTemplate';
@@ -155,15 +155,17 @@ export default function HomePage() {
   );
 
   useEffect(() => {
-    Promise.all([
+    Promise.allSettled([
       apiFetch<Category[]>('/categories'),
       apiFetch<CmsHeroInput[]>('/cms/home'),
-    ])
-      .then(([catRes, cmsRes]) => {
-        setCategories(catRes.data);
-        setCmsSections(cmsRes.data);
-      })
-      .catch(() => {});
+    ]).then(([catResult, cmsResult]) => {
+      if (catResult.status === 'fulfilled' && Array.isArray(catResult.value.data)) {
+        setCategories(catResult.value.data);
+      }
+      if (cmsResult.status === 'fulfilled' && Array.isArray(cmsResult.value.data)) {
+        setCmsSections(cmsResult.value.data);
+      }
+    });
   }, []);
 
   // Listen for active hero slide selection & theme token preview from /admin/theme iframe parent
@@ -385,9 +387,10 @@ export default function HomePage() {
                       >
                         {imgSrc ? (
                           <img
-                            src={imgSrc}
+                            src={resolveMediaUrl(imgSrc)}
                             alt={item.cat.name}
                             loading="lazy"
+                            decoding="async"
                             className={`absolute inset-0 h-full w-full object-cover ${item.objPos || 'object-center'} transition-transform duration-700 ease-out group-hover:scale-[1.04]`}
                           />
                         ) : (
@@ -543,6 +546,7 @@ export default function HomePage() {
                                 src={occImg}
                                 alt={o.name}
                                 loading="lazy"
+                                decoding="async"
                                 className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                               />
                               <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
@@ -631,6 +635,7 @@ export default function HomePage() {
                               src={expImg}
                               alt={card.title}
                               loading="lazy"
+                              decoding="async"
                               className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                             />
                           </div>

@@ -34,7 +34,7 @@ function generateSixDigitOtp() {
   return String(crypto.randomInt(100000, 999999));
 }
 
-export function requestOtp(db, { target, channel, purpose = 'login' }) {
+export async function requestOtp(db, { target, channel, purpose = 'login' }) {
   const normalized = normalizeTarget(target, channel);
   if (!isValidTarget(normalized, channel)) {
     throw new AppError(
@@ -47,7 +47,7 @@ export function requestOtp(db, { target, channel, purpose = 'login' }) {
   }
 
   // Enforce resend cooldown
-  const latest = db
+  const latest = await db
     .prepare(
       `SELECT created_at FROM otp_verifications
        WHERE target = ? AND channel = ? AND purpose = ?
@@ -81,7 +81,7 @@ export function requestOtp(db, { target, channel, purpose = 'login' }) {
   const codeHash = hashOtp(code);
   const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000).toISOString();
 
-  db.prepare(
+  await db.prepare(
     `INSERT INTO otp_verifications (target, channel, code_hash, purpose, expires_at)
      VALUES (?, ?, ?, ?, ?)`
   ).run(normalized, channel, codeHash, purpose, expiresAt);
@@ -104,13 +104,13 @@ export function requestOtp(db, { target, channel, purpose = 'login' }) {
   };
 }
 
-export function verifyOtp(db, { target, channel, code, purpose = 'login' }) {
+export async function verifyOtp(db, { target, channel, code, purpose = 'login' }) {
   const normalized = normalizeTarget(target, channel);
   if (!isValidTarget(normalized, channel)) {
     throw new AppError(400, 'INVALID_CONTACT', 'Invalid email or phone number.');
   }
 
-  const record = db
+  const record = await db
     .prepare(
       `SELECT * FROM otp_verifications
        WHERE target = ? AND channel = ? AND purpose = ? AND consumed_at IS NULL
@@ -141,11 +141,11 @@ export function verifyOtp(db, { target, channel, code, purpose = 'login' }) {
   );
 
   if (!matches) {
-    db.prepare('UPDATE otp_verifications SET attempts = attempts + 1 WHERE id = ?').run(record.id);
+    await db.prepare('UPDATE otp_verifications SET attempts = attempts + 1 WHERE id = ?').run(record.id);
     throw new AppError(400, 'OTP_INVALID', 'Invalid OTP code.');
   }
 
-  db.prepare(
+  await db.prepare(
     "UPDATE otp_verifications SET consumed_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
   ).run(record.id);
 

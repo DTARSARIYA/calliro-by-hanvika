@@ -2,6 +2,7 @@ services:
   - type: web
     name: calliro-india-backend
     runtime: node
+    plan: free
     rootDir: backend
     buildCommand: npm install
     startCommand: node src/server.js
@@ -15,14 +16,20 @@ services:
       - key: FRONTEND_ORIGIN
         value: https://calliro-ind.vercel.app
       - key: DB_PATH
-        value: /var/data/calliro_india.db
+        value: ./data/calliro_india.db
       - key: UPLOADS_DIR
-        value: /var/data/uploads
+        value: ./data/uploads
+      - key: ALLOW_AUTO_SEED_DB
+        value: "true"
       - key: CHECKOUT_LIVE_ENABLED
         value: "false"
       - key: JWT_SECRET
         sync: false
       - key: ADMIN_JWT_SECRET
+        sync: false
+      - key: SEED_ADMIN_EMAIL
+        sync: false
+      - key: SEED_ADMIN_PASSWORD
         sync: false
       - key: RAZORPAY_MODE
         value: sandbox
@@ -32,7 +39,3 @@ services:
         value: local_dev_console
       - key: STORAGE_PROVIDER
         value: local_dev_fallback
-    disk:
-      name: calliro-data
-      mountPath: /var/data
-      sizeGB: 1

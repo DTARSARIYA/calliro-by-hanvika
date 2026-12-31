@@ -37,6 +37,11 @@ export const env = {
   // Safety gate: live checkout stays disabled until client supplies credentials & approves rules
   checkoutLiveEnabled: process.env.CHECKOUT_LIVE_ENABLED === 'true',
 
+  // Opt-in ephemeral demo bootstrap for Render Free Tier (never enabled by default)
+  allowAutoSeedDb: process.env.ALLOW_AUTO_SEED_DB === 'true',
+  seedAdminEmail: (process.env.SEED_ADMIN_EMAIL || '').trim(),
+  seedAdminPassword: process.env.SEED_ADMIN_PASSWORD || '',
+
   razorpay: {
     mode: process.env.RAZORPAY_MODE || 'sandbox',
     keyId: process.env.RAZORPAY_KEY_ID || '',
@@ -67,5 +72,22 @@ export const env = {
     isConfigured: Boolean(
       process.env.S3_BUCKET && process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY
     ),
+  },
+
+  cloudinary: {
+    cloudName: (process.env.CLOUDINARY_CLOUD_NAME || '').trim(),
+    apiKey: (process.env.CLOUDINARY_API_KEY || '').trim(),
+    apiSecret: (process.env.CLOUDINARY_API_SECRET || '').trim(),
+    isConfigured: Boolean(
+      (process.env.CLOUDINARY_CLOUD_NAME || '').trim() &&
+        (process.env.CLOUDINARY_API_KEY || '').trim() &&
+        (process.env.CLOUDINARY_API_SECRET || '').trim()
+    ),
+  },
+
+  turso: {
+    url: (process.env.TURSO_DATABASE_URL || '').trim(),
+    authToken: (process.env.TURSO_AUTH_TOKEN || '').trim(),
+    isConfigured: Boolean((process.env.TURSO_DATABASE_URL || '').trim()),
   },
 };

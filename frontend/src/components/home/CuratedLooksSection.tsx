@@ -2,42 +2,61 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { useNavigate } from 'react-router-dom';
 import Link from '@/compat/link';
 import { Check, ChevronRight, Loader2, ShoppingBag } from 'lucide-react';
-import { MediaRenderer } from '@/components/ui/MediaRenderer';
 import { ScrollReveal } from '@/components/ui/ScrollReveal';
 import { useCart } from '@/context/CartContext';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, resolveMediaUrl } from '@/lib/api';
 import { formatInrFromPaise } from '@/lib/format';
 import type { ProductListItem } from '@/types';
 import type { ThemeSection } from '@/types/theme';
 
-type CardSlot = 'top-left' | 'bottom-left' | 'top-right' | 'bottom-right';
+type CardSide = 'left' | 'right';
 
 interface HotspotConfig {
   id: string;
-  slot: CardSlot;
+  side: CardSide;
+  order: number;
   index: number;
   label: string;
-  /** Exact percentage coordinates anchored to the centered portrait image box */
+  /** Exact percentage coordinates anchored to the tightly shrink-wrapped portrait image box */
   x: number;
   y: number;
-  reticleSizePx: number;
   slug: string;
   fallbackHref: string;
   fallbackName: string;
   fallbackImage: string;
 }
 
-const LOOK_IMAGE = '/images/calliro/curated-look.jpg?v=white';
+interface CmsHotspotApi {
+  id: number;
+  productId?: number | null;
+  productName?: string | null;
+  productSlug?: string | null;
+  fallbackHref?: string | null;
+  label: string;
+  xPercent: number;
+  yPercent: number;
+  displayOrder?: number;
+}
+
+interface CmsLookApi {
+  id: number;
+  title: string;
+  subtitle?: string | null;
+  imageUrl: string;
+  hotspots?: CmsHotspotApi[];
+}
+
+const DEFAULT_LOOK_IMAGE = '/images/calliro/curated-look.jpg?v=white';
 
 const DEFAULT_LOOK_HOTSPOTS: HotspotConfig[] = [
   {
     id: 'ring',
-    slot: 'top-left',
+    side: 'left',
+    order: 0,
     index: 1,
     label: 'Solitaire Ring',
     x: 71.5,
     y: 49.5,
-    reticleSizePx: 34,
     slug: 'aurelia-solitaire-ring-sample',
     fallbackHref: '/jewelry/engagement-rings',
     fallbackName: 'Aurelia Solitaire Ring',
@@ -45,12 +64,12 @@ const DEFAULT_LOOK_HOTSPOTS: HotspotConfig[] = [
   },
   {
     id: 'bracelet',
-    slot: 'bottom-left',
+    side: 'left',
+    order: 1,
     index: 2,
     label: 'Tennis Bracelet',
     x: 70.0,
     y: 83.8,
-    reticleSizePx: 34,
     slug: 'vespera-classic-tennis-bracelet',
     fallbackHref: '/jewelry/bracelets',
     fallbackName: 'Vespera Classic Tennis Bracelet',
@@ -58,12 +77,12 @@ const DEFAULT_LOOK_HOTSPOTS: HotspotConfig[] = [
   },
   {
     id: 'earring',
-    slot: 'top-right',
+    side: 'right',
+    order: 0,
     index: 3,
     label: 'Diamond Earrings',
     x: 65.5,
     y: 36.8,
-    reticleSizePx: 34,
     slug: 'lumiere-diamond-studs-sample',
     fallbackHref: '/jewelry/earrings',
     fallbackName: 'Lumiere Diamond Studs',
@@ -71,12 +90,12 @@ const DEFAULT_LOOK_HOTSPOTS: HotspotConfig[] = [
   },
   {
     id: 'pendant',
-    slot: 'bottom-right',
+    side: 'right',
+    order: 1,
     index: 4,
     label: 'Teardrop Pendant',
     x: 50.8,
     y: 66.8,
-    reticleSizePx: 36,
     slug: 'sora-teardrop-pendant-sample',
     fallbackHref: '/jewelry/pendants',
     fallbackName: 'Sora Teardrop Pendant',
@@ -103,27 +122,27 @@ export function CuratedLooksSection({
   themeSection?: ThemeSection | null;
 }) {
   const cfg = (themeSection?.config || {}) as {
-    backdropColor?: string;
-    cardSurface?: 'frosted_ivory' | 'solid_ivory' | 'dark_translucent';
     lineColor?: string;
     lineWidth?: number;
     reticleStyle?: 'square' | 'dot';
     showShopLookCta?: boolean;
   };
 
-  const cardSurface = cfg.cardSurface || 'solid_ivory';
-  const lineColor = cfg.lineColor || 'rgba(0, 48, 73, 0.28)';
+  const lineColor = cfg.lineColor || '#d8dee6';
   const lineWidth = cfg.lineWidth || 1;
   const reticleStyle = cfg.reticleStyle || 'square';
   const showShopLookCta = cfg.showShopLookCta !== false;
 
   const heading = themeSection?.heading || 'Curated Diamond Looks For You';
   const subtitle = themeSection?.body || 'Explore jewellery pieces that define the look';
+  const shopLookLabel = themeSection?.ctaLabel || 'Shop Entire Look';
 
   const navigate = useNavigate();
   const { addItem, addMultipleToCart, showCartToast } = useCart();
 
   const [liveBySlug, setLiveBySlug] = useState<Map<string, ProductListItem>>(new Map());
+  const [cmsLook, setCmsLook] = useState<CmsLookApi | null>(null);
+  const [imgAspectRatio, setImgAspectRatio] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [addingId, setAddingId] = useState<string | null>(null);
   const [addedId, setAddedId] = useState<string | null>(null);
@@ -132,31 +151,89 @@ export function CuratedLooksSection({
   const [shopLookMessage, setShopLookMessage] = useState<string | null>(null);
   const [connectors, setConnectors] = useState<ConnectorLine[]>([]);
 
-  const shopLookLabel = themeSection?.ctaLabel || 'Shop Entire Look';
-
-  const canvasRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const imageBoxRef = useRef<HTMLDivElement | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const reticleRefs = useRef<Map<string, HTMLElement>>(new Map());
   const cardRefs = useRef<Map<string, HTMLElement>>(new Map());
-  const mobileCardRefs = useRef<Map<string, HTMLElement>>(new Map());
 
+  // Fetch live products & CMS look in parallel (both gracefully optional with fallbacks)
   useEffect(() => {
-    apiFetch<ProductListItem[]>('/products?limit=24')
-      .then((res) => {
+    Promise.allSettled([
+      apiFetch<ProductListItem[]>('/products?limit=24'),
+      apiFetch<CmsLookApi[]>('/cms/looks'),
+    ]).then(([prodRes, lookRes]) => {
+      if (prodRes.status === 'fulfilled' && Array.isArray(prodRes.value.data)) {
         const map = new Map<string, ProductListItem>();
-        for (const p of res.data || []) map.set(p.slug, p);
+        for (const p of prodRes.value.data) map.set(p.slug, p);
         setLiveBySlug(map);
-      })
-      .catch(() => {});
+      }
+      if (lookRes.status === 'fulfilled' && Array.isArray(lookRes.value.data) && lookRes.value.data.length > 0) {
+        setCmsLook(lookRes.value.data[0]);
+      }
+    });
   }, []);
 
+  // Build hotspots from CMS look when it has matching hotspots, otherwise preserve curated defaults
+  const baseHotspots = useMemo<HotspotConfig[]>(() => {
+    const cmsSpots = cmsLook?.hotspots;
+    if (Array.isArray(cmsSpots) && cmsSpots.length > 0) {
+      // Preserve our calibrated default sides & coords if CMS rows match default look count and have no custom overrides
+      const sorted = [...cmsSpots].sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
+      // Use default exact flanking sides for clean visual symmetry when 4 items exist
+      const hasLegacyDefaultLook =
+        sorted.length === 4 &&
+        sorted.every((h) => h.xPercent === 63 || h.xPercent === 61 || h.xPercent === 62 || h.xPercent === 52);
+
+      if (hasLegacyDefaultLook) {
+        return DEFAULT_LOOK_HOTSPOTS;
+      }
+
+      // Dynamic side assignment: x < 50 => left, x >= 50 => right (balanced if all fall on one side)
+      let leftCount = sorted.filter((h) => h.xPercent < 50).length;
+      let rightCount = sorted.length - leftCount;
+      const shouldBalanceByIndex = leftCount === 0 || rightCount === 0;
+
+      const byLeft: HotspotConfig[] = [];
+      const byRight: HotspotConfig[] = [];
+      sorted.forEach((h, idx) => {
+        const side: CardSide = shouldBalanceByIndex
+          ? idx < Math.ceil(sorted.length / 2)
+            ? 'left'
+            : 'right'
+          : h.xPercent < 50
+            ? 'left'
+            : 'right';
+        const fallback = DEFAULT_LOOK_HOTSPOTS[idx % DEFAULT_LOOK_HOTSPOTS.length];
+        const item: HotspotConfig = {
+          id: `cms-${h.id}`,
+          side,
+          order: side === 'left' ? byLeft.length : byRight.length,
+          index: idx + 1,
+          label: h.label || fallback.label,
+          x: h.xPercent,
+          y: h.yPercent,
+          slug: h.productSlug || fallback.slug,
+          fallbackHref: h.fallbackHref || fallback.fallbackHref,
+          fallbackName: h.productName || h.label || fallback.fallbackName,
+          fallbackImage: fallback.fallbackImage,
+        };
+        if (side === 'left') byLeft.push(item);
+        else byRight.push(item);
+      });
+      return [...byLeft, ...byRight];
+    }
+    return DEFAULT_LOOK_HOTSPOTS;
+  }, [cmsLook]);
+
   const enrichedSpots = useMemo(() => {
-    return DEFAULT_LOOK_HOTSPOTS.map((spot) => {
+    return baseHotspots.map((spot) => {
       const live = liveBySlug.get(spot.slug);
       return {
         ...spot,
         liveProduct: live || null,
         displayName: cleanTitle(live?.name || spot.fallbackName),
-        displayImage: live?.primaryImage?.url || spot.fallbackImage,
+        displayImage: resolveMediaUrl(live?.primaryImage?.url || spot.fallbackImage),
         displayHref: live ? `/products/${live.slug}` : spot.fallbackHref,
         pricePaise:
           live?.displayPricePaise && live.displayPricePaise > 0
@@ -164,7 +241,102 @@ export function CuratedLooksSection({
             : null,
       };
     });
-  }, [liveBySlug]);
+  }, [baseHotspots, liveBySlug]);
+
+  const leftSpots = useMemo(
+    () => enrichedSpots.filter((s) => s.side === 'left'),
+    [enrichedSpots]
+  );
+  const rightSpots = useMemo(
+    () => enrichedSpots.filter((s) => s.side === 'right'),
+    [enrichedSpots]
+  );
+
+  // Use CMS image if it is NOT the old brown backdrop; otherwise keep our seamless pure-white studio portrait
+  const lookImageUrl = useMemo(() => {
+    const raw = cmsLook?.imageUrl?.trim();
+    if (!raw) return DEFAULT_LOOK_IMAGE;
+    return resolveMediaUrl(raw);
+  }, [cmsLook]);
+
+  // Capture exact natural aspect ratio of portrait image on load so overlay ALWAYS matches pixel bounds
+  const syncImageAspect = useCallback(() => {
+    const img = imgRef.current;
+    if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+      setImgAspectRatio(img.naturalWidth / img.naturalHeight);
+    }
+  }, []);
+
+  /**
+   * Computes pixel-exact orthogonal SVG connector paths relative to `stageRef`
+   * connecting each card's inner edge to its matching portrait-anchored reticle edge.
+   */
+  const recomputePaths = useCallback(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const sRect = stage.getBoundingClientRect();
+    if (sRect.width === 0 || sRect.height === 0) return;
+
+    const nextLines: ConnectorLine[] = [];
+    for (const spot of enrichedSpots) {
+      const cardEl = cardRefs.current.get(spot.id);
+      const reticleEl = reticleRefs.current.get(spot.id);
+      if (!cardEl || !reticleEl) continue;
+
+      const kRect = cardEl.getBoundingClientRect();
+      const rRect = reticleEl.getBoundingClientRect();
+      if (kRect.width === 0 || rRect.width === 0) continue;
+
+      const isLeft = spot.side === 'left';
+
+      // Start at card's inner edge center
+      const x1 = (isLeft ? kRect.right : kRect.left) - sRect.left;
+      const y1 = kRect.top + kRect.height / 2 - sRect.top;
+
+      // End cleanly at matching hotspot reticle's facing edge center
+      const x2 = (isLeft ? rRect.left : rRect.right) - sRect.left;
+      const y2 = rRect.top + rRect.height / 2 - sRect.top;
+
+      // Orthogonal elbow cleanly between card edge and hotspot edge
+      const gap = Math.abs(x2 - x1);
+      const midX = isLeft
+        ? x1 + Math.min(Math.max(gap * 0.35, 8), 38)
+        : x1 - Math.min(Math.max(gap * 0.35, 8), 38);
+
+      const d = `M ${x1.toFixed(1)},${y1.toFixed(1)} H ${midX.toFixed(1)} V ${y2.toFixed(1)} H ${x2.toFixed(1)}`;
+      nextLines.push({ id: spot.id, d, x1, y1, x2, y2 });
+    }
+    setConnectors(nextLines);
+  }, [enrichedSpots]);
+
+  useLayoutEffect(() => {
+    recomputePaths();
+    const stage = stageRef.current;
+    const imgBox = imageBoxRef.current;
+    if (!stage) return;
+
+    const ro = new ResizeObserver(() => {
+      window.requestAnimationFrame(recomputePaths);
+    });
+    ro.observe(stage);
+    if (imgBox) ro.observe(imgBox);
+
+    window.addEventListener('resize', recomputePaths);
+    const rafId = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(recomputePaths);
+    });
+    const settleTimer = window.setTimeout(recomputePaths, 260);
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready.then(() => recomputePaths()).catch(() => {});
+    }
+
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', recomputePaths);
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(settleTimer);
+    };
+  }, [recomputePaths, imgAspectRatio, lookImageUrl]);
 
   async function handleQuickAdd(
     e: MouseEvent<HTMLButtonElement>,
@@ -194,7 +366,6 @@ export function CuratedLooksSection({
 
   async function handleShopEntireLook() {
     if (shopLookBusy) return;
-    // In Theme Customizer preview mode, let Inspect select the section instead of mutating live cart
     if (
       typeof window !== 'undefined' &&
       new URLSearchParams(window.location.search).get('preview') === 'draft'
@@ -211,10 +382,12 @@ export function CuratedLooksSection({
 
     try {
       for (const s of enrichedSpots) {
-        let live: (ProductListItem & { variants?: Array<{ id: number; stockQty?: number | null; isDefault?: boolean; isActive?: boolean }> }) | null =
-          s.liveProduct;
+        let live:
+          | (ProductListItem & {
+              variants?: Array<{ id: number; stockQty?: number | null; isDefault?: boolean; isActive?: boolean }>;
+            })
+          | null = s.liveProduct;
 
-        // Fallback: fetch full product details by slug if not yet loaded in liveBySlug
         if (!live || (!live.defaultVariant?.id && !(live as { variants?: unknown[] }).variants?.length)) {
           try {
             const detail = await apiFetch<
@@ -223,27 +396,17 @@ export function CuratedLooksSection({
               }
             >(`/products/${encodeURIComponent(s.slug)}`);
             live = detail.data || null;
-          } catch (err) {
-            console.warn('[ShopEntireLook] Failed to fetch product:', s.slug, err);
+          } catch {
             skippedNames.push(s.displayName);
             continue;
           }
         }
 
-        if (!live) {
-          console.warn('[ShopEntireLook] Missing product data:', s.slug);
+        if (!live || (live.status && live.status !== 'active')) {
           skippedNames.push(s.displayName);
           continue;
         }
 
-        // Explicitly inactive / non-active products are unavailable
-        if (live.status && live.status !== 'active') {
-          console.warn('[ShopEntireLook] Product not active:', s.slug, { status: live.status });
-          skippedNames.push(s.displayName);
-          continue;
-        }
-
-        // Resolve default variant (matching single-card Quick-Add)
         const fallbackVariant =
           live.variants?.find((v) => v.isDefault && v.isActive !== false) ||
           live.variants?.find((v) => v.isActive !== false) ||
@@ -251,18 +414,12 @@ export function CuratedLooksSection({
         const variantId = live.defaultVariant?.id ?? fallbackVariant?.id ?? null;
 
         if (!variantId) {
-          console.warn('[ShopEntireLook] Missing default variant ID:', s.slug, live);
           skippedNames.push(s.displayName);
           continue;
         }
 
-        // Only treat explicitly tracked zero stock (without readyToShip) as out of stock
         const rawStock = live.defaultVariant?.stockQty ?? fallbackVariant?.stockQty ?? null;
-        const explicitlyOutOfStock =
-          typeof rawStock === 'number' && rawStock <= 0 && !live.isReadyToShip;
-
-        if (explicitlyOutOfStock) {
-          console.warn('[ShopEntireLook] Out of stock:', s.slug, { rawStock, isReadyToShip: live.isReadyToShip });
+        if (typeof rawStock === 'number' && rawStock <= 0 && !live.isReadyToShip) {
           skippedNames.push(s.displayName);
           continue;
         }
@@ -305,114 +462,27 @@ export function CuratedLooksSection({
       setShopLookState('added');
       setShopLookMessage(message);
       showCartToast(message);
-
-      // Navigate immediately to the original browsing page (client-side router preserves cart & toast)
-      const targetUrl = themeSection?.ctaHref || '/jewelry';
-      navigate(targetUrl);
+      navigate(themeSection?.ctaHref || '/jewelry');
     } finally {
       setShopLookBusy(false);
     }
   }
 
-  /**
-   * Computes pixel-exact SVG connector paths relative to `canvasRef`
-   * connecting each portrait-anchored square reticle edge to its paired floating mini card edge.
-   */
-  const computeConnectors = useCallback(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || window.innerWidth < 1024) {
-      setConnectors([]);
-      return;
-    }
-    const cRect = canvas.getBoundingClientRect();
-    if (cRect.width === 0 || cRect.height === 0) return;
-
-    const nextLines: ConnectorLine[] = [];
-    for (const spot of enrichedSpots) {
-      const rEl = reticleRefs.current.get(spot.id);
-      const cardEl = cardRefs.current.get(spot.id);
-      if (!rEl || !cardEl) continue;
-
-      const rRect = rEl.getBoundingClientRect();
-      const kRect = cardEl.getBoundingClientRect();
-      const isLeft = spot.slot.endsWith('left');
-
-      const x1 = isLeft ? rRect.left - cRect.left : rRect.right - cRect.left;
-      const y1 = rRect.top + rRect.height / 2 - cRect.top;
-
-      const x2 = isLeft ? kRect.right - cRect.left : kRect.left - cRect.left;
-      const y2 = kRect.top + kRect.height / 2 - cRect.top;
-
-      const elbowX = x2 + (isLeft ? 34 : -34);
-      const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${elbowX.toFixed(1)} ${y1.toFixed(1)} L ${elbowX.toFixed(1)} ${y2.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`;
-      nextLines.push({ id: spot.id, d, x1, y1, x2, y2 });
-    }
-    setConnectors(nextLines);
-  }, [enrichedSpots]);
-
-  useLayoutEffect(() => {
-    computeConnectors();
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ro = new ResizeObserver(() => computeConnectors());
-    ro.observe(canvas);
-    window.addEventListener('resize', computeConnectors);
-    const settleTimer = window.setTimeout(computeConnectors, 250);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener('resize', computeConnectors);
-      window.clearTimeout(settleTimer);
-    };
-  }, [computeConnectors]);
-
-  const cardSurfaceClass =
-    cardSurface === 'solid_ivory'
-      ? 'bg-[#FFFFFF] text-[#002235] border-[#DBE2E6]'
-      : cardSurface === 'dark_translucent'
-        ? 'bg-[#002235]/80 text-[#FFFFFF] border-white/20 backdrop-blur-md'
-        : 'bg-[#FFFFFF]/92 text-[#002235] border-[#DBE2E6]/80 backdrop-blur-md';
-
-  const priceColorClass =
-    cardSurface === 'dark_translucent' ? 'text-white/90' : 'text-[#003049]';
-
-  function renderFloatingCard(spot: (typeof enrichedSpots)[number]) {
+  function renderCard(spot: (typeof enrichedSpots)[number], staggerIdx: number) {
     const isActive = activeId === spot.id;
     const isDimmed = activeId !== null && !isActive;
     const isAdding = addingId === spot.id;
     const isAdded = addedId === spot.id;
     const isCutout = spot.slug === 'vespera-classic-tennis-bracelet';
-
-    const slotLayout: Record<CardSlot, { posStyle: React.CSSProperties; widthCls: string; floatCls: string; duration: string; delay: string }> = {
-      'top-left': {
-        posStyle: { top: '5%', left: '2.5%' },
-        widthCls: 'w-[208px] xl:w-[216px]',
-        floatCls: 'calliro-card-float-a',
-        duration: '6.2s',
-        delay: '0s',
-      },
-      'bottom-left': {
-        posStyle: { top: '53%', left: '9%' },
-        widthCls: 'w-[220px] xl:w-[232px]',
-        floatCls: 'calliro-card-float-b',
-        duration: '7.0s',
-        delay: '-1.8s',
-      },
-      'top-right': {
-        posStyle: { top: '15%', right: '7.5%' },
-        widthCls: 'w-[198px] xl:w-[206px]',
-        floatCls: 'calliro-card-float-b',
-        duration: '5.8s',
-        delay: '-0.9s',
-      },
-      'bottom-right': {
-        posStyle: { top: '58%', right: '2%' },
-        widthCls: 'w-[214px] xl:w-[224px]',
-        floatCls: 'calliro-card-float-a',
-        duration: '7.4s',
-        delay: '-2.6s',
-      },
-    };
-    const sl = slotLayout[spot.slot];
+    // Subtle proportional horizontal stagger mirroring desktop editorial balance
+    const staggerClass =
+      spot.side === 'left'
+        ? staggerIdx % 2 === 0
+          ? 'self-start'
+          : 'self-end'
+        : staggerIdx % 2 === 0
+          ? 'self-end'
+          : 'self-start';
 
     return (
       <article
@@ -428,53 +498,46 @@ export function CuratedLooksSection({
         onFocus={() => setActiveId(spot.id)}
         onBlur={() => setActiveId(null)}
         style={{
-          ...sl.posStyle,
-          opacity: isDimmed ? 0.35 : 1,
-          filter: isDimmed ? 'blur(2.5px) saturate(0.7)' : 'none',
-          transform: isActive
-            ? 'translateY(-4px) scale(1.035)'
-            : isDimmed
-              ? 'scale(0.985)'
-              : 'translateY(0) scale(1)',
+          opacity: isDimmed ? 0.38 : 1,
+          filter: isDimmed ? 'blur(1.5px) saturate(0.75)' : 'none',
+          transform: isActive ? 'translateY(-3px) scale(1.03)' : 'translateY(0) scale(1)',
           transition:
-            'opacity 320ms cubic-bezier(0.22, 1, 0.36, 1), filter 320ms cubic-bezier(0.22, 1, 0.36, 1), transform 320ms cubic-bezier(0.22, 1, 0.36, 1)',
+            'opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), filter 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
-        className={`absolute hidden lg:block ${sl.widthCls} ${isActive ? 'z-30' : 'z-20'}`}
+        className={`relative w-full max-w-[clamp(96px,20vw,224px)] ${staggerClass} ${
+          isActive ? 'z-30' : 'z-20'
+        }`}
       >
         <Link
           href={spot.displayHref}
           style={{
-            animationDuration: sl.duration,
-            animationDelay: sl.delay,
-            animationPlayState: isActive ? 'paused' : 'running',
             boxShadow: isActive
-              ? '0 22px 48px rgba(0, 0, 0, 0.38)'
-              : '0 12px 32px rgba(0, 0, 0, 0.22)',
+              ? '0 18px 36px rgba(0, 48, 73, 0.28)'
+              : '0 10px 26px rgba(0, 48, 73, 0.16)',
           }}
-          className={`block overflow-hidden rounded-[16px] border p-2.5 lg:p-3 transition-[border-color,box-shadow] duration-300 focus-visible:outline-none ${sl.floatCls} ${
-            isActive
-              ? 'border-[#003049] bg-[#003049] text-white shadow-[0_20px_44px_rgba(0,48,73,0.28)]'
-              : 'border-[#003049]/15 bg-[#003049] text-white shadow-[0_14px_34px_rgba(0,48,73,0.18)]'
+          className={`block overflow-hidden rounded-[clamp(10px,1.4vw,16px)] border bg-[#003049] p-[clamp(5px,0.8vw,12px)] text-white transition-[border-color,box-shadow] duration-300 focus-visible:outline-none ${
+            isActive ? 'border-white ring-2 ring-[#003049]/40' : 'border-[#003049]/15'
           }`}
         >
-          <div className="aspect-[5/4] w-full overflow-hidden rounded-[12px] bg-[#FFFFFF]">
+          <div className="aspect-square w-full overflow-hidden rounded-[clamp(7px,1vw,12px)] bg-[#FFFFFF]">
             <img
               src={spot.displayImage}
               alt={spot.displayName}
               loading="lazy"
+              decoding="async"
               className={`h-full w-full transition-transform duration-500 ease-out hover:scale-[1.04] ${
                 isCutout
-                  ? 'object-contain object-center p-3 mix-blend-multiply'
+                  ? 'object-contain object-center p-[clamp(4px,0.9vw,12px)] mix-blend-multiply'
                   : 'object-cover object-center'
               }`}
             />
           </div>
-          <div className="flex flex-col gap-1 px-1 pb-0.5 pt-3">
-            <p className="line-clamp-2 font-sans text-[13px] font-semibold leading-snug text-white lg:text-[13.5px]">
+          <div className="flex flex-col gap-[clamp(2px,0.4vw,6px)] px-[2px] pt-[clamp(5px,0.8vw,12px)]">
+            <p className="line-clamp-2 font-sans text-[clamp(8.5px,1.02vw,13.5px)] font-semibold leading-[1.25] text-white">
               {spot.displayName}
             </p>
-            <div className="flex items-center justify-between gap-2 pt-1">
-              <span className="tabular-nums font-sans text-[13.5px] font-bold leading-none text-white/95 lg:text-[14px]">
+            <div className="flex items-center justify-between gap-1 pt-[2px]">
+              <span className="tabular-nums font-sans text-[clamp(9px,1.08vw,14px)] font-bold leading-none text-white/95">
                 {spot.pricePaise ? formatInrFromPaise(spot.pricePaise) : 'Explore'}
               </span>
               <button
@@ -482,18 +545,18 @@ export function CuratedLooksSection({
                 onClick={(e) => handleQuickAdd(e, spot)}
                 disabled={isAdding}
                 aria-label={`Add ${spot.displayName} to bag`}
-                className={`flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border transition-colors duration-200 ${
+                className={`flex h-[clamp(18px,2.2vw,30px)] w-[clamp(18px,2.2vw,30px)] shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors duration-200 ${
                   isAdded
                     ? 'border-white bg-transparent text-white'
                     : 'border-white bg-white text-[#003049] hover:bg-transparent hover:text-white'
                 }`}
               >
                 {isAdding ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin stroke-[2]" />
+                  <Loader2 className="h-[clamp(10px,1.1vw,14px)] w-[clamp(10px,1.1vw,14px)] animate-spin stroke-[2]" />
                 ) : isAdded ? (
-                  <Check className="h-3.5 w-3.5 stroke-[2.2]" />
+                  <Check className="h-[clamp(10px,1.1vw,14px)] w-[clamp(10px,1.1vw,14px)] stroke-[2.2]" />
                 ) : (
-                  <ShoppingBag className="h-3.5 w-3.5 stroke-[1.75]" />
+                  <ShoppingBag className="h-[clamp(10px,1.1vw,14px)] w-[clamp(10px,1.1vw,14px)] stroke-[1.75]" />
                 )}
               </button>
             </div>
@@ -512,270 +575,185 @@ export function CuratedLooksSection({
         backgroundColor: '#FFFFFF',
         color: '#003049',
       }}
-      className="relative w-full overflow-x-clip pt-14 pb-12 lg:pt-18 lg:pb-16"
+      className="relative w-full overflow-x-clip py-[clamp(2.5rem,5vw,4.5rem)]"
     >
-      {/* Pure white studio backdrop so the white-background model portrait blends seamlessly */}
-      <div
-        aria-hidden="true"
-        style={{ backgroundColor: '#FFFFFF' }}
-        className="pointer-events-none absolute inset-0"
-      />
-
-      {/* Section Header integrated cleanly at top of full-bleed band */}
-      <div className="relative z-10 mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12 xl:px-16">
-        <ScrollReveal variant="fade-up" className="mb-8 text-center lg:mb-10">
+      {/* Heading & Subtitle with fluid clamp() typography */}
+      <div className="relative z-10 mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10">
+        <ScrollReveal variant="fade-up" className="mb-[clamp(1.25rem,3vw,2.75rem)] text-center">
           <h2
             style={{ color: '#003049' }}
-            className="font-display text-[30px] font-normal leading-tight tracking-[-0.01em] sm:text-[38px] lg:text-[42px]"
+            className="font-display text-[clamp(1.45rem,3.4vw,2.625rem)] font-normal leading-tight tracking-[-0.01em]"
           >
             {heading}
           </h2>
           <p
             style={{ color: 'rgba(0, 48, 73, 0.72)' }}
-            className="mt-2 font-sans text-xs sm:text-sm"
+            className="mt-1.5 font-sans text-[clamp(0.7rem,1.2vw,0.9rem)]"
           >
             {subtitle}
           </p>
         </ScrollReveal>
       </div>
 
-      {/* DESKTOP FULL-BLEED INNER STAGE (1440px max-width, zero side gutters!) */}
+      {/* UNIFIED 3-COLUMN RESPONSIVE STAGE (Identical flanking layout from 360px to 1920px!) */}
       <div
-        ref={canvasRef}
-        className="relative mx-auto flex max-w-[1440px] items-center justify-center px-5 sm:px-8 lg:h-[600px] xl:h-[640px] lg:px-12 xl:px-16"
+        ref={stageRef}
+        className="relative mx-auto w-full max-w-[1440px] px-2 sm:px-5 lg:px-10"
       >
-        {/* Centered Portrait Box — Borderless seamless cutout directly on pure #FFFFFF */}
-        <div
-          className="relative mx-auto aspect-[3/4] w-full max-w-[460px] overflow-visible bg-transparent lg:h-full lg:w-auto lg:max-w-none"
+        {/* Dynamic Orthogonal SVG Connector Lines spanning the entire 3-column stage */}
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10 h-full w-full"
         >
-          <MediaRenderer
-            src={LOOK_IMAGE}
-            alt="Calliro model wearing matching diamond ring, earrings, pendant, and bracelet"
-            className="h-full w-full object-cover object-center"
-          />
-
-          {/* Clean Circular Dot Markers (Mobile <768px) / Square Focus Reticles (Desktop >=768px) */}
-            {enrichedSpots.map((spot) => {
-              const isActive = activeId === spot.id;
-              return (
-                <button
-                  key={spot.id}
-                  type="button"
-                  ref={(el) => {
-                    if (el) reticleRefs.current.set(spot.id, el);
-                    else reticleRefs.current.delete(spot.id);
-                  }}
-                  onMouseEnter={() => setActiveId(spot.id)}
-                  onMouseLeave={() => setActiveId(null)}
-                  onFocus={() => setActiveId(spot.id)}
-                  onBlur={() => setActiveId(null)}
-                  onClick={() => {
-                    setActiveId(spot.id);
-                    const mCard = mobileCardRefs.current.get(spot.id);
-                    if (mCard && window.innerWidth < 1024) {
-                      mCard.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
-                    }
-                  }}
-                  aria-label={`Highlight ${spot.displayName}`}
-                  aria-pressed={isActive}
-                  style={{
-                    left: `${spot.x}%`,
-                    top: `${spot.y}%`,
-                    width: reticleStyle === 'square' ? `${spot.reticleSizePx}px` : '24px',
-                    height: reticleStyle === 'square' ? `${spot.reticleSizePx}px` : '24px',
-                    opacity: activeId !== null && !isActive ? 0.14 : 1,
-                    transition:
-                      'opacity 320ms cubic-bezier(0.22, 1, 0.36, 1), transform 320ms cubic-bezier(0.22, 1, 0.36, 1), border-color 320ms ease, box-shadow 320ms ease',
-                  }}
-                  className={`absolute z-10 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
-                    reticleStyle === 'square'
-                      ? `md:rounded-[4px] md:border ${
-                          isActive
-                            ? 'md:scale-110 md:border-white md:bg-white/15 md:shadow-[0_0_0_3px_rgba(255,255,255,0.22)]'
-                            : 'md:border-white/55 md:bg-transparent md:hover:border-white'
-                        }`
-                      : `rounded-full md:border-2 md:border-white md:shadow-md ${
-                          isActive ? 'md:scale-115 md:bg-[#003049]' : 'md:bg-white/90'
-                        }`
-                  }`}
-                >
-                  {/* Mobile (<768px): clean subtle circular dot marker (NO numbers, NO bulky square box) */}
-                  <span className="relative flex h-6 w-6 items-center justify-center md:hidden">
-                    {!isActive && (
-                      <span
-                        aria-hidden="true"
-                        className="calliro-hotspot-ring absolute h-4 w-4 rounded-full bg-white/60"
-                      />
-                    )}
-                    <span
-                      className={`relative rounded-full bg-white shadow-sm transition-all duration-200 ${
-                        isActive
-                          ? 'h-3 w-3 ring-[2.5px] ring-[#003049]'
-                          : 'h-2.5 w-2.5 ring-[1.5px] ring-[#003049]/85'
-                      }`}
-                    />
-                  </span>
-                  {/* Tablet (768px–1023px): subtle numbered badge matching desktop connector mapping */}
-                  <span className="hidden h-5 w-5 items-center justify-center rounded-full bg-[#002235]/85 font-sans text-[10px] font-semibold text-white md:flex lg:hidden">
-                    {spot.index}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Dynamic Hairline SVG Connectors Overlay (Desktop) */}
-          {connectors.length > 0 && (
-            <svg
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-10 hidden h-full w-full lg:block"
-            >
-              {connectors.map((line) => {
-                const isActive = activeId === line.id;
-                const isDimmed = activeId !== null && !isActive;
-                return (
-                  <g key={line.id}>
-                    <path
-                      d={line.d}
-                      fill="none"
-                      stroke={isActive ? '#003049' : lineColor}
-                      strokeWidth={isActive ? 1.5 : lineWidth}
-                      strokeOpacity={isActive ? 1 : isDimmed ? 0.14 : 0.42}
-                      className="transition-[stroke-opacity,stroke-width,stroke] duration-300"
-                    />
-                    <circle
-                      cx={line.x1}
-                      cy={line.y1}
-                      r={isActive ? 3 : 2}
-                      fill={isActive ? '#003049' : lineColor}
-                      fillOpacity={isActive ? 1 : isDimmed ? 0.14 : 0.72}
-                    />
-                  </g>
-                );
-              })}
-            </svg>
-          )}
-
-          {/* 4 Symmetrical Floating Mini Product Cards (Desktop) */}
-          {enrichedSpots.map(renderFloatingCard)}
-        </div>
-
-        {/* MOBILE (<768px): Clean 2-Column Soft-Rounded Grid (ZERO number badges, zero clipping) */}
-        {/* TABLET (768px–1023px): Balanced horizontal strip */}
-        <div className="grid grid-cols-2 gap-3 pt-3 pb-1 md:flex md:gap-3 md:overflow-x-auto md:snap-x md:snap-mandatory md:pb-2 md:no-scrollbar lg:hidden">
-          {enrichedSpots.map((spot) => {
-            const isActive = activeId === spot.id;
-            const isAdding = addingId === spot.id;
-            const isAdded = addedId === spot.id;
+          {connectors.map((line) => {
+            const isActive = activeId === line.id;
+            const isDimmed = activeId !== null && !isActive;
             return (
-              <article
-                key={spot.id}
-                data-block-id={`look-mobile-${spot.id}`}
-                data-block-label={spot.label}
-                ref={(el) => {
-                  if (el) mobileCardRefs.current.set(spot.id, el);
-                  else mobileCardRefs.current.delete(spot.id);
-                }}
-                onClick={() => setActiveId(spot.id)}
-                style={{
-                  boxShadow: isActive
-                    ? '0 8px 20px rgba(0, 48, 73, 0.12)'
-                    : '0 4px 14px rgba(0, 48, 73, 0.05)',
-                }}
-                className={`flex h-full flex-col rounded-[16px] border p-2 transition-[border-color,background-color,box-shadow] duration-200 md:w-[210px] md:shrink-0 md:snap-start ${
-                  isActive
-                    ? 'border-[#003049] bg-[var(--color-surface-soft)]'
-                    : 'border-[var(--color-hairline)] bg-[#FFFFFF]'
-                }`}
-              >
-                <Link href={spot.displayHref} className="flex h-full flex-col focus-visible:outline-none">
-                  <div className="relative aspect-square w-full overflow-hidden rounded-[12px] bg-[var(--color-surface-soft)]">
-                    <img
-                      src={spot.displayImage}
-                      alt={spot.displayName}
-                      loading="lazy"
-                      className="h-full w-full object-cover object-center"
-                    />
-                    {/* Index badge hidden on mobile (<768px), visible on tablet only */}
-                    <span className="absolute left-1.5 top-1.5 hidden h-5 w-5 items-center justify-center rounded-full bg-[#002235]/85 font-sans text-[10px] font-semibold text-white md:flex">
-                      {spot.index}
-                    </span>
-                  </div>
-                  <div className="flex flex-1 flex-col px-1 pt-2.5">
-                    <p className="line-clamp-2 font-sans text-[12.5px] font-semibold leading-snug text-[#000000]">
-                      {spot.displayName}
-                    </p>
-                    <div className="mt-auto flex items-center justify-between gap-1.5 pt-2">
-                      <span className="tabular-nums font-sans text-[13px] font-bold leading-none text-[#000000]">
-                        {spot.pricePaise ? formatInrFromPaise(spot.pricePaise) : 'Explore'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={(e) => handleQuickAdd(e, spot)}
-                        disabled={isAdding}
-                        aria-label={`Add ${spot.displayName} to bag`}
-                        className={`flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-[9px] border transition-colors duration-200 ${
-                          isAdded
-                            ? 'border-[#003049] bg-[#FFFFFF] text-[#003049]'
-                            : 'border-[#003049] bg-[#003049] text-[#FFFFFF] active:bg-[#FFFFFF] active:text-[#003049]'
-                        }`}
-                      >
-                        {isAdding ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin stroke-[2]" />
-                        ) : isAdded ? (
-                          <Check className="h-3.5 w-3.5 stroke-[2.2]" />
-                        ) : (
-                          <ShoppingBag className="h-3.5 w-3.5 stroke-[1.75]" />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                </Link>
-              </article>
+              <g key={line.id}>
+                <path
+                  d={line.d}
+                  fill="none"
+                  stroke={isActive ? '#003049' : lineColor}
+                  strokeWidth={isActive ? 1.6 : lineWidth}
+                  strokeOpacity={isActive ? 1 : isDimmed ? 0.2 : 0.85}
+                  className="transition-[stroke-opacity,stroke-width,stroke] duration-250"
+                />
+                <circle
+                  cx={line.x2}
+                  cy={line.y2}
+                  r={isActive ? 3 : 2}
+                  fill={isActive ? '#003049' : lineColor}
+                  fillOpacity={isActive ? 1 : isDimmed ? 0.2 : 0.9}
+                />
+              </g>
             );
           })}
-        </div>
+        </svg>
 
-        {/* One-Click "Shop Entire Look" Batch Add CTA (centered inside bottom of full-bleed band) */}
-        {showShopLookCta && (
-          <div className="relative z-20 mt-8 flex flex-col items-center gap-2 text-center lg:mt-10">
-            <button
-              type="button"
-              disabled={shopLookBusy}
-              onClick={handleShopEntireLook}
-              data-block-id="look-cta-shop-entire"
-              data-block-label="Shop Entire Look CTA"
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/50 bg-white/10 px-6 py-2.5 font-sans text-xs font-medium uppercase tracking-[0.14em] text-white backdrop-blur-sm transition-colors duration-300 hover:border-white hover:bg-white hover:text-[#003049] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {shopLookBusy ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin stroke-[2]" />
-                  Adding Look…
-                </>
-              ) : shopLookState === 'added' ? (
-                <>
-                  Added to Bag <Check className="h-3.5 w-3.5 stroke-[2.2]" />
-                </>
-              ) : (
-                <>
-                  {shopLookLabel} <ChevronRight className="h-3.5 w-3.5" />
-                </>
-              )}
-            </button>
-
-            {shopLookMessage && (
-              <p
-                role="status"
-                aria-live="polite"
-                className={`font-sans text-xs ${
-                  shopLookState === 'error' ? 'text-[#FFD6DA]' : 'text-white/90'
-                }`}
-              >
-                {shopLookMessage}
-              </p>
-            )}
+        <div className="grid grid-cols-[minmax(92px,22%)_minmax(0,1fr)_minmax(92px,22%)] items-center gap-[clamp(6px,2.2vw,28px)] sm:grid-cols-[minmax(136px,23%)_minmax(0,1fr)_minmax(136px,23%)] lg:grid-cols-[minmax(196px,23%)_minmax(0,1fr)_minmax(196px,23%)]">
+          {/* Left Column: 2 staggered dark navy cards */}
+          <div className="flex h-full flex-col justify-between gap-[clamp(14px,3.2vw,44px)] py-[clamp(8px,2.5vw,32px)]">
+            {leftSpots.map((spot, idx) => renderCard(spot, idx))}
           </div>
-        )}
+
+          {/* Center Column: Tightly shrink-wrapped model portrait on pure white */}
+          <div className="flex items-center justify-center">
+            <div
+              ref={imageBoxRef}
+              style={imgAspectRatio ? { aspectRatio: `${imgAspectRatio}` } : undefined}
+              className="relative inline-block w-full max-w-[clamp(148px,45vw,520px)] bg-[#FFFFFF]"
+            >
+              <img
+                ref={imgRef}
+                src={lookImageUrl}
+                alt="Calliro model wearing matching diamond ring, earrings, pendant, and bracelet"
+                loading="lazy"
+                decoding="async"
+                onLoad={() => {
+                  syncImageAspect();
+                  window.requestAnimationFrame(recomputePaths);
+                }}
+                className="block h-auto w-full select-none object-contain mix-blend-multiply"
+              />
+
+              {/* Square Focus Reticles strictly locked to exact image pixel bounds */}
+              {enrichedSpots.map((spot) => {
+                const isActive = activeId === spot.id;
+                const isDimmed = activeId !== null && !isActive;
+                return (
+                  <button
+                    key={spot.id}
+                    type="button"
+                    ref={(el) => {
+                      if (el) reticleRefs.current.set(spot.id, el);
+                      else reticleRefs.current.delete(spot.id);
+                    }}
+                    onMouseEnter={() => setActiveId(spot.id)}
+                    onMouseLeave={() => setActiveId(null)}
+                    onFocus={() => setActiveId(spot.id)}
+                    onBlur={() => setActiveId(null)}
+                    onClick={() => {
+                      setActiveId((curr) => (curr === spot.id ? null : spot.id));
+                      navigate(spot.displayHref);
+                    }}
+                    aria-label={`Highlight ${spot.displayName}`}
+                    aria-pressed={isActive}
+                    style={{
+                      left: `${spot.x}%`,
+                      top: `${spot.y}%`,
+                      transform: 'translate(-50%, -50%)',
+                      width: reticleStyle === 'square' ? 'clamp(14px, 2.2vw, 30px)' : 'clamp(12px, 1.8vw, 22px)',
+                      height: reticleStyle === 'square' ? 'clamp(14px, 2.2vw, 30px)' : 'clamp(12px, 1.8vw, 22px)',
+                      opacity: isDimmed ? 0.3 : 1,
+                      transition:
+                        'opacity 250ms ease, border-color 250ms ease, box-shadow 250ms ease, background-color 250ms ease',
+                    }}
+                    className={`absolute z-20 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003049] ${
+                      reticleStyle === 'square'
+                        ? `rounded-[3px] border ${
+                            isActive
+                              ? 'border-[#003049] bg-[#003049]/15 shadow-[0_0_0_3px_rgba(0,48,73,0.18)]'
+                              : 'border-white/85 bg-transparent shadow-[0_0_0_1px_rgba(0,48,73,0.28)] hover:border-[#003049]'
+                          }`
+                        : `rounded-full border-2 ${
+                            isActive
+                              ? 'border-[#003049] bg-[#003049]'
+                              : 'border-white bg-white/85 shadow-sm'
+                          }`
+                    }`}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Right Column: 2 staggered dark navy cards */}
+          <div className="flex h-full flex-col justify-between gap-[clamp(14px,3.2vw,44px)] py-[clamp(8px,2.5vw,32px)]">
+            {rightSpots.map((spot, idx) => renderCard(spot, idx))}
+          </div>
+        </div>
+      </div>
+
+      {/* One-Click "Shop Entire Look" Batch Add CTA */}
+      {showShopLookCta && (
+        <div className="relative z-20 mt-[clamp(1.25rem,3vw,2.5rem)] flex flex-col items-center gap-2 text-center">
+          <button
+            type="button"
+            disabled={shopLookBusy}
+            onClick={handleShopEntireLook}
+            data-block-id="look-cta-shop-entire"
+            data-block-label="Shop Entire Look CTA"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#003049]/35 bg-[#FFFFFF] px-6 py-2.5 font-sans text-xs font-medium uppercase tracking-[0.14em] text-[#003049] transition-colors duration-300 hover:border-[#003049] hover:bg-[#003049] hover:text-[#FFFFFF] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {shopLookBusy ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin stroke-[2]" />
+                Adding Look…
+              </>
+            ) : shopLookState === 'added' ? (
+              <>
+                Added to Bag <Check className="h-3.5 w-3.5 stroke-[2.2]" />
+              </>
+            ) : (
+              <>
+                {shopLookLabel} <ChevronRight className="h-3.5 w-3.5" />
+              </>
+            )}
+          </button>
+
+          {shopLookMessage && (
+            <p
+              role="status"
+              aria-live="polite"
+              className={`font-sans text-xs ${
+                shopLookState === 'error' ? 'text-[#8C2F39]' : 'text-[#003049]'
+              }`}
+            >
+              {shopLookMessage}
+            </p>
+          )}
+        </div>
+      )}
     </section>
   );
 }

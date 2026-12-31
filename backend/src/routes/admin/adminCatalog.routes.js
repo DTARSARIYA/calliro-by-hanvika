@@ -24,10 +24,9 @@ const categorySchema = z.object({
   isActive: z.boolean().default(true),
 });
 
-router.get('/admin/categories', requireRole(...ALL_ROLES), (_req, res) => {
+router.get('/admin/categories', requireRole(...ALL_ROLES), async (_req, res) => {
   const db = getDb();
-  const rows = db
-    .prepare(
+  const rows = (await db.prepare(
       `SELECT c.id, c.name, c.slug, c.description, c.image_url AS imageUrl,
               c.display_order AS displayOrder, c.seo_title AS seoTitle,
               c.seo_description AS seoDescription, c.is_active AS isActive,
@@ -36,23 +35,20 @@ router.get('/admin/categories', requireRole(...ALL_ROLES), (_req, res) => {
        LEFT JOIN products p ON p.category_id = c.id
        GROUP BY c.id
        ORDER BY c.display_order ASC, c.name ASC`
-    )
-    .all()
+    ).all())
     .map((r) => ({ ...r, isActive: r.isActive === 1 }));
   return sendSuccess(res, rows);
 });
 
-router.post('/admin/categories', requireRole(...CATALOG_WRITE), validate({ body: categorySchema }), (req, res, next) => {
+router.post('/admin/categories', requireRole(...CATALOG_WRITE), validate({ body: categorySchema }), async (req, res, next) => {
   try {
     const db = getDb();
     const b = req.body;
-    const ins = db
-      .prepare(
+    const ins = await db.prepare(
         `INSERT INTO categories (name, slug, description, image_url, display_order, seo_title, seo_description, is_active)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-      )
-      .run(b.name, b.slug, b.description || null, b.imageUrl || null, b.displayOrder, b.seoTitle || null, b.seoDescription || null, b.isActive ? 1 : 0);
-    logAdminAction(db, { adminUserId: req.admin.sub, action: 'category.create', entityType: 'category', entityId: ins.lastInsertRowid, meta: { slug: b.slug } });
+      ).run(b.name, b.slug, b.description || null, b.imageUrl || null, b.displayOrder, b.seoTitle || null, b.seoDescription || null, b.isActive ? 1 : 0);
+    await logAdminAction(db, { adminUserId: req.admin.sub, action: 'category.create', entityType: 'category', entityId: ins.lastInsertRowid, meta: { slug: b.slug } });
     return sendSuccess(res, { id: ins.lastInsertRowid, ...b }, undefined, 201);
   } catch (err) {
     if (String(err.message).includes('UNIQUE')) {
@@ -62,34 +58,32 @@ router.post('/admin/categories', requireRole(...CATALOG_WRITE), validate({ body:
   }
 });
 
-router.put('/admin/categories/:id', requireRole(...CATALOG_WRITE), validate({ body: categorySchema }), (req, res, next) => {
+router.put('/admin/categories/:id', requireRole(...CATALOG_WRITE), validate({ body: categorySchema }), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
   const b = req.body;
-  const upd = db
-    .prepare(
+  const upd = await db.prepare(
       `UPDATE categories
        SET name = ?, slug = ?, description = ?, image_url = ?, display_order = ?,
            seo_title = ?, seo_description = ?, is_active = ?,
            updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
        WHERE id = ?`
-    )
-    .run(b.name, b.slug, b.description || null, b.imageUrl || null, b.displayOrder, b.seoTitle || null, b.seoDescription || null, b.isActive ? 1 : 0, id);
+    ).run(b.name, b.slug, b.description || null, b.imageUrl || null, b.displayOrder, b.seoTitle || null, b.seoDescription || null, b.isActive ? 1 : 0, id);
   if (upd.changes === 0) return next(new AppError(404, 'CATEGORY_NOT_FOUND', 'Category not found.'));
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'category.update', entityType: 'category', entityId: id });
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'category.update', entityType: 'category', entityId: id });
   return sendSuccess(res, { id, ...b });
 });
 
-router.delete('/admin/categories/:id', requireRole('super_admin'), (req, res, next) => {
+router.delete('/admin/categories/:id', requireRole('super_admin'), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
-  const productCount = db.prepare('SELECT COUNT(*) AS c FROM products WHERE category_id = ?').get(id).c;
+  const productCount = (await db.prepare('SELECT COUNT(*) AS c FROM products WHERE category_id = ?').get(id)).c;
   if (productCount > 0) {
     return next(new AppError(409, 'CATEGORY_IN_USE', `Cannot delete category with ${productCount} assigned product(s).`));
   }
-  const del = db.prepare('DELETE FROM categories WHERE id = ?').run(id);
+  const del = await db.prepare('DELETE FROM categories WHERE id = ?').run(id);
   if (del.changes === 0) return next(new AppError(404, 'CATEGORY_NOT_FOUND', 'Category not found.'));
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'category.delete', entityType: 'category', entityId: id });
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'category.delete', entityType: 'category', entityId: id });
   return sendSuccess(res, { deleted: true });
 });
 
@@ -104,30 +98,26 @@ const collectionSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
-router.get('/admin/collections', requireRole(...ALL_ROLES), (_req, res) => {
+router.get('/admin/collections', requireRole(...ALL_ROLES), async (_req, res) => {
   const db = getDb();
-  const rows = db
-    .prepare(
+  const rows = (await db.prepare(
       `SELECT id, name, slug, description, banner_url AS bannerUrl,
               is_heritage AS isHeritage, display_order AS displayOrder, is_active AS isActive
        FROM collections ORDER BY display_order ASC, name ASC`
-    )
-    .all()
+    ).all())
     .map((r) => ({ ...r, isHeritage: r.isHeritage === 1, isActive: r.isActive === 1 }));
   return sendSuccess(res, rows);
 });
 
-router.post('/admin/collections', requireRole(...CATALOG_WRITE), validate({ body: collectionSchema }), (req, res, next) => {
+router.post('/admin/collections', requireRole(...CATALOG_WRITE), validate({ body: collectionSchema }), async (req, res, next) => {
   try {
     const db = getDb();
     const b = req.body;
-    const ins = db
-      .prepare(
+    const ins = await db.prepare(
         `INSERT INTO collections (name, slug, description, banner_url, is_heritage, display_order, is_active)
          VALUES (?, ?, ?, ?, ?, ?, ?)`
-      )
-      .run(b.name, b.slug, b.description || null, b.bannerUrl || null, b.isHeritage ? 1 : 0, b.displayOrder, b.isActive ? 1 : 0);
-    logAdminAction(db, { adminUserId: req.admin.sub, action: 'collection.create', entityType: 'collection', entityId: ins.lastInsertRowid });
+      ).run(b.name, b.slug, b.description || null, b.bannerUrl || null, b.isHeritage ? 1 : 0, b.displayOrder, b.isActive ? 1 : 0);
+    await logAdminAction(db, { adminUserId: req.admin.sub, action: 'collection.create', entityType: 'collection', entityId: ins.lastInsertRowid });
     return sendSuccess(res, { id: ins.lastInsertRowid, ...b }, undefined, 201);
   } catch (err) {
     if (String(err.message).includes('UNIQUE')) {
@@ -158,7 +148,7 @@ const productSchema = z.object({
   status: z.enum(['draft', 'active', 'archived']).default('draft'),
 });
 
-router.get('/admin/products', requireRole(...ALL_ROLES), (req, res) => {
+router.get('/admin/products', requireRole(...ALL_ROLES), async (req, res) => {
   const db = getDb();
   const q = String(req.query.q || '').trim();
   const statusFilter = String(req.query.status || '').trim();
@@ -180,7 +170,7 @@ router.get('/admin/products', requireRole(...ALL_ROLES), (req, res) => {
   }
   const where = clauses.join(' AND ');
 
-  const rows = db
+  const rows = (await db
     .prepare(
       `SELECT p.id, p.name, p.slug, p.category_id AS categoryId, c.name AS categoryName,
               p.occasion, p.is_ready_to_ship AS isReadyToShip, p.is_featured AS isFeatured,
@@ -197,7 +187,7 @@ router.get('/admin/products', requireRole(...ALL_ROLES), (req, res) => {
        GROUP BY p.id
        ORDER BY p.id DESC`
     )
-    .all(...params)
+    .all(...params))
     .map((r) => ({
       ...r,
       isReadyToShip: r.isReadyToShip === 1,
@@ -210,7 +200,7 @@ router.get('/admin/products', requireRole(...ALL_ROLES), (req, res) => {
   return sendSuccess(res, rows, { total: rows.length });
 });
 
-router.post('/admin/products/bulk-status', requireRole(...CATALOG_WRITE), (req, res, next) => {
+router.post('/admin/products/bulk-status', requireRole(...CATALOG_WRITE), async (req, res, next) => {
   const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(Number).filter(Number.isFinite) : [];
   const status = String(req.body?.status || '');
   if (ids.length === 0 || !['active', 'draft', 'archived'].includes(status)) {
@@ -218,34 +208,32 @@ router.post('/admin/products/bulk-status', requireRole(...CATALOG_WRITE), (req, 
   }
   const db = getDb();
   const placeholders = ids.map(() => '?').join(',');
-  db.prepare(
+  await db.prepare(
     `UPDATE products SET status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
      WHERE id IN (${placeholders}) AND NOT (is_demo = 1 AND ? = 'active')`
   ).run(status, ...ids, status);
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'product.bulk_status', entityType: 'product', meta: { ids, status } });
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'product.bulk_status', entityType: 'product', meta: { ids, status } });
   return sendSuccess(res, { updated: ids.length, status });
 });
 
-router.post('/admin/products', requireRole(...CATALOG_WRITE), validate({ body: productSchema }), (req, res, next) => {
+router.post('/admin/products', requireRole(...CATALOG_WRITE), validate({ body: productSchema }), async (req, res, next) => {
   try {
     const db = getDb();
     const b = req.body;
-    const ins = db
-      .prepare(
+    const ins = await db.prepare(
         `INSERT INTO products (
            category_id, collection_id, name, slug, short_description, description_html,
            occasion, gender, is_ready_to_ship, is_featured,
            has_igi_cert, has_sgl_cert, bis_hallmark_code,
            seo_title, seo_description, gallery_columns, is_demo, status
          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`
-      )
-      .run(
+      ).run(
         b.categoryId, b.collectionId || null, b.name, b.slug, b.shortDescription || null, b.descriptionHtml || null,
         b.occasion || null, b.gender, b.isReadyToShip ? 1 : 0, b.isFeatured ? 1 : 0,
         b.hasIgiCert ? 1 : 0, b.hasSglCert ? 1 : 0, b.bisHallmarkCode || null,
         b.seoTitle || null, b.seoDescription || null, b.galleryColumns ?? 4, b.status
       );
-    logAdminAction(db, { adminUserId: req.admin.sub, action: 'product.create', entityType: 'product', entityId: ins.lastInsertRowid, meta: { slug: b.slug, status: b.status } });
+    await logAdminAction(db, { adminUserId: req.admin.sub, action: 'product.create', entityType: 'product', entityId: ins.lastInsertRowid, meta: { slug: b.slug, status: b.status } });
     return sendSuccess(res, { id: ins.lastInsertRowid, ...b, isDemo: false }, undefined, 201);
   } catch (err) {
     if (String(err.message).includes('UNIQUE')) {
@@ -255,10 +243,10 @@ router.post('/admin/products', requireRole(...CATALOG_WRITE), validate({ body: p
   }
 });
 
-router.put('/admin/products/:id', requireRole(...CATALOG_WRITE), validate({ body: productSchema }), (req, res, next) => {
+router.put('/admin/products/:id', requireRole(...CATALOG_WRITE), validate({ body: productSchema }), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
-  const existing = db.prepare('SELECT id, is_demo FROM products WHERE id = ?').get(id);
+  const existing = await db.prepare('SELECT id, is_demo FROM products WHERE id = ?').get(id);
   if (!existing) return next(new AppError(404, 'PRODUCT_NOT_FOUND', 'Product not found.'));
   const b = req.body;
 
@@ -267,7 +255,7 @@ router.put('/admin/products/:id', requireRole(...CATALOG_WRITE), validate({ body
     return next(new AppError(409, 'DEMO_CANNOT_PUBLISH', 'DEMO DATA products cannot be published as active.'));
   }
 
-  db.prepare(
+  await db.prepare(
     `UPDATE products
      SET category_id = ?, collection_id = ?, name = ?, slug = ?, short_description = ?, description_html = ?,
          occasion = ?, gender = ?, is_ready_to_ship = ?, is_featured = ?,
@@ -281,16 +269,16 @@ router.put('/admin/products/:id', requireRole(...CATALOG_WRITE), validate({ body
     b.hasIgiCert ? 1 : 0, b.hasSglCert ? 1 : 0, b.bisHallmarkCode || null,
     b.seoTitle || null, b.seoDescription || null, b.galleryColumns ?? 4, b.status, id
   );
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'product.update', entityType: 'product', entityId: id, meta: { status: b.status } });
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'product.update', entityType: 'product', entityId: id, meta: { status: b.status } });
   return sendSuccess(res, { id, ...b });
 });
 
-router.delete('/admin/products/:id', requireRole('super_admin'), (req, res, next) => {
+router.delete('/admin/products/:id', requireRole('super_admin'), async (req, res, next) => {
   const db = getDb();
   const id = Number(req.params.id);
-  const del = db.prepare('DELETE FROM products WHERE id = ?').run(id);
+  const del = await db.prepare('DELETE FROM products WHERE id = ?').run(id);
   if (del.changes === 0) return next(new AppError(404, 'PRODUCT_NOT_FOUND', 'Product not found.'));
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'product.delete', entityType: 'product', entityId: id });
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'product.delete', entityType: 'product', entityId: id });
   return sendSuccess(res, { deleted: true });
 });
 
@@ -312,25 +300,23 @@ const variantSchema = z.object({
   isDefault: z.boolean().default(false),
 });
 
-router.post('/admin/products/:productId/variants', requireRole(...CATALOG_WRITE), validate({ body: variantSchema }), (req, res, next) => {
+router.post('/admin/products/:productId/variants', requireRole(...CATALOG_WRITE), validate({ body: variantSchema }), async (req, res, next) => {
   try {
     const db = getDb();
     const productId = Number(req.params.productId);
     const b = req.body;
-    const ins = db
-      .prepare(
+    const ins = await db.prepare(
         `INSERT INTO product_variants (
            product_id, sku, metal_type, metal_purity, ring_size, metal_weight_grams,
            diamond_carat, diamond_shape, diamond_color, diamond_clarity, diamond_cut,
            base_diamond_price_paise, stock_qty, is_ready_to_ship, is_default, is_active
          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`
-      )
-      .run(
+      ).run(
         productId, b.sku, b.metalType, b.metalPurity, b.ringSize || null, b.metalWeightGrams ?? null,
         b.diamondCarat ?? null, b.diamondShape || null, b.diamondColor || null, b.diamondClarity || null, b.diamondCut || null,
         b.baseDiamondPricePaise ?? null, b.stockQty, b.isReadyToShip ? 1 : 0, b.isDefault ? 1 : 0
       );
-    logAdminAction(db, { adminUserId: req.admin.sub, action: 'variant.create', entityType: 'product_variant', entityId: ins.lastInsertRowid, meta: { sku: b.sku } });
+    await logAdminAction(db, { adminUserId: req.admin.sub, action: 'variant.create', entityType: 'product_variant', entityId: ins.lastInsertRowid, meta: { sku: b.sku } });
     return sendSuccess(res, { id: ins.lastInsertRowid, productId, ...b }, undefined, 201);
   } catch (err) {
     if (String(err.message).includes('UNIQUE')) {
@@ -356,9 +342,9 @@ const diamondSchema = z.object({
   status: z.enum(['available', 'reserved', 'sold']).default('available'),
 });
 
-router.get('/admin/diamonds', requireRole(...ALL_ROLES), (_req, res) => {
+router.get('/admin/diamonds', requireRole(...ALL_ROLES), async (_req, res) => {
   const db = getDb();
-  const rows = db
+  const rows = (await db
     .prepare(
       `SELECT id, sku, shape, carat, color, clarity, cut,
               growth_method AS growthMethod, cert_lab AS certLab,
@@ -366,16 +352,16 @@ router.get('/admin/diamonds', requireRole(...ALL_ROLES), (_req, res) => {
               price_paise AS pricePaise, is_demo AS isDemo, status
        FROM diamonds ORDER BY id DESC`
     )
-    .all()
+    .all())
     .map((r) => ({ ...r, isDemo: r.isDemo === 1 }));
   return sendSuccess(res, rows, { total: rows.length });
 });
 
-router.post('/admin/diamonds', requireRole(...CATALOG_WRITE), validate({ body: diamondSchema }), (req, res, next) => {
+router.post('/admin/diamonds', requireRole(...CATALOG_WRITE), validate({ body: diamondSchema }), async (req, res, next) => {
   try {
     const db = getDb();
     const b = req.body;
-    const ins = db
+    const ins = await db
       .prepare(
         `INSERT INTO diamonds (sku, shape, carat, color, clarity, cut, growth_method, cert_lab, cert_number, cert_pdf_url, price_paise, is_demo, status)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`
@@ -385,7 +371,7 @@ router.post('/admin/diamonds', requireRole(...CATALOG_WRITE), validate({ body: d
         b.growthMethod || null, b.certLab || null, b.certNumber || null, b.certPdfUrl || null,
         b.pricePaise ?? null, b.status
       );
-    logAdminAction(db, { adminUserId: req.admin.sub, action: 'diamond.create', entityType: 'diamond', entityId: ins.lastInsertRowid, meta: { sku: b.sku } });
+    await logAdminAction(db, { adminUserId: req.admin.sub, action: 'diamond.create', entityType: 'diamond', entityId: ins.lastInsertRowid, meta: { sku: b.sku } });
     return sendSuccess(res, { id: ins.lastInsertRowid, ...b }, undefined, 201);
   } catch (err) {
     if (String(err.message).includes('UNIQUE')) {
@@ -395,7 +381,7 @@ router.post('/admin/diamonds', requireRole(...CATALOG_WRITE), validate({ body: d
   }
 });
 
-router.post('/admin/diamonds/import', requireRole(...CATALOG_WRITE), (req, res, next) => {
+router.post('/admin/diamonds/import', requireRole(...CATALOG_WRITE), async (req, res, next) => {
   const rows = Array.isArray(req.body?.rows) ? req.body.rows : null;
   if (!rows || rows.length === 0) {
     return next(new AppError(400, 'EMPTY_IMPORT', 'Provide a non-empty rows array for diamond import.'));
@@ -419,13 +405,13 @@ router.post('/admin/diamonds/import', requireRole(...CATALOG_WRITE), (req, res, 
   const db = getDb();
   let imported = 0;
   try {
-    runInTransaction(db, () => {
+    await runInTransaction(db, async () => {
       const ins = db.prepare(
         `INSERT INTO diamonds (sku, shape, carat, color, clarity, cut, growth_method, cert_lab, cert_number, cert_pdf_url, price_paise, is_demo, status)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`
       );
       for (const d of parsed) {
-        ins.run(
+        await ins.run(
           d.sku, d.shape, d.carat, d.color || null, d.clarity || null, d.cut || null,
           d.growthMethod || null, d.certLab || null, d.certNumber || null, d.certPdfUrl || null,
           d.pricePaise ?? null, d.status
@@ -437,7 +423,7 @@ router.post('/admin/diamonds/import', requireRole(...CATALOG_WRITE), (req, res, 
     return next(new AppError(409, 'IMPORT_CONFLICT', err.message));
   }
 
-  logAdminAction(db, { adminUserId: req.admin.sub, action: 'diamond.bulk_import', entityType: 'diamond', meta: { imported } });
+  await logAdminAction(db, { adminUserId: req.admin.sub, action: 'diamond.bulk_import', entityType: 'diamond', meta: { imported } });
   return sendSuccess(res, { imported }, undefined, 201);
 });
 

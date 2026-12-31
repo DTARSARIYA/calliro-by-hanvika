@@ -39,14 +39,13 @@ const appointmentSchema = z.object({
   notes: z.string().trim().max(500).optional().nullable(),
 });
 
-router.post('/appointments', validate({ body: appointmentSchema }), (req, res) => {
+router.post('/appointments', validate({ body: appointmentSchema }), async (req, res) => {
   const db = getDb();
   const b = req.body;
   const ref = `APT-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
   const customerId = optionalCustomerId(req);
 
-  const ins = db
-    .prepare(
+  const ins = await db.prepare(
       `INSERT INTO appointments (
          reference_code, customer_id, appointment_type, full_name, phone, email,
          preferred_date, preferred_slot, location_label, topic, notes, status
@@ -73,10 +72,9 @@ router.post('/appointments', validate({ body: appointmentSchema }), (req, res) =
   );
 });
 
-router.get('/account/appointments', requireCustomerAuth, (req, res) => {
+router.get('/account/appointments', requireCustomerAuth, async (req, res) => {
   const db = getDb();
-  const rows = db
-    .prepare(
+  const rows = await db.prepare(
       `SELECT id, reference_code AS referenceCode, appointment_type AS appointmentType,
               preferred_date AS preferredDate, preferred_slot AS preferredSlot,
               location_label AS locationLabel, topic, status, meeting_link AS meetingLink,
@@ -105,14 +103,13 @@ const customRingSchema = z.object({
   notes: z.string().trim().max(500).optional().nullable(),
 });
 
-router.post('/custom-rings', validate({ body: customRingSchema }), (req, res) => {
+router.post('/custom-rings', validate({ body: customRingSchema }), async (req, res) => {
   const db = getDb();
   const b = req.body;
   const ref = `CRB-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
   const customerId = optionalCustomerId(req);
 
-  const ins = db
-    .prepare(
+  const ins = await db.prepare(
       `INSERT INTO custom_ring_builds (
          reference_code, customer_id, contact_name, contact_phone, contact_email,
          setting_style, metal_type, metal_purity, diamond_shape, diamond_carat,
@@ -140,10 +137,9 @@ router.post('/custom-rings', validate({ body: customRingSchema }), (req, res) =>
   );
 });
 
-router.get('/account/custom-rings', requireCustomerAuth, (req, res) => {
+router.get('/account/custom-rings', requireCustomerAuth, async (req, res) => {
   const db = getDb();
-  const rows = db
-    .prepare(
+  const rows = await db.prepare(
       `SELECT id, reference_code AS referenceCode, setting_style AS settingStyle,
               metal_type AS metalType, metal_purity AS metalPurity,
               diamond_shape AS diamondShape, diamond_carat AS diamondCarat,
@@ -158,10 +154,9 @@ router.get('/account/custom-rings', requireCustomerAuth, (req, res) => {
 });
 
 // --- IN-08: Digital Certificate Vault & Buyback Estimator ---
-router.get('/account/certificates', requireCustomerAuth, (req, res) => {
+router.get('/account/certificates', requireCustomerAuth, async (req, res) => {
   const db = getDb();
-  const rows = db
-    .prepare(
+  const rows = await db.prepare(
       `SELECT dc.id, dc.qr_token AS qrToken, dc.cert_lab AS certLab, dc.cert_number AS certNumber,
               dc.cert_pdf_url AS certPdfUrl, dc.bis_hallmark_code AS bisHallmarkCode,
               dc.invoice_number AS invoiceNumber, dc.invoice_pdf_url AS invoicePdfUrl,
@@ -177,10 +172,9 @@ router.get('/account/certificates', requireCustomerAuth, (req, res) => {
   return sendSuccess(res, rows);
 });
 
-router.get('/certificates/verify/:qrToken', (req, res, next) => {
+router.get('/certificates/verify/:qrToken', async (req, res, next) => {
   const db = getDb();
-  const row = db
-    .prepare(
+  const row = await db.prepare(
       `SELECT dc.qr_token AS qrToken, dc.cert_lab AS certLab, dc.cert_number AS certNumber,
               dc.bis_hallmark_code AS bisHallmarkCode, dc.verification_status AS verificationStatus,
               dc.verified_at AS verifiedAt, p.name AS productName
@@ -196,10 +190,9 @@ router.get('/certificates/verify/:qrToken', (req, res, next) => {
   return sendSuccess(res, row);
 });
 
-router.get('/buyback/estimate', (req, res) => {
+router.get('/buyback/estimate', async (req, res) => {
   const db = getDb();
-  const row = db
-    .prepare("SELECT value_json, approval_status FROM store_settings WHERE key = 'buyback_percentage'")
+  const row = await db.prepare("SELECT value_json, approval_status FROM store_settings WHERE key = 'buyback_percentage'")
     .get();
   const originalInr = Number(req.query.amountInr || 0);
 
@@ -236,13 +229,12 @@ const compareSchema = z.object({
   slugs: z.array(z.string().trim().min(1)).min(1).max(4),
 });
 
-router.post('/compare', validate({ body: compareSchema }), (req, res) => {
+router.post('/compare', validate({ body: compareSchema }), async (req, res) => {
   const db = getDb();
   const visSql = env.isProduction ? "p.status = 'active' AND p.is_demo = 0" : "p.status IN ('active', 'draft')";
   const ph = req.body.slugs.map(() => '?').join(', ');
 
-  const rows = db
-    .prepare(
+  const rows = await db.prepare(
       `SELECT p.*, c.name AS category_name, c.slug AS category_slug
        FROM products p
        JOIN categories c ON c.id = p.category_id
@@ -250,12 +242,12 @@ router.post('/compare', validate({ body: compareSchema }), (req, res) => {
     )
     .all(...req.body.slugs);
 
-  const items = rows.map((p) => {
-    const v = db
-      .prepare('SELECT * FROM product_variants WHERE product_id = ? AND is_active = 1 ORDER BY is_default DESC, id ASC LIMIT 1')
+  const items = [];
+  for (const p of rows) {
+    const v = await db.prepare('SELECT * FROM product_variants WHERE product_id = ? AND is_active = 1 ORDER BY is_default DESC, id ASC LIMIT 1')
       .get(p.id);
-    const priceBreakup = v ? calculatePriceBreakup(db, p, v) : null;
-    return {
+    const priceBreakup = v ? await calculatePriceBreakup(db, p, v) : null;
+    items.push({
       id: p.id,
       name: p.name,
       slug: p.slug,
@@ -278,8 +270,8 @@ router.post('/compare', validate({ body: compareSchema }), (req, res) => {
           }
         : null,
       priceBreakup,
-    };
-  });
+    });
+  }
 
   return sendSuccess(res, items, { total: items.length });
 });
@@ -290,9 +282,9 @@ const newsletterSchema = z.object({
   source: z.string().trim().max(40).default('footer'),
 });
 
-router.post('/newsletter', validate({ body: newsletterSchema }), (req, res) => {
+router.post('/newsletter', validate({ body: newsletterSchema }), async (req, res) => {
   const db = getDb();
-  db.prepare(
+  await db.prepare(
     'INSERT INTO newsletter_subscriptions (email, source) VALUES (?, ?) ON CONFLICT(email) DO NOTHING'
   ).run(req.body.email.toLowerCase(), req.body.source);
   return sendSuccess(res, { subscribed: true }, undefined, 201);
@@ -307,7 +299,7 @@ const quizSchema = z.object({
   maxBudgetInr: z.number().positive().optional(),
 });
 
-router.post('/concierge/recommend', validate({ body: quizSchema }), (req, res) => {
+router.post('/concierge/recommend', validate({ body: quizSchema }), async (req, res) => {
   const db = getDb();
   const b = req.body;
   const visSql = env.isProduction ? "p.status = 'active' AND p.is_demo = 0" : "p.status IN ('active', 'draft')";
@@ -335,8 +327,7 @@ router.post('/concierge/recommend', validate({ body: quizSchema }), (req, res) =
     params.push(b.preferredShape);
   }
 
-  const rows = db
-    .prepare(
+  const rows = (await db.prepare(
       `SELECT p.id, p.name, p.slug, p.occasion, p.is_demo AS isDemo,
               c.name AS categoryName, c.slug AS categorySlug
        FROM products p
@@ -345,10 +336,10 @@ router.post('/concierge/recommend', validate({ body: quizSchema }), (req, res) =
        ORDER BY p.is_featured DESC, p.id DESC
        LIMIT 6`
     )
-    .all(...params)
+    .all(...params))
     .map((r) => ({ ...r, isDemo: r.isDemo === 1 }));
 
-  db.prepare(
+  await db.prepare(
     `INSERT INTO style_quiz_submissions (
        customer_id, occasion, preferred_purity, preferred_shape,
        preferred_category_slug, max_budget_inr, recommended_product_ids_json
@@ -372,7 +363,7 @@ router.post('/concierge/recommend', validate({ body: quizSchema }), (req, res) =
 });
 
 // --- Integration Readiness Status ---
-router.get('/integrations/status', (_req, res) => {
+router.get('/integrations/status', async (_req, res) => {
   return sendSuccess(res, {
     razorpay: { mode: env.razorpay.mode, configured: env.razorpay.isConfigured },
     shipping: { provider: env.shipping.provider, configured: env.shipping.isConfigured },

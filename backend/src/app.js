@@ -1,3 +1,4 @@
+import zlib from 'node:zlib';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -36,6 +37,7 @@ export function createApp() {
   const allowedOrigins = Array.from(
     new Set(
       [
+        'https://calliro-by-hanvika.vercel.app',
         'https://calliro-ind.vercel.app',
         ...env.frontendOrigin.split(','),
         ...(env.nodeEnv !== 'production'
@@ -76,6 +78,30 @@ export function createApp() {
     })
   );
   app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+
+  // Lightweight zero-dependency gzip compression for JSON API responses (leaves /uploads untouched)
+  app.use('/api', (req, res, next) => {
+    const accept = String(req.headers['accept-encoding'] || '');
+    if (!accept.includes('gzip')) return next();
+    const originalJson = res.json.bind(res);
+    res.json = (body) => {
+      if (res.headersSent) return originalJson(body);
+      try {
+        const jsonStr = JSON.stringify(body);
+        if (jsonStr.length < 1024) return originalJson(body);
+        const compressed = zlib.gzipSync(Buffer.from(jsonStr, 'utf8'));
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Content-Encoding', 'gzip');
+        res.setHeader('Vary', 'Accept-Encoding');
+        res.setHeader('Content-Length', String(compressed.length));
+        return res.send(compressed);
+      } catch {
+        return originalJson(body);
+      }
+    };
+    return next();
+  });
+
   app.use(
     '/uploads',
     express.static(UPLOADS_ROOT, {

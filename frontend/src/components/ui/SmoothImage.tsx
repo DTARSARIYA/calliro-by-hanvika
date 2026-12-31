@@ -1,5 +1,6 @@
 import { useState, type ImgHTMLAttributes } from 'react';
 import { Gem } from 'lucide-react';
+import { resolveMediaUrl } from '@/lib/api';
 
 interface SmoothImageProps extends ImgHTMLAttributes<HTMLImageElement> {
   wrapperClassName?: string;
@@ -20,8 +21,9 @@ export function SmoothImage({
 }: SmoothImageProps) {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const resolvedSrc = resolveMediaUrl(src);
 
-  if (!src || failed) {
+  if (!resolvedSrc || failed) {
     return (
       <div
         className={`flex h-full w-full items-center justify-center bg-[#FFFFFF] text-stone/40 ${wrapperClassName}`}
@@ -40,7 +42,7 @@ export function SmoothImage({
         />
       )}
       <img
-        src={src}
+        src={resolvedSrc}
         alt={alt}
         loading={priority ? 'eager' : 'lazy'}
         decoding={priority ? 'sync' : 'async'}

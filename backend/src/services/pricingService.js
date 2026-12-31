@@ -40,7 +40,7 @@ function computeMakingChargePaise(rule, metalPricePaise, weightGrams) {
  * Optional `buyerStateCode` and `sellerStateCode` split GST into CGST+SGST (intra-state)
  * or IGST (inter-state).
  */
-export function calculatePriceBreakup(db, product, variant, options = {}) {
+export async function calculatePriceBreakup(db, product, variant, options = {}) {
   const { buyerStateCode = null, sellerStateCode = null } = options;
   const missingConfigs = [];
 
@@ -67,7 +67,7 @@ export function calculatePriceBreakup(db, product, variant, options = {}) {
   }
 
   // 1. Metal rate lookup
-  const metalRateRow = db
+  const metalRateRow = await db
     .prepare(
       `SELECT rate_per_gram_paise, is_configured, approval_status
        FROM metal_rates
@@ -105,11 +105,11 @@ export function calculatePriceBreakup(db, product, variant, options = {}) {
   // 3. Making charge rule lookup
   let makingRule = null;
   if (product.making_charge_rule_id) {
-    makingRule = db
+    makingRule = await db
       .prepare('SELECT * FROM making_charge_rules WHERE id = ? AND is_active = 1')
       .get(product.making_charge_rule_id);
   } else {
-    makingRule = db
+    makingRule = await db
       .prepare(
         "SELECT * FROM making_charge_rules WHERE is_active = 1 AND is_configured = 1 AND approval_status = 'Approved' ORDER BY id ASC LIMIT 1"
       )
@@ -128,11 +128,11 @@ export function calculatePriceBreakup(db, product, variant, options = {}) {
   // 4. GST configuration lookup
   let gstConfig = null;
   if (product.gst_config_id) {
-    gstConfig = db
+    gstConfig = await db
       .prepare('SELECT * FROM gst_configs WHERE id = ? AND is_active = 1')
       .get(product.gst_config_id);
   } else {
-    gstConfig = db
+    gstConfig = await db
       .prepare(
         "SELECT * FROM gst_configs WHERE is_active = 1 AND is_configured = 1 AND approval_status = 'Approved' ORDER BY id ASC LIMIT 1"
       )
