@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Calendar, Package, PenTool, ShoppingBag, Sparkles } from 'lucide-react';
+import { ArrowRight, Calendar, Package, Palette, PenTool, ShoppingBag } from 'lucide-react';
 import Link from '@/compat/link';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { DashboardSkeleton } from '@/components/ui/Skeletons';
@@ -142,7 +142,7 @@ export default function AdminDashboardPage() {
           <PolarisCard title="Online Store (CMS) Shortcuts">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               {[
-                { label: 'Theme Customizer', href: '/admin/theme', icon: Sparkles },
+                { label: 'Theme Customizer', href: '/admin/theme', icon: Palette },
                 { label: 'Curated Looks', href: '/admin/looks', icon: PenTool },
                 { label: 'Inventory', href: '/admin/inventory', icon: Package },
                 { label: 'Orders', href: '/admin/orders', icon: ShoppingBag },

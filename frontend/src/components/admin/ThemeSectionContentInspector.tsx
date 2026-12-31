@@ -38,7 +38,7 @@ const ICON_OPTIONS = [
   'Calendar',
   'Truck',
   'Lock',
-  'Sparkles',
+  'Gem',
 ];
 
 export function ThemeSectionContentInspector({
@@ -506,7 +506,7 @@ export function ThemeSectionContentInspector({
           <div className="space-y-2 border-t border-[#EFEFEF] pt-3">
             <div className="flex items-center justify-between">
               <span className="font-semibold">Promises ({promises.length})</span>
-              <PolarisButton size="sm" variant="secondary" onClick={() => setCfg({ items: [...promises, { id: `p-${Date.now()}`, icon: 'Sparkles', title: 'New Promise', subtitle: '' }] })}>
+              <PolarisButton size="sm" variant="secondary" onClick={() => setCfg({ items: [...promises, { id: `p-${Date.now()}`, icon: 'Gem', title: 'New Promise', subtitle: '' }] })}>
                 <Plus className="h-3 w-3" /> Add
               </PolarisButton>
             </div>
