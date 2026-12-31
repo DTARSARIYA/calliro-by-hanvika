@@ -1612,12 +1612,12 @@ export function PdpView({
               className="relative left-1/2 w-screen -translate-x-1/2 overflow-x-clip bg-[var(--color-primary)]"
             >
               <div
-                className={`mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-6 py-12 sm:px-10 sm:py-16 lg:gap-16 lg:px-14 ${
-                  storyImgSrc ? 'md:grid-cols-[1.2fr_0.8fr]' : ''
+                className={`mx-auto grid max-w-[1440px] grid-cols-1 items-center gap-10 px-6 py-12 sm:px-10 sm:py-16 md:gap-14 lg:gap-20 lg:px-12 xl:px-16 ${
+                  storyImgSrc ? 'md:grid-cols-[1.15fr_0.85fr]' : ''
                 }`}
               >
                 {/* Left Column: Rich Admin-Editable Story + Craftsmanship Highlights */}
-                <div className={storyImgSrc ? 'max-w-[560px] text-left' : 'mx-auto max-w-3xl text-center'}>
+                <div className={storyImgSrc ? 'max-w-[680px] text-left' : 'mx-auto max-w-3xl text-center'}>
                   <p className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[var(--color-secondary)]/75">
                     {storySection?.eyebrow || 'Craftsmanship Notes'}
                   </p>
@@ -1660,7 +1660,7 @@ export function PdpView({
 
                 {/* Right Column: Luxury Editorial Arch-Framed Gallery Plate */}
                 {storyImgSrc && (
-                  <div className="mx-auto w-full max-w-[260px] rounded-b-2xl rounded-t-[160px] border border-[var(--color-secondary)]/25 p-2.5 sm:max-w-[300px] sm:p-3 md:justify-self-end lg:max-w-[340px]">
+                  <div className="mx-auto w-full max-w-[260px] rounded-b-2xl rounded-t-[160px] border border-[var(--color-secondary)]/25 p-2.5 sm:max-w-[300px] sm:p-3 md:justify-self-end lg:max-w-[370px] xl:max-w-[390px]">
                     <div
                       className={`aspect-[4/5] w-full overflow-hidden rounded-b-xl rounded-t-[148px] bg-[var(--color-secondary)] shadow-[0_22px_48px_rgba(0,0,0,0.32)] ${
                         isChainOrCutout ? 'p-5 sm:p-7' : ''
