@@ -446,11 +446,11 @@ const menuUpdateSchema = z.object({
 });
 
 router.get('/admin/cms/menus', requireRole(...ALL_ROLES), async (_req, res) => {
-  const rows = await getDb().prepare(
+  const rows = (await getDb().prepare(
       `SELECT id, menu_key AS menuKey, title, items_json AS itemsJson, is_active AS isActive, updated_at AS updatedAt
        FROM cms_navigation_menus ORDER BY id ASC`
     )
-    .all()
+    .all())
     .map((r) => ({ ...r, items: JSON.parse(r.itemsJson || '[]'), isActive: r.isActive === 1, itemsJson: undefined }));
   return sendSuccess(res, rows);
 });
