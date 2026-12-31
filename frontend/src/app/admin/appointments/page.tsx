@@ -92,9 +92,9 @@ export default function AdminAppointmentsPage() {
 
   return (
     <AdminShell title="Video & Store Appointments">
-      <div className="space-y-4">
+      <div className="space-y-3 sm:space-y-4">
         {rows.length === 0 ? (
-          <div className="rounded-[12px] border border-hairline bg-surface p-8 text-center text-xs text-stone">
+          <div className="rounded-xl border border-hairline bg-surface px-4 py-8 text-center text-xs text-stone">
             No appointments booked yet.
           </div>
         ) : (
@@ -107,10 +107,10 @@ export default function AdminAppointmentsPage() {
             return (
               <div
                 key={r.id}
-                className="rounded-[12px] border border-hairline bg-surface p-4 shadow-sm sm:p-5"
+                className="rounded-xl border border-hairline bg-surface p-4 shadow-sm sm:p-5"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline pb-3">
-                  <div>
+                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-hairline pb-3">
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="tabular-nums text-xs font-semibold text-ink">
                         {r.referenceCode}
@@ -126,23 +126,23 @@ export default function AdminAppointmentsPage() {
                         {r.status}
                       </span>
                     </div>
-                    <p className="mt-1.5 text-sm font-medium text-ink">
-                      {r.fullName} — <span className="text-stone">{r.phone}</span>
-                      {r.email ? <span className="text-stone"> • {r.email}</span> : null}
+                    <p className="mt-1.5 text-[13.5px] font-semibold text-ink sm:text-sm sm:font-medium">
+                      {r.fullName} — <span className="font-normal text-stone">{r.phone}</span>
+                      {r.email ? <span className="font-normal text-stone"> • {r.email}</span> : null}
                     </p>
-                    <p className="text-xs text-stone">
+                    <p className="text-[12px] text-stone">
                       {r.preferredDate} • {r.preferredSlot}
                       {r.topic ? ` • Topic: ${r.topic}` : ''}
                     </p>
                     {r.notes && (
-                      <p className="mt-1.5 rounded bg-ivory px-2.5 py-1.5 text-xs text-ink/85">
+                      <p className="mt-1.5 rounded-lg bg-ivory px-2.5 py-1.5 text-xs text-ink/85">
                         Client Note: {r.notes}
                       </p>
                     )}
                   </div>
                 </div>
 
-                <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end">
+                <div className="mt-3.5 grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end">
                   <div className="md:col-span-2">
                     <label className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.08em] text-stone">
                       Status
@@ -155,7 +155,7 @@ export default function AdminAppointmentsPage() {
                           [r.id]: { ...d, status: e.target.value },
                         }))
                       }
-                      className="h-9 w-full rounded-sm border border-hairline bg-white px-2.5 text-xs text-ink"
+                      className="h-9 w-full rounded-lg border border-hairline bg-white px-2.5 text-xs text-ink"
                     >
                       <option value="requested">Requested</option>
                       <option value="confirmed">Confirmed</option>
@@ -177,7 +177,7 @@ export default function AdminAppointmentsPage() {
                         }))
                       }
                       placeholder="https://meet.google.com/... or Showroom Address"
-                      className="h-9 w-full rounded-sm border border-hairline bg-white px-3 text-xs text-ink"
+                      className="h-9 w-full rounded-lg border border-hairline bg-white px-3 text-xs text-ink"
                     />
                   </div>
 
@@ -194,7 +194,7 @@ export default function AdminAppointmentsPage() {
                         }))
                       }
                       placeholder="e.g. Confirmed! Our specialist will join 5 mins early."
-                      className="h-9 w-full rounded-sm border border-hairline bg-white px-3 text-xs text-ink"
+                      className="h-9 w-full rounded-lg border border-hairline bg-white px-3 text-xs text-ink"
                     />
                   </div>
 
@@ -203,7 +203,7 @@ export default function AdminAppointmentsPage() {
                       type="button"
                       disabled={savingId === r.id}
                       onClick={() => handleSave(r.id)}
-                      className="h-9 w-full cursor-pointer rounded-sm bg-[#003049] px-4 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+                      className="h-9 w-full cursor-pointer rounded-lg bg-[#003049] px-4 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
                     >
                       {savingId === r.id
                         ? 'Saving…'

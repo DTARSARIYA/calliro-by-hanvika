@@ -87,51 +87,51 @@ export default function AdminDashboardPage() {
         <div className="space-y-5">
           {/* Actionable Pending Strip */}
           {notifs && (
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {notifs.items.map((item) => (
                 <Link
                   key={item.key}
                   href={item.href}
-                  className="flex items-center justify-between rounded-xl border border-[#E3E3E3] bg-white px-4 py-3 transition-colors hover:border-[#BDBDBD] hover:bg-[#FAFAFA]"
+                  className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[#E3E3E3] bg-white px-4 py-3 transition-colors hover:border-[#BDBDBD] hover:bg-[#FAFAFA]"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <p className="tabular-nums text-[20px] font-semibold text-[#1A1A1A]">
                       {item.count}
                     </p>
-                    <p className="text-[11.5px] text-[#616161]">{item.label}</p>
+                    <p className="truncate text-[11.5px] text-[#616161]">{item.label}</p>
                   </div>
-                  <ArrowRight className="h-4 w-4 text-[#8A8A8A]" />
+                  <ArrowRight className="h-4 w-4 shrink-0 text-[#8A8A8A]" />
                 </Link>
               ))}
             </div>
           )}
 
           {/* Core INR KPIs (Real DB Data Only) */}
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
             <PolarisCard>
               <p className="text-[12px] font-medium text-[#616161]">Verified Sales (INR)</p>
-              <p className="tabular-nums mt-1.5 text-[24px] font-semibold text-[#1A1A1A]">
+              <p className="tabular-nums mt-1.5 break-words text-[22px] font-semibold text-[#1A1A1A] sm:text-[24px]">
                 {formatInrFromPaise(data.kpis.verifiedRevenuePaise)}
               </p>
               <p className="mt-1 text-[11px] text-[#8A8A8A]">Captured payments only</p>
             </PolarisCard>
             <PolarisCard>
               <p className="text-[12px] font-medium text-[#616161]">Orders</p>
-              <p className="tabular-nums mt-1.5 text-[24px] font-semibold text-[#1A1A1A]">
+              <p className="tabular-nums mt-1.5 text-[22px] font-semibold text-[#1A1A1A] sm:text-[24px]">
                 {data.kpis.totalOrders}
               </p>
               <p className="mt-1 text-[11px] text-[#616161]">{data.kpis.pendingOrders} awaiting action</p>
             </PolarisCard>
             <PolarisCard>
               <p className="text-[12px] font-medium text-[#616161]">Average Order Value</p>
-              <p className="tabular-nums mt-1.5 text-[24px] font-semibold text-[#1A1A1A]">
+              <p className="tabular-nums mt-1.5 break-words text-[22px] font-semibold text-[#1A1A1A] sm:text-[24px]">
                 {formatInrFromPaise(aovPaise)}
               </p>
               <p className="mt-1 text-[11px] text-[#8A8A8A]">Real orders average</p>
             </PolarisCard>
             <PolarisCard>
               <p className="text-[12px] font-medium text-[#616161]">Catalog Products</p>
-              <p className="tabular-nums mt-1.5 text-[24px] font-semibold text-[#1A1A1A]">
+              <p className="tabular-nums mt-1.5 text-[22px] font-semibold text-[#1A1A1A] sm:text-[24px]">
                 {data.kpis.totalProducts}
               </p>
               <p className="mt-1 text-[11px] text-[#616161]">{data.kpis.totalCustomers} customers registered</p>
@@ -140,7 +140,7 @@ export default function AdminDashboardPage() {
 
           {/* Quick CMS Launchpad */}
           <PolarisCard title="Online Store (CMS) Shortcuts">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 lg:gap-3">
               {[
                 { label: 'Theme Customizer', href: '/admin/theme', icon: Palette },
                 { label: 'Curated Looks', href: '/admin/looks', icon: PenTool },

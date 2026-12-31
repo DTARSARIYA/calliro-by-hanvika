@@ -76,7 +76,59 @@ export default function AdminInventoryPage() {
           </div>
         }
       >
-        <div className="overflow-x-auto">
+        {/* Mobile Native-App Inventory Cards */}
+        <div className="divide-y divide-[#EFEFEF] md:hidden">
+          {rows.map((row) => (
+            <div key={row.id} className="space-y-2.5 p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <Link
+                    href={`/admin/products/${row.productId}`}
+                    className="block truncate text-[13.5px] font-semibold text-[#1A1A1A]"
+                  >
+                    {row.productName}
+                  </Link>
+                  <p className="mt-0.5 text-[11px] text-[#616161]">
+                    {row.sku} · {row.categoryName}
+                  </p>
+                  <p className="mt-0.5 text-[11.5px] text-[#4A4A4A]">
+                    {row.metalPurity} {row.metalType.replace('_', ' ')}
+                    {row.ringSize ? ` • Size ${row.ringSize}` : ''}
+                  </p>
+                </div>
+                <StatusPill status={row.stockQty <= 0 && !row.isReadyToShip ? 'sold_out' : row.productStatus} />
+              </div>
+              <div className="flex items-center justify-between gap-3 border-t border-[#F4F4F4] pt-2.5">
+                <label className="flex items-center gap-2 text-[12px] text-[#616161]">
+                  <span>Qty:</span>
+                  <input
+                    type="number"
+                    min={0}
+                    value={draftQty[row.id] ?? String(row.stockQty)}
+                    onChange={(e) => setDraftQty((p) => ({ ...p, [row.id]: e.target.value }))}
+                    className="tabular-nums w-20 rounded-lg border border-[#D4D4D4] px-2.5 py-1.5 text-[13px] text-[#1A1A1A]"
+                  />
+                </label>
+                <PolarisButton
+                  size="sm"
+                  variant="secondary"
+                  disabled={savingId === row.id}
+                  onClick={() => saveRow(row)}
+                >
+                  {savingId === row.id ? 'Saving…' : 'Save'}
+                </PolarisButton>
+              </div>
+            </div>
+          ))}
+          {rows.length === 0 && (
+            <div className="px-4 py-8 text-center text-[13px] text-[#616161]">
+              No inventory SKUs found.
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[680px] text-left text-[12.5px]">
             <thead className="border-b border-[#EFEFEF] bg-[#FAFAFA] text-[11px] uppercase tracking-[0.04em] text-[#616161]">
               <tr>

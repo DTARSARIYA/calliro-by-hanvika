@@ -127,7 +127,7 @@ export function ThemeTemplateDropdown({
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => { setOpen(false); setCreateType(null); }} />
-          <div className="absolute left-1/2 top-full z-50 mt-2 w-[310px] -translate-x-1/2 overflow-hidden rounded-lg border border-[#E3E3E3] bg-white shadow-xl">
+          <div className="fixed left-3 right-3 top-20 z-50 overflow-hidden rounded-lg border border-[#E3E3E3] bg-white shadow-xl sm:absolute sm:left-1/2 sm:right-auto sm:top-full sm:mt-2 sm:w-[310px] sm:-translate-x-1/2">
             <div className="border-b border-[#E8E8E8] p-2.5">
               <div className="flex items-center gap-2 rounded-md border border-[#E3E3E3] bg-[#F7F7F8] px-2.5 py-1.5">
                 <Search className="h-3.5 w-3.5 text-[#6D7175]" />

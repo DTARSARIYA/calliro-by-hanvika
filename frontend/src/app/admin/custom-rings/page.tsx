@@ -33,7 +33,35 @@ export default function AdminCustomRingsPage() {
 
   return (
     <AdminShell title="Custom Ring Requests">
-      <div className="overflow-x-auto rounded-sm border border-hairline bg-surface">
+      {/* Mobile Native-App Custom Ring Cards */}
+      <div className="space-y-2.5 md:hidden">
+        {rows.length === 0 ? (
+          <div className="rounded-xl border border-hairline bg-surface px-4 py-8 text-center text-xs text-stone">
+            No custom ring requests yet.
+          </div>
+        ) : (
+          rows.map((r) => (
+            <div key={r.id} className="space-y-1.5 rounded-xl border border-hairline bg-surface p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="tabular-nums text-[13.5px] font-semibold text-ink">{r.referenceCode}</p>
+                  <p className="mt-0.5 text-[12px] text-ink">{r.settingStyle}</p>
+                </div>
+                <Badge tone="gold">{r.status}</Badge>
+              </div>
+              <p className="text-[12px] text-stone">
+                {r.metalPurity} • {r.diamondShape} • {r.diamondCarat} ct
+              </p>
+              <p className="text-[11.5px] text-stone">
+                Size {r.ringSize}{r.engravingText ? ` • "${r.engravingText}"` : ''}
+              </p>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table */}
+      <div className="hidden overflow-x-auto rounded-sm border border-hairline bg-surface md:block">
         <table className="w-full text-left text-xs">
           <thead className="border-b border-hairline bg-ivory text-[10px] uppercase tracking-[0.12em] text-stone">
             <tr>

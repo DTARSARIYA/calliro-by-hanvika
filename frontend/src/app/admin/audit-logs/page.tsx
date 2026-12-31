@@ -30,7 +30,31 @@ export default function AdminAuditLogsPage() {
       {admin?.role !== 'super_admin' ? (
         <p className="text-sm text-crimson">Restricted to super_admin role.</p>
       ) : (
-        <div className="overflow-x-auto rounded-sm border border-hairline bg-surface">
+        <>
+          {/* Mobile Native-App Audit Cards */}
+          <div className="space-y-2.5 md:hidden">
+            {rows.length === 0 ? (
+              <div className="rounded-xl border border-hairline bg-surface px-4 py-8 text-center text-xs text-stone">
+                No audit entries yet.
+              </div>
+            ) : (
+              rows.map((r) => (
+                <div key={r.id} className="space-y-1 rounded-xl border border-hairline bg-surface p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="truncate text-[13px] font-semibold text-ink">{r.action}</p>
+                    <span className="shrink-0 text-[11px] text-stone">
+                      {r.entityType} {r.entityId ? `#${r.entityId}` : ''}
+                    </span>
+                  </div>
+                  <p className="truncate text-[11.5px] text-stone">{r.adminEmail || 'system'}</p>
+                  <p className="text-[11px] text-stone">{new Date(r.createdAt).toLocaleString('en-IN')}</p>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden overflow-x-auto rounded-sm border border-hairline bg-surface md:block">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-hairline bg-ivory text-[10px] uppercase tracking-[0.12em] text-stone">
               <tr>
@@ -54,6 +78,7 @@ export default function AdminAuditLogsPage() {
             </tbody>
           </table>
         </div>
+        </>
       )}
     </AdminShell>
   );

@@ -22,6 +22,7 @@ import {
   Trash2,
   Type,
   Undo2,
+  X,
 } from 'lucide-react';
 import { AdminShell } from '@/components/admin/AdminShell';
 import {
@@ -94,8 +95,12 @@ export default function ThemeCustomizerPage() {
 
   // Panel & viewport controls (starts as sleek 60px icon rail on /admin/theme)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
-  const [leftOpen, setLeftOpen] = useState(true);
-  const [rightOpen, setRightOpen] = useState(true);
+  const [leftOpen, setLeftOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
+  const [rightOpen, setRightOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const [leftTab, setLeftTab] = useState<'sections' | 'settings'>('sections');
   const [inspectorTab, setInspectorTab] = useState<'content' | 'style' | 'advanced'>('content');
   const [viewport, setViewport] = useState<'desktop' | 'wide' | 'tablet' | 'mobile'>('desktop');
@@ -1372,11 +1377,29 @@ export default function ThemeCustomizerPage() {
         </div>
       )}
 
-      {/* 3-PANEL EDITOR WORKSPACE */}
-      <div className="flex h-[calc(100vh-96px)] min-h-0 overflow-hidden">
+      {/* 3-PANEL EDITOR WORKSPACE (Desktop inline, Tablet/Mobile overlay drawers) */}
+      <div className="relative flex h-[calc(100vh-96px)] min-h-[480px] overflow-hidden pb-16 lg:pb-0">
         {/* LEFT PANEL: Sections | Theme Settings */}
         {leftOpen && (
-          <aside className="flex w-[276px] shrink-0 flex-col border-r border-[#DCDCDC] bg-white">
+          <>
+            <div
+              className="fixed inset-0 z-30 bg-black/35 lg:hidden"
+              onClick={() => setLeftOpen(false)}
+              aria-hidden="true"
+            />
+            <aside className="fixed inset-x-0 bottom-0 top-auto z-40 flex max-h-[82vh] w-full shrink-0 flex-col rounded-t-2xl border-t border-[#DCDCDC] bg-white shadow-2xl md:inset-y-0 md:left-0 md:right-auto md:max-h-none md:w-[300px] md:rounded-none md:border-r md:border-t-0 lg:static lg:z-auto lg:w-[276px] lg:shadow-none">
+              <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-[#D4D4D4] md:hidden" aria-hidden="true" />
+              <div className="flex items-center justify-between border-b border-[#EFEFEF] px-4 py-2.5 lg:hidden">
+                <span className="text-[13px] font-semibold text-[#1A1A1A]">Sections &amp; Settings</span>
+                <button
+                  type="button"
+                  onClick={() => setLeftOpen(false)}
+                  aria-label="Close sections panel"
+                  className="cursor-pointer rounded-lg p-1.5 text-[#616161] hover:bg-[#F1F1F1]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             <div className="grid grid-cols-2 border-b border-[#EFEFEF] text-[13px] font-semibold">
               <button
                 type="button"
@@ -1657,6 +1680,7 @@ export default function ThemeCustomizerPage() {
               </div>
             )}
           </aside>
+          </>
         )}
 
         {/* CENTER PANEL: Scaled Live Storefront Preview */}
@@ -1686,17 +1710,34 @@ export default function ThemeCustomizerPage() {
 
         {/* RIGHT PANEL: Content | Style | Advanced */}
         {rightOpen && (
-          <aside className="flex w-[344px] shrink-0 flex-col border-l border-[#DCDCDC] bg-white">
-            <div className="border-b border-[#EFEFEF] px-4 py-3">
-              <p className="mb-0.5 truncate text-[10px] font-medium uppercase tracking-[0.06em] text-[#616161]">
-                {activeTemplate ? activeTemplate.name : 'Home page'}
-                {selected ? ` › ${selected.label}` : ''}
-                {selectedBlock ? ` › ${selectedBlock.label}` : ''}
-              </p>
-              <p className="truncate text-[14px] font-semibold text-[#002235]">
-                {selectedBlock ? selectedBlock.label : selected ? selected.label : 'Select a section'}
-              </p>
-            </div>
+          <>
+            <div
+              className="fixed inset-0 z-30 bg-black/35 lg:hidden"
+              onClick={() => setRightOpen(false)}
+              aria-hidden="true"
+            />
+            <aside className="fixed inset-x-0 bottom-0 top-auto z-40 flex max-h-[85vh] w-full shrink-0 flex-col rounded-t-2xl border-t border-[#DCDCDC] bg-white shadow-2xl md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[344px] md:rounded-none md:border-l md:border-t-0 lg:static lg:z-auto lg:shadow-none">
+              <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-[#D4D4D4] md:hidden" aria-hidden="true" />
+              <div className="flex items-start justify-between gap-2 border-b border-[#EFEFEF] px-4 py-3">
+                <div className="min-w-0">
+                  <p className="mb-0.5 truncate text-[10px] font-medium uppercase tracking-[0.06em] text-[#616161]">
+                    {activeTemplate ? activeTemplate.name : 'Home page'}
+                    {selected ? ` › ${selected.label}` : ''}
+                    {selectedBlock ? ` › ${selectedBlock.label}` : ''}
+                  </p>
+                  <p className="truncate text-[14px] font-semibold text-[#002235]">
+                    {selectedBlock ? selectedBlock.label : selected ? selected.label : 'Select a section'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRightOpen(false)}
+                  aria-label="Close inspector panel"
+                  className="shrink-0 cursor-pointer rounded p-1 text-[#616161] hover:bg-[#F1F1F1] lg:hidden"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             <div className="grid h-10 grid-cols-3 border-b border-[#EFEFEF] text-[13px] font-semibold">
               {(['content', 'style', 'advanced'] as const).map((tab) => (
                 <button
@@ -2528,6 +2569,7 @@ export default function ThemeCustomizerPage() {
               </div>
             )}
           </aside>
+          </>
         )}
       </div>
 

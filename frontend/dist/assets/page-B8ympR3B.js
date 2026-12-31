@@ -1,1 +1,0 @@
-import{j as r}from"./index-QGTG1XLO.js";import{P as o}from"./ProductEditorForm-Chos34UG.js";import"./react-vendor-8Y_F44Oa.js";import"./icons-vendor-DBXy7rwI.js";import"./RouteSkeletons-DlXVJTbe.js";import"./HomeSkeletons-C6xdQJEW.js";import"./AdminShell-MWS9YKX6.js";import"./AdminPrimitives-DV9SkpnR.js";function u(){return r.jsx(o,{mode:"create"})}export{u as default};

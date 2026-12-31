@@ -126,6 +126,16 @@ export function AdminShell({
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifs, setNotifs] = useState<NotificationPayload | null>(null);
 
+  // Prevent background scrolling while the mobile/overlay drawer is open
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileOpen]);
+
   // Ctrl+K / Cmd+K global command search
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -135,6 +145,7 @@ export function AdminShell({
       } else if (e.key === 'Escape') {
         setSearchOpen(false);
         setNotifOpen(false);
+        setMobileOpen(false);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -272,10 +283,10 @@ export function AdminShell({
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F1F1F1] font-sans text-[#1A1A1A] print:bg-white">
-      {/* Desktop Collapsible Sidebar (Expanded 240px or Sleek 60px Icon Rail) */}
+    <div className="flex min-h-screen overflow-x-clip bg-[#F1F1F1] font-sans text-[#1A1A1A] print:bg-white">
+      {/* Desktop Collapsible Sidebar (Expanded 240px on lg+, 60px Icon Rail when collapsed) */}
       {sidebarCollapsed ? (
-        <aside className="hidden w-[60px] shrink-0 flex-col border-r border-[#DCDCDC] bg-[#EBEBEB] print:hidden md:sticky md:top-0 md:flex md:h-screen">
+        <aside className="hidden w-[60px] shrink-0 flex-col border-r border-[#DCDCDC] bg-[#EBEBEB] print:hidden lg:sticky lg:top-0 lg:flex lg:h-screen">
           <div className="flex h-14 items-center justify-center border-b border-[#DCDCDC]">
             <button
               type="button"
@@ -341,66 +352,75 @@ export function AdminShell({
           </div>
         </aside>
       ) : (
-        <aside className="hidden w-[240px] shrink-0 border-r border-[#DCDCDC] print:hidden md:sticky md:top-0 md:flex md:h-screen md:flex-col">
+        <aside className="hidden w-[240px] shrink-0 border-r border-[#DCDCDC] print:hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
           {sidebarContent}
         </aside>
       )}
 
-      {/* Expandable Drawer (Mobile + Desktop Icon-Rail Overlay) */}
+      {/* Slide-in Drawer (Mobile/Tablet < lg + Desktop Icon-Rail Overlay) */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex print:hidden">
-          <div className="anim-backdrop flex-1 bg-black/40" onClick={() => setMobileOpen(false)} />
-          <aside className="relative flex w-[260px] flex-col shadow-2xl">
+        <div
+          className="fixed inset-0 z-50 flex print:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Admin navigation"
+        >
+          <aside
+            className="relative flex h-full w-[264px] max-w-[85vw] flex-col border-r border-[#DCDCDC] shadow-2xl"
+            style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+          >
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
               aria-label="Close menu"
-              className="absolute right-3 top-3.5 z-10 cursor-pointer rounded-lg p-1 text-[#4A4A4A] hover:bg-[#DCDCDC]"
+              className="absolute right-3 top-3.5 z-10 cursor-pointer rounded-lg p-1.5 text-[#4A4A4A] hover:bg-[#DCDCDC]"
             >
               <X className="h-5 w-5" />
             </button>
             {sidebarContent}
           </aside>
+          <div className="anim-backdrop flex-1 bg-black/40" onClick={() => setMobileOpen(false)} />
         </div>
       )}
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Sticky Top Bar */}
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-[#E3E3E3] bg-[#1A1A1A] px-4 text-white print:hidden sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              aria-label="Open admin menu"
-              className="text-white/90 md:hidden"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <h1 className="truncate font-sans text-[15px] font-semibold text-white">{title}</h1>
+        <header
+          className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-[#E3E3E3] bg-[#1A1A1A] px-3 py-2 text-white print:hidden sm:flex-nowrap sm:gap-3 sm:px-6 sm:py-0"
+          style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}
+        >
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:flex-initial sm:gap-3">
+            <h1 className="truncate font-sans text-[14px] font-semibold text-white sm:text-[15px]">
+              {title}
+            </h1>
           </div>
 
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="hidden w-full max-w-md cursor-pointer items-center justify-between rounded-lg border border-white/15 bg-[#303030] px-3 py-1.5 text-[12px] text-white/75 transition-colors hover:border-white/30 hover:text-white sm:flex"
+            className="hidden min-w-0 w-full max-w-md cursor-pointer items-center justify-between rounded-lg border border-white/15 bg-[#303030] px-3 py-1.5 text-[12px] text-white/75 transition-colors hover:border-white/30 hover:text-white md:flex"
           >
-            <span className="flex items-center gap-2">
-              <Search className="h-3.5 w-3.5" />
-              Search products, orders, pages…
+            <span className="flex min-w-0 items-center gap-2 truncate">
+              <Search className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Search products, orders, pages…</span>
             </span>
-            <kbd className="rounded border border-white/20 px-1.5 py-0.5 text-[10px] text-white/70">
+            <kbd className="ml-2 shrink-0 rounded border border-white/20 px-1.5 py-0.5 text-[10px] text-white/70">
               Ctrl K
             </kbd>
           </button>
 
-          <div className="flex items-center gap-2">
-            {actions}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {actions && (
+              <div className="flex flex-wrap items-center justify-end gap-1.5 sm:flex-nowrap sm:gap-2">
+                {actions}
+              </div>
+            )}
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Search"
-              className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 sm:hidden"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/80 hover:bg-white/10 md:hidden"
             >
               <Search className="h-4 w-4" />
             </button>
@@ -409,28 +429,28 @@ export function AdminShell({
                 type="button"
                 onClick={() => setNotifOpen((p) => !p)}
                 aria-label="Notifications"
-                className="relative cursor-pointer rounded-lg p-1.5 text-white/85 hover:bg-white/10"
+                className="relative flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/85 hover:bg-white/10"
               >
                 <Bell className="h-4 w-4" />
                 {notifs && notifs.total > 0 && (
-                  <span className="tabular-nums absolute right-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#C5283D] px-1 text-[9px] font-bold text-white">
+                  <span className="tabular-nums absolute right-0 top-0 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#C5283D] px-1 text-[9px] font-bold text-white">
                     {notifs.total > 99 ? '99+' : notifs.total}
                   </span>
                 )}
               </button>
               {notifOpen && (
-                <div className="absolute right-0 top-10 z-40 w-72 rounded-xl border border-[#E3E3E3] bg-white p-2 text-[#1A1A1A] shadow-xl">
+                <div className="fixed left-3 right-3 top-16 z-40 rounded-xl border border-[#E3E3E3] bg-white p-2 text-[#1A1A1A] shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-10 sm:w-72">
                   <p className="px-3 py-1.5 text-[12px] font-semibold">Pending Actions</p>
-                  <div className="divide-y divide-[#F1F1F1]">
+                  <div className="max-h-64 divide-y divide-[#F1F1F1] overflow-y-auto">
                     {(notifs?.items || []).map((n) => (
                       <Link
                         key={n.key}
                         href={n.href}
                         onClick={() => setNotifOpen(false)}
-                        className="flex items-center justify-between px-3 py-2 text-[12px] hover:bg-[#F6F6F7]"
+                        className="flex items-center justify-between gap-2 px-3 py-2 text-[12px] hover:bg-[#F6F6F7]"
                       >
-                        <span className="text-[#4A4A4A]">{n.label}</span>
-                        <span className="tabular-nums rounded-full bg-[#F1F1F1] px-2 py-0.5 font-semibold text-[#1A1A1A]">
+                        <span className="min-w-0 truncate text-[#4A4A4A]">{n.label}</span>
+                        <span className="tabular-nums shrink-0 rounded-full bg-[#F1F1F1] px-2 py-0.5 font-semibold text-[#1A1A1A]">
                           {n.count}
                         </span>
                       </Link>
@@ -442,17 +462,84 @@ export function AdminShell({
           </div>
         </header>
 
-        <main className={`flex-1 ${noPadding ? 'p-0' : 'p-4 print:p-0 sm:p-6'}`}>{children}</main>
+        <main
+          className={`min-w-0 flex-1 ${
+            noPadding
+              ? 'p-0'
+              : 'p-3.5 pb-[calc(5.25rem+env(safe-area-inset-bottom))] print:p-0 sm:p-5 sm:pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:p-6 lg:pb-6'
+          }`}
+        >
+          {children}
+        </main>
       </div>
+
+      {/* Native-Style Mobile Bottom Navigation (hidden on lg+) */}
+      <nav
+        aria-label="Mobile admin navigation"
+        className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#DCDCDC] bg-white/95 backdrop-blur-md print:hidden lg:hidden"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      >
+        <div className="flex h-16 items-stretch justify-around">
+          {([
+            { label: 'Home', href: '/admin', icon: Home, roles: ALL_ROLES },
+            { label: 'Products', href: '/admin/products', icon: Package, roles: ALL_ROLES },
+            { label: 'Orders', href: '/admin/orders', icon: ShoppingBag, roles: ['super_admin', 'order_manager', 'support'] },
+            { label: 'Customers', href: '/admin/customers', icon: Users, roles: ['super_admin', 'order_manager', 'support'] },
+          ] as const)
+            .filter((t) => (t.roles as readonly string[]).includes(admin.role))
+            .map((tab) => {
+              const Icon = tab.icon;
+              const active =
+                tab.href === '/admin'
+                  ? pathname === '/admin'
+                  : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+              return (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium transition-colors active:scale-95 ${
+                    active ? 'text-[#003049]' : 'text-[#616161]'
+                  }`}
+                >
+                  <span
+                    className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                      active ? 'bg-[#003049]/10' : ''
+                    }`}
+                  >
+                    <Icon className={`h-[19px] w-[19px] ${active ? 'stroke-[2.2]' : 'stroke-[1.75]'}`} />
+                  </span>
+                  <span className="truncate">{tab.label}</span>
+                </Link>
+              );
+            })}
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open all admin modules"
+            className={`flex flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium transition-colors active:scale-95 ${
+              mobileOpen ? 'text-[#003049]' : 'text-[#616161]'
+            }`}
+          >
+            <span
+              className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                mobileOpen ? 'bg-[#003049]/10' : ''
+              }`}
+            >
+              <Menu className="h-[19px] w-[19px] stroke-[1.85]" />
+            </span>
+            <span>More</span>
+          </button>
+        </div>
+      </nav>
 
       {/* Global Ctrl+K Command Search Modal */}
       {searchOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 px-4 pt-20"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 px-3 pt-8 sm:px-4 sm:pt-20"
           onClick={() => setSearchOpen(false)}
         >
           <div
-            className="w-full max-w-lg overflow-hidden rounded-xl border border-[#E3E3E3] bg-white shadow-2xl"
+            className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-[#E3E3E3] bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-2 border-b border-[#EFEFEF] px-4 py-3">

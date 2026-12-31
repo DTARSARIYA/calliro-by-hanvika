@@ -689,8 +689,45 @@ export function ProductEditorForm({
               )}
 
               {mode === 'edit' && variants.length > 0 && (
-                <div className="mt-4 overflow-x-auto border-t border-[#EFEFEF] pt-3">
-                  <table className="w-full text-left text-[12px]">
+                <div className="mt-4 border-t border-[#EFEFEF] pt-3">
+                  {/* Mobile Native-App Variant Cards */}
+                  <div className="space-y-2 md:hidden">
+                    {variants.map((v) => (
+                      <div key={v.id} className="space-y-1.5 rounded-lg border border-[#E3E3E3] bg-[#FAFAFA] p-3 text-[12px]">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="tabular-nums truncate font-semibold text-[#1A1A1A]">{v.sku}</p>
+                            <p className="text-[#4A4A4A]">
+                              {v.metalPurity} {v.metalType.replace('_', ' ')}
+                              {v.ringSize ? ` · Size ${v.ringSize}` : ''}
+                            </p>
+                          </div>
+                          {canWrite && (
+                            <button
+                              type="button"
+                              onClick={() => deleteVariant(v.id)}
+                              aria-label={`Delete variant ${v.sku}`}
+                              className="cursor-pointer rounded p-1 text-[#616161] hover:text-[#C5283D]"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#616161]">
+                          <span>
+                            {v.diamondShape || '—'} {v.diamondCarat ? `${v.diamondCarat} ct` : ''}
+                          </span>
+                          <span className="tabular-nums font-medium text-[#1A1A1A]">
+                            {v.baseDiamondPricePaise ? formatInrFromPaise(v.baseDiamondPricePaise) : '—'} · Qty {v.stockQty}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop Table */}
+                  <div className="hidden overflow-x-auto md:block">
+                    <table className="w-full text-left text-[12px]">
                     <thead className="text-[10.5px] uppercase text-[#616161]">
                       <tr>
                         <th className="py-1.5">SKU</th>
@@ -722,13 +759,14 @@ export function ProductEditorForm({
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               )}
             </PolarisCard>
 
             {/* Certifications */}
             <PolarisCard title="Jewellery Certifications & Hallmark">
-              <div className="flex flex-wrap items-center gap-5 text-[13px]">
+              <div className="flex flex-wrap items-center gap-4 text-[13px] sm:gap-5">
                 <label className="flex cursor-pointer items-center gap-2">
                   <input type="checkbox" checked={form.hasIgiCert} onChange={(e) => updateField('hasIgiCert', e.target.checked)} />
                   <span>IGI Certified</span>
@@ -741,7 +779,7 @@ export function ProductEditorForm({
                   value={form.bisHallmarkCode}
                   onChange={(e) => updateField('bisHallmarkCode', e.target.value)}
                   placeholder="BIS HUID / Hallmark Code (if verified)"
-                  className="flex-1 rounded-lg border border-[#D4D4D4] px-3 py-1.5 text-[12.5px]"
+                  className="w-full rounded-lg border border-[#D4D4D4] px-3 py-2 text-[12.5px] sm:flex-1 sm:py-1.5"
                 />
               </div>
             </PolarisCard>

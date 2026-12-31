@@ -36,7 +36,41 @@ export default function AdminCustomersPage() {
           placeholder="Search customer name, email, or phone..."
           className="w-full max-w-sm rounded-sm border border-hairline bg-surface px-3 py-2 text-xs"
         />
-        <div className="overflow-x-auto rounded-sm border border-hairline bg-surface">
+        {/* Mobile Native-App Customer Cards */}
+        <div className="space-y-2.5 md:hidden">
+          {rows.length === 0 ? (
+            <div className="rounded-xl border border-hairline bg-surface px-4 py-8 text-center text-xs text-stone">
+              No customers found.
+            </div>
+          ) : (
+            rows.map((c) => (
+              <div
+                key={c.id}
+                className="space-y-2 rounded-xl border border-hairline bg-surface p-4"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-[13.5px] font-semibold text-ink">
+                      {c.fullName || 'Unnamed Customer'}
+                    </p>
+                    <p className="mt-0.5 truncate text-[12px] text-stone">{c.email || 'No email'}</p>
+                    {c.phone && <p className="text-[12px] text-stone">{c.phone}</p>}
+                  </div>
+                  <Badge tone={c.isActive ? 'sage' : 'crimson'}>
+                    {c.isActive ? 'Active' : 'Disabled'}
+                  </Badge>
+                </div>
+                <div className="flex items-center justify-between border-t border-hairline pt-2 text-[12px]">
+                  <span className="text-stone">Total Orders</span>
+                  <span className="tabular-nums font-semibold text-ink">{c.orderCount}</span>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto rounded-sm border border-hairline bg-surface md:block">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-hairline bg-ivory text-[10px] uppercase tracking-[0.12em] text-stone">
               <tr>

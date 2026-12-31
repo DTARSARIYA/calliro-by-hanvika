@@ -23,10 +23,10 @@ export function PolarisCard({
 }) {
   return (
     <section
-      className={`rounded-xl border border-[#E3E3E3] bg-white shadow-[0_1px_0_rgba(26,26,26,0.04)] ${className}`}
+      className={`min-w-0 rounded-xl border border-[#E3E3E3] bg-white shadow-[0_1px_0_rgba(26,26,26,0.04)] ${className}`}
     >
       {(title || action) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFEFEF] px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#EFEFEF] px-4 py-3 sm:gap-3 sm:px-5 sm:py-3.5">
           <div className="min-w-0">
             {title && (
               <h2 className="font-sans text-[14px] font-semibold text-[#1A1A1A]">{title}</h2>
@@ -35,10 +35,10 @@ export function PolarisCard({
               <p className="mt-0.5 font-sans text-[12px] text-[#616161]">{description}</p>
             )}
           </div>
-          {action && <div className="shrink-0">{action}</div>}
+          {action && <div className="flex max-w-full flex-wrap items-center gap-2">{action}</div>}
         </div>
       )}
-      <div className={padding ? 'p-5' : ''}>{children}</div>
+      <div className={padding ? 'p-4 sm:p-5' : ''}>{children}</div>
     </section>
   );
 }
@@ -142,9 +142,9 @@ export function SaveBar({
 }) {
   if (!dirty) return null;
   return (
-    <div className="sticky top-14 z-30 -mx-4 mb-4 flex items-center justify-between gap-3 border-b border-[#303030] bg-[#1A1A1A] px-4 py-2.5 text-white shadow-md sm:-mx-6 sm:px-6">
-      <p className="font-sans text-[13px] font-medium">{message}</p>
-      <div className="flex items-center gap-2">
+    <div className="sticky top-14 z-30 -mx-3.5 mb-4 flex flex-wrap items-center justify-between gap-2.5 border-b border-[#303030] bg-[#1A1A1A] px-3.5 py-2.5 text-white shadow-md sm:-mx-5 sm:flex-nowrap sm:gap-3 sm:px-5 lg:-mx-6 lg:px-6">
+      <p className="min-w-0 font-sans text-[12.5px] font-medium sm:text-[13px]">{message}</p>
+      <div className="flex shrink-0 items-center gap-2">
         <button
           type="button"
           onClick={onDiscard}
@@ -199,18 +199,18 @@ export function ConfirmDialog({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-md rounded-xl border border-[#E3E3E3] bg-white p-5 shadow-xl"
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl border border-[#E3E3E3] bg-white p-4 shadow-xl sm:p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <h3 className="font-sans text-[16px] font-semibold text-[#1A1A1A]">{title}</h3>
         <p className="mt-2 font-sans text-[13px] leading-relaxed text-[#616161]">{description}</p>
-        <div className="mt-5 flex justify-end gap-2">
+        <div className="mt-5 flex flex-wrap-reverse justify-end gap-2 sm:flex-nowrap">
           <PolarisButton variant="secondary" onClick={onCancel} disabled={busy}>
             Cancel
           </PolarisButton>
@@ -377,7 +377,7 @@ export function MediaPickerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       onClick={onClose}
@@ -386,14 +386,14 @@ export function MediaPickerModal({
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
-        className={`flex max-h-[88vh] w-full max-w-3xl flex-col rounded-xl border bg-white shadow-2xl transition-colors ${
+        className={`flex max-h-[92vh] w-full max-w-3xl flex-col rounded-t-2xl border bg-white shadow-2xl transition-colors sm:max-h-[88vh] sm:rounded-xl ${
           dragging ? 'border-2 border-dashed border-[#1A1A1A] ring-4 ring-[#1A1A1A]/10' : 'border-[#E3E3E3]'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#EFEFEF] px-5 py-3.5">
-          <div>
+        <div className="flex items-center justify-between gap-2 border-b border-[#EFEFEF] px-4 py-3 sm:px-5 sm:py-3.5">
+          <div className="min-w-0">
             <h3 className="font-sans text-[15px] font-semibold text-[#1A1A1A]">Select Media</h3>
             <p className="font-sans text-[11.5px] text-[#616161]">
               Upload from your device, drag &amp; drop, or pick from the library.
@@ -403,14 +403,14 @@ export function MediaPickerModal({
             type="button"
             onClick={onClose}
             aria-label="Close media picker"
-            className="cursor-pointer rounded-lg p-1.5 text-[#616161] hover:bg-[#F1F1F1]"
+            className="shrink-0 cursor-pointer rounded-lg p-1.5 text-[#616161] hover:bg-[#F1F1F1]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="no-scrollbar flex-1 space-y-4 overflow-y-auto p-5">
+        <div className="no-scrollbar flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
           {error && (
             <div className="rounded-lg border border-[#C5283D]/25 bg-[#FEE8EB] px-3.5 py-2 font-sans text-[12px] text-[#8E1F2E]">
               {error}
@@ -516,7 +516,7 @@ export function MediaPickerModal({
               />
             </label>
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4">
               {Array.from({ length: uploadingCount }).map((_, idx) => (
                 <div
                   key={`uploading-${idx}`}
@@ -588,7 +588,10 @@ export function MediaPickerModal({
         </div>
 
         {/* Sticky Footer */}
-        <div className="flex items-center justify-between border-t border-[#EFEFEF] px-5 py-3">
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EFEFEF] px-4 py-3 sm:px-5"
+          style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+        >
           <span className="hidden font-sans text-[11.5px] text-[#616161] sm:inline">
             {assets.length} file{assets.length === 1 ? '' : 's'} in library
           </span>

@@ -249,8 +249,78 @@ export default function AdminProductsPage() {
             </div>
           )}
 
-          {/* Products Table */}
-          <div className="overflow-x-auto">
+          {/* Mobile Native-App Product Cards */}
+          <div className="divide-y divide-[#EFEFEF] md:hidden">
+            {products.map((p) => (
+              <div
+                key={p.id}
+                onClick={() => navigate(`/admin/products/${p.id}`)}
+                className="cursor-pointer space-y-3 p-4 transition-colors active:bg-[#F6F6F7]"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E3E3E3] bg-[#F7F5F2]">
+                    {p.primaryImageUrl ? (
+                      <img src={p.primaryImageUrl} alt={p.name} className="h-full w-full object-cover" />
+                    ) : (
+                      <Gem className="h-5 w-5 text-[#8A8A8A]" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-2 text-[13.5px] font-semibold leading-snug text-[#1A1A1A]">
+                      {p.name}
+                    </p>
+                    <p className="mt-0.5 truncate text-[11px] text-[#616161]">
+                      {p.defaultSku || p.slug} · {p.categoryName}
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                      <span className="tabular-nums text-[13.5px] font-semibold text-[#1A1A1A]">
+                        {p.displayPricePaise ? formatInrFromPaise(p.displayPricePaise) : 'Pending'}
+                      </span>
+                      <StatusPill status={p.status} />
+                    </div>
+                  </div>
+                </div>
+                <div
+                  className="flex items-center justify-between gap-2 border-t border-[#F4F4F4] pt-2.5 text-[12px]"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <span className={`tabular-nums ${p.totalStock <= 0 ? 'font-medium text-[#8E1F2E]' : 'text-[#4A4A4A]'}`}>
+                    {p.totalStock} in stock · {p.variantCount} var
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <Link href={`/admin/products/${p.id}`} className="font-semibold text-[#003049]">
+                      Edit
+                    </Link>
+                    <Link href={`/products/${p.slug}`} className="text-[#616161]">
+                      Preview
+                    </Link>
+                    {canDelete && (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(p)}
+                        aria-label={`Delete ${p.name}`}
+                        className="cursor-pointer p-1 text-[#616161] hover:text-[#C5283D]"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+            {products.length === 0 && (
+              <div className="px-4 py-12 text-center">
+                <Gem className="mx-auto h-7 w-7 text-[#8A8A8A]" />
+                <p className="mt-2 text-[13px] font-medium text-[#1A1A1A]">No products found</p>
+                <p className="mt-0.5 text-[12px] text-[#616161]">
+                  {canWrite ? 'Tap Add Product to create your first listing.' : 'Try adjusting your filters.'}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Desktop Products Table */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[780px] text-left text-[12.5px]">
               <thead className="border-b border-[#EFEFEF] bg-[#FAFAFA] text-[11px] font-semibold uppercase tracking-[0.04em] text-[#616161]">
                 <tr>

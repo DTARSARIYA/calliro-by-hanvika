@@ -102,7 +102,58 @@ export default function AdminBlogIndexPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Native-App Article Cards */}
+        <div className="divide-y divide-[#EFEFEF] md:hidden">
+          {filtered.map((p) => {
+            const mins = Math.max(1, Math.round((p.bodyHtml || '').replace(/<[^>]+>/g, ' ').trim().split(/\s+/).filter(Boolean).length / 180));
+            return (
+              <div
+                key={p.id}
+                onClick={() => navigate(`/admin/blog/${p.id}`)}
+                className="cursor-pointer space-y-2.5 p-4 active:bg-[#F6F6F7]"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#E3E3E3] bg-[#F7F5F2]">
+                    {p.coverImageUrl ? (
+                      <img src={p.coverImageUrl} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <ImageIcon className="h-4 w-4 text-[#8A8A8A]" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-2 text-[13.5px] font-semibold text-[#1A1A1A]">{p.title}</p>
+                    <p className="mt-0.5 truncate text-[11px] text-[#616161]">
+                      {p.category} · {mins} min · {p.authorName}
+                    </p>
+                  </div>
+                </div>
+                <div
+                  className="flex items-center justify-between gap-2 pt-0.5 text-[12px]"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <StatusPill status={p.status} />
+                  <div className="flex items-center gap-3">
+                    <Link href={`/admin/blog/${p.id}`} className="font-semibold text-[#003049]">Edit</Link>
+                    {p.status === 'published' && (
+                      <a href={`/style-guide/${p.slug}`} target="_blank" rel="noopener noreferrer" className="text-[#616161]">View</a>
+                    )}
+                    {canDelete && (
+                      <button type="button" onClick={() => setDeleteId(p.id)} className="cursor-pointer p-1 text-[#616161] hover:text-[#C5283D]">
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+          {filtered.length === 0 && (
+            <div className="px-4 py-10 text-center text-[13px] text-[#616161]">No articles match your filter.</div>
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[780px] text-left text-[12.5px]">
             <thead className="border-b border-[#EFEFEF] bg-[#FAFAFA] text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#616161]">
               <tr>

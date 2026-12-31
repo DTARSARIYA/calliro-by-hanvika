@@ -99,7 +99,52 @@ export default function AdminPagesIndexPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Native-App Page Cards */}
+        <div className="divide-y divide-[#EFEFEF] md:hidden">
+          {filtered.map((p) => {
+            const liveUrl = p.template === 'policy' ? `/policies/${p.slug}` : `/pages/${p.slug}`;
+            return (
+              <div
+                key={p.id}
+                onClick={() => navigate(`/admin/pages/${p.id}`)}
+                className="cursor-pointer space-y-2 p-4 active:bg-[#F6F6F7]"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-[13.5px] font-semibold text-[#1A1A1A]">{p.title}</p>
+                    <p className="mt-0.5 truncate text-[11px] text-[#616161]">{liveUrl}</p>
+                  </div>
+                  <StatusPill status={p.status} />
+                </div>
+                <div
+                  className="flex items-center justify-between gap-2 pt-1 text-[12px]"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <span className="text-[11px] text-[#8A8A8A]">
+                    {p.updatedAt ? new Date(p.updatedAt).toLocaleDateString('en-IN') : '—'}
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <Link href={`/admin/pages/${p.id}`} className="font-semibold text-[#003049]">Edit</Link>
+                    {p.status === 'published' && (
+                      <a href={liveUrl} target="_blank" rel="noopener noreferrer" className="text-[#616161]">View</a>
+                    )}
+                    {canDelete && (
+                      <button type="button" onClick={() => setDeleteId(p.id)} className="cursor-pointer p-1 text-[#616161] hover:text-[#C5283D]">
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+          {filtered.length === 0 && (
+            <div className="px-4 py-10 text-center text-[13px] text-[#616161]">No pages match your filter.</div>
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[680px] text-left text-[12.5px]">
             <thead className="border-b border-[#EFEFEF] bg-[#FAFAFA] text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#616161]">
               <tr>

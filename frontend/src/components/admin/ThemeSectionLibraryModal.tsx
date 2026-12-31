@@ -164,15 +164,15 @@ export function ThemeSectionLibraryModal({
       role="dialog"
       aria-modal="true"
       aria-label="Add section"
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-[120] flex items-end justify-center bg-black/40 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex h-[480px] max-h-[88vh] w-full max-w-[700px] overflow-hidden rounded-xl border border-[#DBE2E6] bg-white shadow-2xl"
+        className="flex h-[90vh] max-h-[90vh] w-full max-w-[700px] flex-col overflow-hidden rounded-t-2xl border border-[#DBE2E6] bg-white shadow-2xl sm:h-[480px] sm:max-h-[88vh] sm:flex-row sm:rounded-xl"
       >
         {/* Left column: Search + Tabs + Scrollable Section List */}
-        <div className="flex w-[260px] shrink-0 flex-col border-r border-[#DBE2E6] bg-white">
+        <div className="flex max-h-[50%] w-full shrink-0 flex-col border-b border-[#DBE2E6] bg-white sm:max-h-none sm:w-[260px] sm:border-b-0 sm:border-r">
           <div className="border-b border-[#DBE2E6] p-3">
             <div className="flex items-center gap-2 rounded-md border border-[#2563EB] bg-white px-2.5 py-1.5 shadow-xs">
               <Search className="h-3.5 w-3.5 text-[#527283]" />
