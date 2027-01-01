@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { MessageSquare, Search, User, UserCheck, X } from 'lucide-react';
+import { ArrowRight, Gem, MessageSquare, Search, User, UserCheck, X } from 'lucide-react';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { PolarisCard, StatusPill } from '@/components/admin/AdminPrimitives';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, resolveMediaUrl } from '@/lib/api';
+import { formatInrFromPaise } from '@/lib/format';
 import { useAdminAuth } from '@/context/AdminAuthContext';
 
 interface ConciergeSessionRow {
@@ -22,10 +23,20 @@ interface ConciergeSessionRow {
   updatedAt: string;
 }
 
+interface SuggestedProduct {
+  id: number;
+  name: string;
+  slug: string;
+  categoryName?: string;
+  pricePaise?: number | null;
+  imageUrl?: string | null;
+}
+
 interface ConciergeMessageRow {
   id: number;
   role: 'user' | 'assistant';
   content: string;
+  products?: SuggestedProduct[];
   createdAt: string;
 }
 
@@ -222,7 +233,12 @@ export default function AdminConciergeLogsPage() {
                         {r.detectedNeed || 'General Inquiry'}
                       </td>
                       <td className="px-3 py-3 text-[#616161]">
-                        {r.detectedLanguage || 'English'} · {r.mode === 'ai' ? 'AI' : 'Fallback'}
+                        {r.detectedLanguage || 'English'} ·{' '}
+                        {r.mode === 'ai'
+                          ? 'AI'
+                          : r.mode === 'quick_reply'
+                            ? 'Quick Reply'
+                            : 'Fallback'}
                       </td>
                       <td className="tabular-nums px-3 py-3 text-center text-[#303030]">
                         {r.messageCount}
@@ -293,6 +309,48 @@ export default function AdminConciergeLogsPage() {
                     >
                       {m.content}
                     </div>
+                    {m.role === 'assistant' && m.products && m.products.length > 0 && (
+                      <div className="mt-2 w-full max-w-[85%] space-y-1.5">
+                        <p className="px-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-[#616161]">
+                          Suggested Products ({m.products.length})
+                        </p>
+                        {m.products.map((p) => {
+                          const imgSrc = p.imageUrl ? resolveMediaUrl(p.imageUrl) : null;
+                          return (
+                            <a
+                              key={p.id}
+                              href={`/products/${p.slug}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center gap-2.5 rounded-xl border border-[#E3E3E3] bg-white p-2 transition-colors hover:border-[#003049]/40"
+                            >
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#F6F6F7]">
+                                {imgSrc ? (
+                                  <img
+                                    src={imgSrc}
+                                    alt={p.name}
+                                    loading="lazy"
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  <Gem className="h-4 w-4 text-[#8A8A8A]" />
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-[12px] font-semibold text-[#1A1A1A]">
+                                  {p.name}
+                                </p>
+                                <p className="truncate text-[11px] text-[#616161]">
+                                  {p.categoryName || 'Fine Jewellery'}
+                                  {p.pricePaise ? ` · ${formatInrFromPaise(p.pricePaise)}` : ''}
+                                </p>
+                              </div>
+                              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#8A8A8A]" />
+                            </a>
+                          );
+                        })}
+                      </div>
+                    )}
                     <span className="mt-1 px-1 text-[10px] text-[#8A8A8A]">
                       {m.role === 'user' ? 'Shopper' : 'Concierge'} ·{' '}
                       {m.createdAt ? new Date(m.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : ''}

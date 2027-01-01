@@ -93,7 +93,7 @@ const COMPARISON_ROWS = [
   },
   {
     feature: 'Value & Price Transparency',
-    lab: 'Significant value advantage with itemized INR breakup',
+    lab: 'Significant value advantage with itemized INR breakdown',
     mined: 'Substantially higher cost for comparable grade',
   },
   {
@@ -1423,6 +1423,48 @@ function RelatedCollectionSpotlight({
   );
 }
 
+function AnimatedInrPrice({ paise }: { paise: number }) {
+  const [displayPaise, setDisplayPaise] = useState(paise);
+  const prevPaiseRef = useRef(paise);
+
+  useEffect(() => {
+    const start = prevPaiseRef.current;
+    const end = paise;
+    prevPaiseRef.current = end;
+
+    if (
+      start === end ||
+      typeof window === 'undefined' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      setDisplayPaise(end);
+      return;
+    }
+
+    const duration = 420;
+    const t0 = performance.now();
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - t0) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplayPaise(Math.round(start + (end - start) * eased));
+      if (progress < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        setDisplayPaise(end);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [paise]);
+
+  return <span className="tabular-nums">{formatInrFromPaise(displayPaise)}</span>;
+}
+
 export function PdpView({
   product,
   themeSection,
@@ -2266,7 +2308,7 @@ export function PdpView({
                   <div>
                     <div className="flex flex-wrap items-baseline gap-2.5">
                       <p className="tabular-nums font-sans text-[28px] font-semibold leading-none text-[#002235]">
-                        {formatInrFromPaise(priceBreakup!.finalTotalPaise)}
+                        <AnimatedInrPrice paise={priceBreakup!.finalTotalPaise!} />
                       </p>
                       {hasRealDiscount && (
                         <>
@@ -2292,7 +2334,7 @@ export function PdpView({
                     }}
                     className="cursor-pointer border-b border-[#003049]/60 pb-0.5 font-sans text-[11.5px] font-medium text-[#003049] hover:border-[#002235] hover:text-[#002235]"
                   >
-                    See Price Breakup ↓
+                    See Price Breakdown ↓
                   </button>
                 </div>
               ) : (
@@ -2658,7 +2700,7 @@ export function PdpView({
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-secondary)] text-[var(--color-primary)]">
                     <IndianRupee className="h-3.5 w-3.5 stroke-[1.5]" />
                   </span>
-                  <span>Transparent INR Breakup</span>
+                  <span>Transparent INR Breakdown</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-secondary)] text-[var(--color-primary)]">
@@ -2712,10 +2754,10 @@ export function PdpView({
       {/* 3. BELOW-THE-FOLD: Style 4 — Balanced Solid White Bento (Full-Width Primary Band) */}
       <div className="relative left-1/2 w-screen -translate-x-1/2 overflow-x-clip bg-[var(--color-primary)]">
         <div className="mx-auto max-w-[1440px] space-y-6 px-6 py-12 sm:px-10 sm:py-16 lg:px-12 xl:px-16">
-          {/* Top Tier: Left Tall Card (Product Details) + Right Two Stacked Cards */}
-          <section className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-[1.1fr_0.9fr]">
-            {/* Left Tall Card: Product Details */}
-            <div className="flex h-full flex-col rounded-2xl border border-white/80 bg-white shadow-lg shadow-black/15">
+          {/* Top Tier: Left Card (Product Details) + Right Two Stacked Cards (auto-height when collapsed) */}
+          <section className="grid grid-cols-1 items-start gap-6 md:grid-cols-[1.1fr_0.9fr]">
+            {/* Left Card: Product Details */}
+            <div className="flex flex-col rounded-2xl border border-white/80 bg-white shadow-lg shadow-black/15">
               <button
                 type="button"
                 onClick={() => setOpenDetails((v) => !v)}
@@ -2780,12 +2822,12 @@ export function PdpView({
               </AccordionBody>
             </div>
 
-            {/* Right Column: Two Stacked White Cards Matching Left Height */}
-            <div className="flex h-full flex-col gap-6">
-              {/* Top Right Card: Price & Tax Breakup */}
+            {/* Right Column: Two Stacked White Cards */}
+            <div className="flex flex-col gap-6">
+              {/* Top Right Card: Price & Tax Breakdown */}
               <div
                 ref={breakupRef}
-                className="flex flex-1 flex-col rounded-2xl border border-white/80 bg-white shadow-lg shadow-black/15"
+                className="flex flex-col rounded-2xl border border-white/80 bg-white shadow-lg shadow-black/15"
               >
                 <button
                   type="button"
@@ -2794,7 +2836,7 @@ export function PdpView({
                   className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-5 text-left sm:px-7"
                 >
                   <h2 className="font-display text-2xl font-normal text-[var(--color-primary)]">
-                    Price &amp; Tax Breakup
+                    Price &amp; Tax Breakdown
                   </h2>
                   <ChevronDown
                     className={`h-4 w-4 shrink-0 text-[var(--color-primary)] opacity-60 transition-transform duration-200 ${breakupOpen ? 'rotate-180' : ''
@@ -2874,7 +2916,7 @@ export function PdpView({
               </div>
 
               {/* Bottom Right Card: Certified Quality & Hallmarking */}
-              <div className="flex flex-1 flex-col rounded-2xl border border-white/80 bg-white shadow-lg shadow-black/15">
+              <div className="flex flex-col rounded-2xl border border-white/80 bg-white shadow-lg shadow-black/15">
                 <button
                   type="button"
                   onClick={() => setOpenCertAcc((v) => !v)}
@@ -2919,7 +2961,7 @@ export function PdpView({
                       </p>
                     )}
                     <Link
-                      href="/certificates"
+                      href="/account/certificates"
                       className="inline-block w-fit font-medium text-[var(--color-primary)] underline decoration-slate-300 underline-offset-4 transition-colors hover:decoration-current"
                     >
                       View Sample Certificate Guide →
@@ -3277,60 +3319,68 @@ export function PdpView({
         <RecentlyViewed currentSlug={product.slug} />
       </div>
 
-      {/* 11. Sticky Bottom Buy Bar (Desktop & Mobile) */}
+      {/* 11. Animated Floating Sticky Buy Dock (Expands on Hover, Icon Actions) */}
       {showStickyBar && isCalculated && (
         <div
-          className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#DBE2E6] bg-white/96 px-4 py-2.5 shadow-sm backdrop-blur-sm"
-          style={{ paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom))' }}
+          className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4"
+          style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         >
-          <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              {product.images[0]?.url && (
-                <img
-                  src={resolveMediaUrl(product.images[0].url)}
-                  alt={displayTitle}
-                  className="hidden h-11 w-11 shrink-0 rounded-[4px] bg-[#FFFFFF] object-cover sm:block"
-                />
-              )}
-              <div className="min-w-0">
-                <p className="truncate font-sans text-xs font-medium text-[#002235]">
+          <div className="group pointer-events-auto flex max-w-[calc(100vw-5.5rem)] items-center gap-3 rounded-full border border-[color:var(--color-hairline)] bg-white/95 py-2 pl-2 pr-2 shadow-xl shadow-black/15 backdrop-blur-md transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:gap-4 hover:py-3 hover:pl-3.5 hover:pr-3.5 hover:shadow-2xl hover:shadow-black/25 motion-reduce:transition-none sm:max-w-[680px]">
+            {product.images[0]?.url && (
+              <img
+                src={resolveMediaUrl(product.images[0].url)}
+                alt={displayTitle}
+                className="h-10 w-10 shrink-0 rounded-full border border-[color:var(--color-hairline)] bg-white object-cover transition-all duration-300 group-hover:h-12 group-hover:w-12 motion-reduce:transition-none"
+              />
+            )}
+
+            {/* Expandable Title & Variant Subtitle (revealed smoothly on hover/focus) */}
+            <div className="hidden grid-cols-[0fr] transition-[grid-template-columns,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:grid-cols-[1fr] group-hover:opacity-100 group-focus-within:grid-cols-[1fr] group-focus-within:opacity-100 motion-reduce:transition-none sm:grid sm:opacity-0">
+              <div className="min-w-0 overflow-hidden pr-3">
+                <p className="truncate whitespace-nowrap font-sans text-[13.5px] font-semibold text-[var(--color-primary)]">
                   {displayTitle}
                 </p>
-                <p className="truncate font-sans text-[11px] text-[#527283]">
+                <p className="truncate whitespace-nowrap font-sans text-[11.5px] text-[var(--color-primary)]/65">
                   {selectedVariant
-                    ? `${selectedVariant.metalPurity} ${formatMetalType(selectedVariant.metalType)}${selectedVariant.ringSize ? ` · Size ${selectedVariant.ringSize}` : ''
-                    }`
+                    ? `${selectedVariant.metalPurity} ${formatMetalType(selectedVariant.metalType)}${
+                        selectedVariant.ringSize ? ` · Size ${selectedVariant.ringSize}` : ''
+                      }`
                     : ''}
                 </p>
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-              <span className="tabular-nums font-sans text-sm font-semibold text-[#002235] sm:text-base">
-                {formatInrFromPaise(priceBreakup!.finalTotalPaise)}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                className="hidden cursor-pointer sm:inline-flex"
+            <span className="tabular-nums shrink-0 pl-1 font-sans text-sm font-semibold text-[var(--color-primary)] transition-all duration-300 group-hover:text-[17px] sm:text-[15px] motion-reduce:transition-none">
+              <AnimatedInrPrice paise={priceBreakup!.finalTotalPaise!} />
+            </span>
+
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                title={addedFeedback ? 'Added to Bag' : addToBagLabel}
+                aria-label={addedFeedback ? 'Added to Bag' : addToBagLabel}
                 disabled={!selectedVariant || adding || buyingNow || isOutOfStock}
                 onClick={handleAddToBag}
+                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--color-primary)]/25 bg-white text-[var(--color-primary)] transition-all duration-200 hover:scale-105 hover:border-[var(--color-primary)] hover:bg-[var(--color-primary)]/5 disabled:cursor-not-allowed disabled:opacity-45 group-hover:h-11 group-hover:w-11 motion-reduce:transition-none"
               >
-                {addedFeedback
-                  ? 'Added to Bag'
-                  : adding
-                    ? 'Adding…'
-                    : addToBagLabel}
-              </Button>
+                {addedFeedback ? (
+                  <Check className="h-[18px] w-[18px] stroke-[2.2]" />
+                ) : (
+                  <ShoppingBag className="h-[18px] w-[18px] stroke-[1.8]" />
+                )}
+              </button>
+
               {showBuyNow && (
-                <Button
-                  variant="primary"
-                  size="sm"
+                <button
+                  type="button"
+                  title={isOutOfStock ? 'Sold Out' : buyingNow ? 'Starting…' : buyNowLabel}
+                  aria-label={isOutOfStock ? 'Sold Out' : buyingNow ? 'Starting…' : buyNowLabel}
                   disabled={!selectedVariant || adding || buyingNow || isOutOfStock}
                   onClick={handleBuyNow}
+                  className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[var(--color-primary)] text-white shadow-sm transition-all duration-200 hover:scale-105 hover:opacity-92 disabled:cursor-not-allowed disabled:opacity-45 group-hover:h-11 group-hover:w-11 motion-reduce:transition-none"
                 >
-                  {isOutOfStock ? 'Sold Out' : buyingNow ? 'Starting…' : buyNowLabel}
-                </Button>
+                  <ArrowUpRight className="h-[18px] w-[18px] stroke-[2]" />
+                </button>
               )}
             </div>
           </div>

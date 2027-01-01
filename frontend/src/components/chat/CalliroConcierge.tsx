@@ -105,7 +105,7 @@ const QUICK_REPLY_ANSWERS: Record<string, ConciergeReply> = {
   'shipping & delivery': {
     text: 'We offer free, fully insured delivery across serviceable Indian pincodes in tamper-evident packaging. Ready-to-ship pieces dispatch faster; made-to-order designs are crafted carefully before shipment.',
     links: [
-      { label: 'View Shipping Policy', href: '/policies/shipping-policy' },
+      { label: 'View Shipping Policy', href: '/policies/shipping' },
       { label: 'Track an Order', href: '/track-order' },
     ],
   },
@@ -212,15 +212,29 @@ export async function sendConciergeMessage(
   const trimmed = input.trim();
   const normalized = trimmed.toLowerCase();
 
-  // 1. Exact quick-reply pills / direct policy triggers (zero API cost)
-  if (QUICK_REPLY_ANSWERS[normalized]) {
-    return QUICK_REPLY_ANSWERS[normalized];
-  }
-  if (/^(shipping|delivery|returns|refund|exchange|ring size|track order|order status)$/.test(normalized)) {
-    if (/shipping|delivery/.test(normalized)) return QUICK_REPLY_ANSWERS['shipping & delivery'];
-    if (/return|refund|exchange/.test(normalized)) return QUICK_REPLY_ANSWERS['15-day returns'];
-    if (/ring size/.test(normalized)) return QUICK_REPLY_ANSWERS['ring size guide'];
-    return QUICK_REPLY_ANSWERS['track order'];
+  // 1. Exact quick-reply pills / direct policy triggers (zero Gemini API cost, still logged to Admin!)
+  const instantReply =
+    QUICK_REPLY_ANSWERS[normalized] ||
+    (/^(shipping|delivery)$/.test(normalized) ? QUICK_REPLY_ANSWERS['shipping & delivery'] : null) ||
+    (/^(returns|refund|exchange)$/.test(normalized) ? QUICK_REPLY_ANSWERS['15-day returns'] : null) ||
+    (/^ring size$/.test(normalized) ? QUICK_REPLY_ANSWERS['ring size guide'] : null) ||
+    (/^(track order|order status)$/.test(normalized) ? QUICK_REPLY_ANSWERS['track order'] : null);
+
+  if (instantReply) {
+    const logHeaders: Record<string, string> = {};
+    if (options?.sessionId) logHeaders['x-concierge-session-id'] = options.sessionId;
+    if (options?.token) logHeaders.Authorization = `Bearer ${options.token}`;
+    apiFetch('/concierge/log', {
+      method: 'POST',
+      headers: logHeaders,
+      body: JSON.stringify({
+        message: trimmed,
+        reply: instantReply.text,
+        sessionId: options?.sessionId,
+        need: trimmed,
+      }),
+    }).catch(() => {});
+    return instantReply;
   }
 
   // 2. Call Phase 2 backend AI Jewellery Stylist endpoint (grounded in live catalog + 3-msg guest gate)
@@ -624,7 +638,23 @@ export function CalliroConcierge() {
                             <button
                               key={lk.label}
                               type="button"
-                              onClick={() => setSizeGuideOpen(true)}
+                              onClick={() => {
+                                setSizeGuideOpen(true);
+                                const logHeaders: Record<string, string> = {
+                                  'x-concierge-session-id': sessionId,
+                                };
+                                if (token) logHeaders.Authorization = `Bearer ${token}`;
+                                apiFetch('/concierge/log', {
+                                  method: 'POST',
+                                  headers: logHeaders,
+                                  body: JSON.stringify({
+                                    message: 'Opened Ring Size Guide Chart',
+                                    reply: 'Displayed interactive Indian Ring Size Guide (Visual Match).',
+                                    sessionId,
+                                    need: 'Ring Size Guide',
+                                  }),
+                                }).catch(() => {});
+                              }}
                               className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[var(--color-primary)] bg-[var(--color-primary)] px-3 py-1 font-sans text-[11.5px] font-medium text-white transition-opacity hover:opacity-90"
                             >
                               {lk.label}

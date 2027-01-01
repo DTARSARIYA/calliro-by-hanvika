@@ -44,10 +44,16 @@ async function ensureConciergeTables(db) {
           session_id TEXT NOT NULL,
           role TEXT NOT NULL,
           content TEXT NOT NULL,
+          products_json TEXT,
           created_at TEXT NOT NULL DEFAULT (datetime('now')),
           FOREIGN KEY (session_id) REFERENCES concierge_sessions(session_id) ON DELETE CASCADE
         );
       `);
+      try {
+        await db.exec('ALTER TABLE concierge_logs ADD COLUMN products_json TEXT;');
+      } catch {
+        // Column already exists
+      }
       await db.exec(`
         CREATE INDEX IF NOT EXISTS idx_concierge_logs_session
         ON concierge_logs(session_id, id);
@@ -614,8 +620,8 @@ router.post('/concierge/chat', conciergeLimiter, async (req, res) => {
         .prepare('INSERT INTO concierge_logs (session_id, role, content) VALUES (?, ?, ?)')
         .run(sessionId, 'user', message);
       await db
-        .prepare('INSERT INTO concierge_logs (session_id, role, content) VALUES (?, ?, ?)')
-        .run(sessionId, 'assistant', finalReply);
+        .prepare('INSERT INTO concierge_logs (session_id, role, content, products_json) VALUES (?, ?, ?, ?)')
+        .run(sessionId, 'assistant', finalReply, products.length > 0 ? JSON.stringify(products) : null);
     } catch (logErr) {
       console.warn(`[Calliro Concierge] log persist warning: ${logErr?.message || 'unknown'}`);
     }
@@ -645,6 +651,120 @@ router.post('/concierge/chat', conciergeLimiter, async (req, res) => {
         reason: 'server_error',
       },
     });
+  }
+});
+
+// Zero-cost event logger for client-side quick-reply selections & modal opens
+// so Admin Concierge Logs captures 100% of shopper interactions (never calls Gemini).
+const quickLogSchema = z.object({
+  message: z.string().trim().min(1).max(800),
+  reply: z.string().trim().max(2000).optional().default(''),
+  sessionId: z.string().trim().min(4).max(120).optional(),
+  need: z.string().trim().max(200).optional(),
+});
+
+router.post('/concierge/log', conciergeLimiter, async (req, res) => {
+  const parsed = quickLogSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({
+      success: false,
+      error: { code: 'INVALID_REQUEST', message: 'Invalid log payload.' },
+    });
+  }
+
+  try {
+    const db = getDb();
+    await ensureConciergeTables(db);
+    const customer = await resolveOptionalCustomer(req, db);
+    const sessionId = sanitizeSessionId(
+      req.headers['x-concierge-session-id'] || parsed.data.sessionId
+    );
+
+    const existing = await db
+      .prepare('SELECT session_id, guest_message_count, message_count FROM concierge_sessions WHERE session_id = ? LIMIT 1')
+      .get(sessionId);
+
+    const nextGuestCount = Number(existing?.guest_message_count || 0) + (customer ? 0 : 1);
+    const nextMsgCount = Number(existing?.message_count || 0) + 1;
+    const detectedNeed = parsed.data.need || extractNeedSummary(parsed.data.message, null);
+    const targetLanguage = detectTargetLanguage(parsed.data.message);
+
+    if (existing) {
+      await db
+        .prepare(
+          `UPDATE concierge_sessions
+           SET user_id = COALESCE(?, user_id),
+               customer_name = COALESCE(?, customer_name),
+               customer_email = COALESCE(?, customer_email),
+               customer_phone = COALESCE(?, customer_phone),
+               is_guest = ?,
+               guest_message_count = ?,
+               message_count = ?,
+               last_query = ?,
+               detected_language = ?,
+               detected_need = ?,
+               mode = 'quick_reply',
+               updated_at = datetime('now')
+           WHERE session_id = ?`
+        )
+        .run(
+          customer?.id ?? null,
+          customer?.name ?? null,
+          customer?.email ?? null,
+          customer?.phone ?? null,
+          customer ? 0 : 1,
+          nextGuestCount,
+          nextMsgCount,
+          parsed.data.message,
+          targetLanguage,
+          detectedNeed,
+          sessionId
+        );
+    } else {
+      await db
+        .prepare(
+          `INSERT INTO concierge_sessions (
+             session_id, user_id, customer_name, customer_email, customer_phone,
+             is_guest, guest_message_count, message_count, last_query,
+             detected_language, detected_need, mode
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'quick_reply')`
+        )
+        .run(
+          sessionId,
+          customer?.id ?? null,
+          customer?.name ?? null,
+          customer?.email ?? null,
+          customer?.phone ?? null,
+          customer ? 0 : 1,
+          nextGuestCount,
+          nextMsgCount,
+          parsed.data.message,
+          targetLanguage,
+          detectedNeed
+        );
+    }
+
+    await db
+      .prepare('INSERT INTO concierge_logs (session_id, role, content) VALUES (?, ?, ?)')
+      .run(sessionId, 'user', parsed.data.message);
+    if (parsed.data.reply) {
+      await db
+        .prepare('INSERT INTO concierge_logs (session_id, role, content) VALUES (?, ?, ?)')
+        .run(sessionId, 'assistant', parsed.data.reply);
+    }
+
+    return res.json({
+      success: true,
+      data: {
+        sessionId,
+        isGuest: !customer,
+        guestMessagesUsed: nextGuestCount,
+        guestLimit: GUEST_MESSAGE_LIMIT,
+      },
+    });
+  } catch (err) {
+    console.warn(`[Calliro Concierge] quick log warning: ${err?.message || 'unknown'}`);
+    return res.json({ success: true, data: { logged: false } });
   }
 });
 
@@ -750,18 +870,37 @@ router.get('/admin/concierge/logs/:sessionId', requireAdminAuth, async (req, res
 
     const messages = await db
       .prepare(
-        `SELECT id, role, content, created_at AS createdAt
+        `SELECT id, role, content, products_json AS productsJson, created_at AS createdAt
          FROM concierge_logs
          WHERE session_id = ?
          ORDER BY id ASC`
       )
       .all(sessionId);
 
+    const parsedMessages = (messages || []).map((m) => {
+      let products = [];
+      if (m.productsJson) {
+        try {
+          const arr = JSON.parse(m.productsJson);
+          if (Array.isArray(arr)) products = arr;
+        } catch {
+          products = [];
+        }
+      }
+      return {
+        id: m.id,
+        role: m.role,
+        content: m.content,
+        products,
+        createdAt: m.createdAt,
+      };
+    });
+
     return res.json({
       success: true,
       data: {
         session: { ...session, isGuest: Boolean(session.isGuest) },
-        messages: messages || [],
+        messages: parsedMessages,
       },
     });
   } catch (err) {

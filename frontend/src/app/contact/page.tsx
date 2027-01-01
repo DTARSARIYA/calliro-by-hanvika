@@ -117,7 +117,7 @@ export default function ContactPage() {
                       <a
                         href={`https://wa.me/${whatsapp.replace(/[^0-9]/g, '')}`}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="flex items-center gap-2 hover:underline"
                       >
                         <MessageCircle className="h-4 w-4 shrink-0" />
