@@ -12,12 +12,14 @@ import Link from '@/compat/link';
 import { apiFetch, resolveMediaUrl } from '@/lib/api';
 import { formatInrFromPaise } from '@/lib/format';
 import { useCmsBootstrap } from '@/context/CmsBootstrapContext';
+import { IndianRingSizeGuideModal } from '@/components/ui/IndianRingSizeGuideModal';
 import type { ProductListItem } from '@/types';
 
 export interface ConciergeLink {
   label: string;
   href: string;
   external?: boolean;
+  action?: 'ring_size_guide';
 }
 
 export interface ConciergeProductCard {
@@ -78,8 +80,9 @@ const QUICK_REPLY_ANSWERS: Record<string, ConciergeReply> = {
     ],
   },
   'ring size guide': {
-    text: 'Indian ring sizes are measured by inner diameter (e.g., Size 08 ≈ 15.3 mm, Size 10 ≈ 15.9 mm, Size 12 ≈ 16.5 mm, Size 14 ≈ 17.2 mm, Size 16 ≈ 17.8 mm). Open any ring page to view the full size chart.',
+    text: 'Indian ring sizes are measured by inner diameter (e.g., Size 08 ≈ 15.3 mm, Size 10 ≈ 15.9 mm, Size 12 ≈ 16.5 mm, Size 14 ≈ 17.2 mm, Size 16 ≈ 17.8 mm). Tap below to open the full Indian Ring Size Guide chart.',
     links: [
+      { label: 'Open Ring Size Guide', href: '#ring-size-guide', action: 'ring_size_guide' },
       { label: 'Browse Rings', href: '/jewelry/engagement-rings' },
       { label: 'Custom Ring Studio', href: '/custom-ring-builder' },
     ],
@@ -288,6 +291,7 @@ export function CalliroConcierge() {
   const { pathname } = useLocation();
   const { publicSettings } = useCmsBootstrap();
   const [open, setOpen] = useState(false);
+  const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>(createInitialMessages);
@@ -495,7 +499,16 @@ export function CalliroConcierge() {
                     {msg.links && msg.links.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {msg.links.map((lk) =>
-                          lk.external ? (
+                          lk.action === 'ring_size_guide' ? (
+                            <button
+                              key={lk.label}
+                              type="button"
+                              onClick={() => setSizeGuideOpen(true)}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[var(--color-primary)] bg-[var(--color-primary)] px-3 py-1 font-sans text-[11.5px] font-medium text-white transition-opacity hover:opacity-90"
+                            >
+                              {lk.label}
+                            </button>
+                          ) : lk.external ? (
                             <a
                               key={lk.href}
                               href={lk.href}
@@ -577,6 +590,12 @@ export function CalliroConcierge() {
           </section>
         </>
       )}
+
+      {/* Indian Ring Size Guide Modal with Interactive Virtual Ring Sizer */}
+      <IndianRingSizeGuideModal
+        open={sizeGuideOpen}
+        onClose={() => setSizeGuideOpen(false)}
+      />
     </>
   );
 }
