@@ -160,6 +160,7 @@ const addItemSchema = z.object({
   productId: z.number().int().positive(),
   variantId: z.number().int().positive(),
   quantity: z.number().int().min(1).max(10).default(1),
+  engravingText: z.string().trim().max(18).optional().nullable().default(''),
 });
 
 const updateItemSchema = z.object({
@@ -190,19 +191,27 @@ export async function mergeGuestCartIntoCustomer(db, rawGuestToken, customerId) 
         .get(ins.lastInsertRowid);
     }
 
-    const guestItems = await db.prepare('SELECT product_id, variant_id, quantity FROM cart_items WHERE cart_id = ?').all(guestCart.id);
+    const guestItems = await db
+      .prepare('SELECT product_id, variant_id, COALESCE(engraving_text, \'\') AS engraving_text, quantity FROM cart_items WHERE cart_id = ?')
+      .all(guestCart.id);
 
     const upsertItem = db.prepare(
-      `INSERT INTO cart_items (cart_id, product_id, variant_id, quantity)
-       VALUES (?, ?, ?, ?)
-       ON CONFLICT(cart_id, variant_id) DO UPDATE SET
+      `INSERT INTO cart_items (cart_id, product_id, variant_id, engraving_text, quantity)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(cart_id, variant_id, engraving_text) DO UPDATE SET
          quantity = MIN(10, cart_items.quantity + excluded.quantity),
          updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
     );
 
     let mergedCount = 0;
     for (const item of guestItems) {
-      await upsertItem.run(userCart.id, item.product_id, item.variant_id, item.quantity);
+      await upsertItem.run(
+        userCart.id,
+        item.product_id,
+        item.variant_id,
+        item.engraving_text || '',
+        item.quantity
+      );
       mergedCount += 1;
     }
 
@@ -241,7 +250,8 @@ router.get('/cart', async (req, res) => {
 
 router.post('/cart/items', requireCustomerAuth, validate({ body: addItemSchema }), async (req, res, next) => {
   const db = getDb();
-  const { productId, variantId, quantity } = req.body;
+  const { productId, variantId, quantity, engravingText } = req.body;
+  const normalizedEngraving = String(engravingText || '').trim().slice(0, 18);
 
   const variant = await db.prepare(
     `SELECT v.*, p.is_demo, p.status AS product_status
@@ -260,12 +270,12 @@ router.post('/cart/items', requireCustomerAuth, validate({ body: addItemSchema }
 
   const cart = await getOrCreateCart(db, req);
   await db.prepare(
-    `INSERT INTO cart_items (cart_id, product_id, variant_id, quantity)
-     VALUES (?, ?, ?, ?)
-     ON CONFLICT(cart_id, variant_id) DO UPDATE SET
+    `INSERT INTO cart_items (cart_id, product_id, variant_id, engraving_text, quantity)
+     VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(cart_id, variant_id, engraving_text) DO UPDATE SET
        quantity = MIN(10, cart_items.quantity + excluded.quantity),
        updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
-  ).run(cart.id, productId, variantId, quantity);
+  ).run(cart.id, productId, variantId, normalizedEngraving, quantity);
 
   return sendSuccess(res, await serializeCart(db, cart), undefined, 201);
 });

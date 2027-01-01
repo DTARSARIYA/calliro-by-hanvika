@@ -133,6 +133,7 @@ export default function App() {
             <Route path="/jewelry/:category" element={<CategoryPage />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/products/:slug" element={<ProductDetailPage />} />
+            <Route path="/product/:categoryId/:productId/:slug" element={<ProductDetailPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/cart" element={<CartPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />

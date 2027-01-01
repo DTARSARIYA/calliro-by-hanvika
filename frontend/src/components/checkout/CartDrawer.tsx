@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Link from '@/compat/link';
-import { Minus, Plus, Trash2, X } from 'lucide-react';
+import { Gem, Minus, Plus, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
+import { resolveMediaUrl } from '@/lib/api';
 import { formatInrFromPaise, formatMetalType } from '@/lib/format';
 import { buttonClasses } from '@/components/ui/Button';
 
@@ -78,8 +79,24 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
             </div>
           ) : (
             <ul className="divide-y divide-[var(--color-hairline)]">
-              {cart.items.map((item) => (
-                <li key={item.cartItemId} className="flex items-start justify-between gap-3 py-4">
+              {cart.items.map((item) => {
+                const imgSrc = resolveMediaUrl(item.imageUrl);
+                const unitPrice =
+                  item.unitPricePaise ??
+                  (item.lineTotalPaise && item.quantity > 0
+                    ? Math.round(item.lineTotalPaise / item.quantity)
+                    : null);
+                return (
+                <li key={item.cartItemId} className="flex items-start gap-3 py-4">
+                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded-[8px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)]">
+                    {imgSrc ? (
+                      <img src={imgSrc} alt={item.title} className="h-full w-full object-cover object-center" />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-[#003049]/40">
+                        <Gem className="h-5 w-5 stroke-[1.2]" />
+                      </div>
+                    )}
+                  </div>
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/products/${item.slug}`}
@@ -88,19 +105,28 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
                     >
                       {item.title}
                     </Link>
-                    <p className="mt-0.5 font-sans text-[11.5px] text-[#527283]">
-                      {item.metalPurity} {formatMetalType(item.metalType)}
+                    <p className="mt-0.5 font-sans text-[11px] text-[#527283]">
+                      {item.metalPurity}
+                      {!/^(platinum|silver)$/i.test(String(item.metalPurity || '').trim())
+                        ? ` · ${formatMetalType(item.metalType)}`
+                        : ''}
                       {item.ringSize ? ` · Size ${item.ringSize}` : ''}
                     </p>
+                    {item.engravingText && (
+                      <p className="mt-0.5 font-sans text-[10.5px] font-medium text-[#003049]">
+                        Engraving: &ldquo;{item.engravingText}&rdquo;
+                      </p>
+                    )}
 
-                    <div className="mt-2.5 flex items-center justify-between gap-3">
+                    <div className="mt-2.5 flex items-center justify-between gap-2">
                       {/* Quantity − / + */}
                       <div className="inline-flex items-center rounded-full border border-[var(--color-hairline)] bg-[var(--color-surface-soft)]">
                         <button
                           type="button"
-                          onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)}
+                          disabled={item.quantity <= 1}
+                          onClick={() => updateQuantity(item.cartItemId, Math.max(1, item.quantity - 1))}
                           aria-label={`Decrease quantity of ${item.title}`}
-                          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#003049] hover:bg-white"
+                          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#003049] hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <Minus className="h-3 w-3" />
                         </button>
@@ -117,11 +143,18 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
                         </button>
                       </div>
 
-                      <span className="tabular-nums font-sans text-sm font-bold text-[#000000]">
-                        {item.lineTotalPaise && item.lineTotalPaise > 0
-                          ? formatInrFromPaise(item.lineTotalPaise)
-                          : 'Price on request'}
-                      </span>
+                      <div className="text-right">
+                        <span className="tabular-nums block font-sans text-sm font-bold text-[#000000]">
+                          {item.lineTotalPaise && item.lineTotalPaise > 0
+                            ? formatInrFromPaise(item.lineTotalPaise)
+                            : 'Price on request'}
+                        </span>
+                        {item.quantity > 1 && unitPrice && (
+                          <span className="tabular-nums block font-sans text-[10px] text-[#527283]">
+                            {formatInrFromPaise(unitPrice)} each
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -134,7 +167,8 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </div>

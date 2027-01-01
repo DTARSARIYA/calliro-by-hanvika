@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import Link from '@/compat/link';
-import { BadgeCheck, LockKeyhole, PackageCheck, RefreshCw, ShieldCheck, Trash2, X } from 'lucide-react';
+import { BadgeCheck, Gem, LockKeyhole, PackageCheck, RefreshCw, ShieldCheck, Trash2, X } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
+import { resolveMediaUrl } from '@/lib/api';
 import { formatInrFromPaise, formatMetalType } from '@/lib/format';
 import { TemplateRenderer } from '@/components/theme/TemplateRenderer';
 import { useThemeTemplate } from '@/lib/useThemeTemplate';
@@ -64,34 +65,107 @@ export default function CartPage() {
           ) : (
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
               <div className="space-y-4 lg:col-span-2">
-                {cart.items.map((item) => (
-                  <div key={item.cartItemId} className="flex flex-col justify-between gap-4 border-b border-hairline py-5 sm:flex-row sm:items-center">
-                    <div>
-                      <Link href={`/products/${item.slug}`} className="font-display text-2xl text-ink hover:text-champagne-dark">
-                        {item.title}
-                      </Link>
-                      <p className="mt-1 text-xs text-stone">
-                        {item.metalPurity} {formatMetalType(item.metalType)}
-                        {item.ringSize ? ` • Size ${item.ringSize}` : ''} • SKU: {item.sku}
-                      </p>
-                      {item.isDemo && <div className="mt-2"><Badge tone="amber">DEMO DATA • Blocked from checkout</Badge></div>}
+                {cart.items.map((item) => {
+                  const imgSrc = resolveMediaUrl(item.imageUrl);
+                  const unitPrice =
+                    item.unitPricePaise ??
+                    (item.lineTotalPaise && item.quantity > 0
+                      ? Math.round(item.lineTotalPaise / item.quantity)
+                      : null);
+                  return (
+                    <div
+                      key={item.cartItemId}
+                      className="flex flex-col justify-between gap-4 border-b border-hairline py-5 sm:flex-row sm:items-start"
+                    >
+                      <div className="flex min-w-0 flex-1 gap-4">
+                        <div className="h-20 w-20 shrink-0 overflow-hidden rounded-[10px] border border-hairline bg-[var(--color-surface-soft)] sm:h-24 sm:w-24">
+                          {imgSrc ? (
+                            <img
+                              src={imgSrc}
+                              alt={item.title}
+                              className="h-full w-full object-cover object-center"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center text-[#003049]/40">
+                              <Gem className="h-6 w-6 stroke-[1.2]" />
+                            </div>
+                          )}
+                        </div>
+                        <div className="min-w-0 space-y-1">
+                          <Link
+                            href={`/products/${item.slug}`}
+                            className="line-clamp-2 font-display text-xl leading-snug text-ink hover:text-[#003049] sm:text-2xl"
+                          >
+                            {item.title}
+                          </Link>
+                          <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-stone">
+                            <span>
+                              Metal Type: <strong className="font-medium text-ink">{item.metalPurity}</strong>
+                            </span>
+                            {!/^(platinum|silver)$/i.test(String(item.metalPurity || '').trim()) && (
+                              <span>
+                                Metal Color:{' '}
+                                <strong className="font-medium text-ink">{formatMetalType(item.metalType)}</strong>
+                              </span>
+                            )}
+                            {item.ringSize && (
+                              <span>
+                                Size: <strong className="font-medium text-ink">{item.ringSize}</strong>
+                              </span>
+                            )}
+                          </div>
+                          {item.engravingText && (
+                            <p className="inline-flex items-center rounded-full border border-[#003049]/15 bg-[var(--color-surface-soft)] px-2.5 py-0.5 text-[11px] text-[#003049]">
+                              Engraving: &ldquo;{item.engravingText}&rdquo;
+                            </p>
+                          )}
+                          <p className="text-[11px] text-stone">
+                            SKU: {item.sku}
+                            {unitPrice ? ` • Unit Price: ${formatInrFromPaise(unitPrice)}` : ''}
+                          </p>
+                          {item.isDemo && (
+                            <div className="pt-1">
+                              <Badge tone="amber">DEMO DATA • Blocked from checkout</Badge>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center justify-between gap-4 sm:flex-col sm:items-end">
+                        <div className="text-right">
+                          <p className="tabular-nums text-sm font-bold text-ink">
+                            {item.lineTotalPaise && item.lineTotalPaise > 0
+                              ? formatInrFromPaise(item.lineTotalPaise)
+                              : 'Price on request'}
+                          </p>
+                          {item.quantity > 1 && unitPrice && (
+                            <p className="tabular-nums text-[10.5px] text-stone">
+                              {formatInrFromPaise(unitPrice)} × {item.quantity}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <select
+                            value={item.quantity}
+                            onChange={(e) => updateQuantity(item.cartItemId, Number(e.target.value))}
+                            className="cursor-pointer rounded-sm border border-hairline bg-white px-2.5 py-1.5 text-xs"
+                          >
+                            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                              <option key={n} value={n}>Qty {n}</option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => removeItem(item.cartItemId)}
+                            aria-label="Remove item"
+                            className="cursor-pointer text-stone transition-colors hover:text-crimson"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-4">
-                      <select
-                        value={item.quantity}
-                        onChange={(e) => updateQuantity(item.cartItemId, Number(e.target.value))}
-                        className="rounded-sm border border-hairline bg-ivory px-2.5 py-1.5 text-xs"
-                      >
-                        {[1, 2, 3, 4, 5].map((n) => (
-                          <option key={n} value={n}>Qty {n}</option>
-                        ))}
-                      </select>
-                      <button type="button" onClick={() => removeItem(item.cartItemId)} aria-label="Remove item" className="text-stone hover:text-crimson">
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               <aside className="space-y-4 self-start rounded-[12px] border border-[var(--color-hairline)] bg-[var(--color-surface-soft)] p-5 sm:p-6">
