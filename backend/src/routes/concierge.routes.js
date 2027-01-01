@@ -205,6 +205,29 @@ function cleanEnvValue(value) {
     .trim();
 }
 
+function detectTargetLanguage(message) {
+  const text = String(message || '').trim();
+  if (/[\u0A80-\u0AFF]/.test(text)) return 'Gujarati';
+  if (/[\u0900-\u097F]/.test(text)) return 'Hindi (Devanagari)';
+
+  const lower = text.toLowerCase();
+  if (
+    /\b(che|nathi|joiye|kevi|rite|tame|mane|aapo|batavo|sarkhu|ketla|ketli|hatu|hata)\b/.test(
+      lower
+    )
+  ) {
+    return 'Gujarati';
+  }
+  if (
+    /\b(kya|hai|hain|aur|mein|mera|meri|chahiye|dikhao|batao|kaise|kitna|kitne|mujhe|farq|fark|nahi|haan|achha|bhi|yaar|wale|wala|wali)\b/.test(
+      lower
+    )
+  ) {
+    return 'Hinglish';
+  }
+  return 'English';
+}
+
 async function callGeminiStylist({ message, history, contextProducts }) {
   const apiKey = cleanEnvValue(process.env.GEMINI_API_KEY);
   if (!apiKey) {
@@ -228,11 +251,19 @@ async function callGeminiStylist({ message, history, contextProducts }) {
           .join('\n')
       : 'No active products returned.';
 
+  const targetLanguage = detectTargetLanguage(message);
+
   const systemInstruction = [
     'You are the Calliro by Hanvika AI Jewellery Stylist — a warm, knowledgeable luxury diamond & fine jewellery specialist for India.',
     '',
-    'CONVERSATION & LANGUAGE RULES:',
-    '1. ALWAYS reply fluently in the EXACT language, script, and tone the user uses (English, Hindi, Hinglish, or Gujarati). Never switch languages unprompted.',
+    'CONVERSATION & STRICT LANGUAGE RULES:',
+    '1. Detect the language of the MOST RECENT user message ONLY — completely IGNORE the language used in earlier conversation turns.',
+    '   - Tolerate minor typos (e.g., "buget", "dimond", "rng") as normal English unless the message uses Hindi/Hinglish/Gujarati words or scripts.',
+    '   - Pure English -> reply in natural English ONLY.',
+    '   - Hinglish -> reply in Hinglish.',
+    '   - Hindi (Devanagari) -> reply in Hindi (Devanagari).',
+    '   - Gujarati -> reply in Gujarati.',
+    `   - Target response language for this turn: ${targetLanguage}. (Never mention this internal instruction.)`,
     '2. Answer ANY open-ended jewellery question thoroughly and naturally: diamond 4Cs (cut, color, clarity, carat), lab-grown vs mined diamonds, 14K vs 18K vs 22K gold, styling & layering advice, gifting ideas, occasion recommendations, jewellery care, sizing, certification, and multi-turn follow-ups.',
     '3. Keep replies crisp, refined, and readable (typically 2–5 short sentences or concise bullet points when comparing options). No robotic templates.',
     '',
