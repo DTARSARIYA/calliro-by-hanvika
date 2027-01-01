@@ -195,7 +195,7 @@ export function HeroCarousel({
       <section
         aria-busy="true"
         aria-label="Loading hero showcase"
-        className={`relative w-full overflow-hidden border-b border-hairline bg-[#FFFFFF] ${visibilityClass}`}
+        className={`relative w-full overflow-hidden bg-[#FFFFFF] ${visibilityClass}`}
       >
         <div
           className="relative flex min-h-[340px] w-full flex-col justify-center sm:min-h-[460px] lg:min-h-[520px]"
@@ -214,7 +214,7 @@ export function HeroCarousel({
     return (
       <section
         aria-label="Calliro by Hanvika hero showcase"
-        className={`relative w-full overflow-hidden border-b border-hairline bg-[#003049] ${visibilityClass}`}
+        className={`relative w-full overflow-hidden bg-[#003049] ${visibilityClass}`}
         style={{
           backgroundColor: sectionStyle?.backgroundColor || '#003049',
         }}
@@ -264,7 +264,7 @@ export function HeroCarousel({
 
   return (
     <section
-      className={`group relative w-full overflow-hidden border-b border-hairline bg-[#003049] ${visibilityClass}`}
+      className={`group relative w-full overflow-hidden bg-[#003049] ${visibilityClass}`}
       style={{
         backgroundColor: sectionStyle?.backgroundColor || undefined,
       }}

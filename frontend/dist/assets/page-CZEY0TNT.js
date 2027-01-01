@@ -1,0 +1,1 @@
+import{j as o}from"./index-B1ui0QYZ.js";import{B as r}from"./BlogEditorForm-YSKk_u_P.js";import"./react-vendor-8Y_F44Oa.js";import"./icons-vendor-bRwVR48W.js";import"./RouteSkeletons-Bt-fjiRk.js";import"./HomeSkeletons-Bs27_QRh.js";import"./AdminShell-_FX4Ti4K.js";import"./AdminPrimitives-DV6fDREK.js";function d(){return o.jsx(r,{mode:"create"})}export{d as default};

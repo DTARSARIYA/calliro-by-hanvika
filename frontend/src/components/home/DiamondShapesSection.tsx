@@ -452,10 +452,9 @@ export function DiamondShapesSection({
           }}
           className="group flex w-full flex-col items-center gap-3 text-center focus-visible:outline-none"
         >
-          {/* Video wrapper on primary #003049 background (no multiply on dark surface!) */}
+          {/* Transparent video wrapper so section primary background shows straight through */}
           <div
-            style={{ backgroundColor: 'var(--color-primary, #003049)' }}
-            className={`flex aspect-square w-full items-center justify-center overflow-hidden ${
+            className={`flex aspect-square w-full items-center justify-center overflow-hidden bg-transparent ${
               isCarousel ? '' : sizeClass
             }`}
           >
@@ -482,7 +481,7 @@ export function DiamondShapesSection({
                   ? ({ '--shape-scale': videoScale } as React.CSSProperties)
                   : undefined
               }
-              className={`pointer-events-none h-full w-full transition-transform duration-500 ease-out [transform:scale(var(--shape-scale,1))] group-hover:[transform:translateY(-4px)_scale(calc(var(--shape-scale,1)*1.06))] ${
+              className={`pointer-events-none h-full w-full mix-blend-lighten transition-transform duration-500 ease-out [mask-image:radial-gradient(closest-side,black_78%,transparent_100%)] [-webkit-mask-image:radial-gradient(closest-side,black_78%,transparent_100%)] [transform:scale(var(--shape-scale,1))] group-hover:[transform:translateY(-4px)_scale(calc(var(--shape-scale,1)*1.06))] ${
                 tileFit === 'cover' ? 'object-cover' : 'object-contain'
               }`}
             />
@@ -503,8 +502,8 @@ export function DiamondShapesSection({
       data-section-id={themeSection?.id || 'sec-shapes'}
       data-section-type="diamond_shapes"
       data-section-label="Diamond Shapes & Cuts"
-      style={{ backgroundColor: 'var(--color-primary, #003049)' }}
-      className="overflow-x-clip py-14 text-white sm:py-16"
+      style={{ backgroundColor: 'var(--color-primary)' }}
+      className="overflow-x-clip bg-[var(--color-primary)] py-14 text-white sm:py-16"
     >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 md:px-10">
         <div className="mb-9 text-center sm:mb-11">
