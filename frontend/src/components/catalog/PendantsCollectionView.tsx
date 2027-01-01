@@ -55,32 +55,6 @@ const FILTER_GROUPS: FilterGroup[] = [
     options: ['Below ₹25,000', '₹25,000 - ₹50,000', '₹50,000 - ₹1,00,000', 'Above ₹1,00,000'],
   },
   {
-    id: 'productCategory',
-    label: 'Product Category',
-    options: [
-      'Solitaires',
-      'Engagement Rings',
-      'Cocktail Rings',
-      'Earrings',
-      'Necklaces',
-      'Bracelets',
-      'Pendants',
-      'Mangalsutras',
-      "Men's Bands",
-      "Women's Bands",
-    ],
-  },
-  {
-    id: 'subCategory',
-    label: 'Sub-Category',
-    options: ['Solitaire Pendants', 'Everyday Pendants', 'Halo Pendants'],
-  },
-  {
-    id: 'weight',
-    label: 'Weight',
-    options: ['Under 2g', '2g - 5g', 'Above 5g'],
-  },
-  {
     id: 'caratRange',
     label: 'Carat Range',
     options: ['Under 0.5 ct', '0.5 - 1.0 ct', 'Above 1.0 ct'],
@@ -91,24 +65,9 @@ const FILTER_GROUPS: FilterGroup[] = [
     options: ['Round', 'Oval', 'Princess', 'Emerald', 'Pear', 'Cushion', 'Heart', 'Marquise'],
   },
   {
-    id: 'gemstoneShapes',
-    label: 'Gemstone Shapes',
-    options: ['Round', 'Oval', 'Emerald'],
-  },
-  {
     id: 'metalPurity',
     label: 'Metal Purity',
     options: ['14K', '18K', '22K', '9KT'],
-  },
-  {
-    id: 'designType',
-    label: 'Design Type',
-    options: ['Solitaire', 'Halo', 'Minimalist', 'Classic'],
-  },
-  {
-    id: 'finishing',
-    label: 'Finishing',
-    options: ['High Polish', 'Matte', 'Two-Tone'],
   },
 ];
 
@@ -197,16 +156,19 @@ export function PendantsCollectionView({
     emptyHeading?: string;
     emptyCtaLabel?: string;
   };
-  const showBanner = cfg.showBanner !== false;
-  const bannerImageUrl = cfg.bannerImageUrl || bannerSection?.mediaUrl || '/images/calliro/pendants-discount-banner.png';
+  const showBanner = cfg.showBanner !== false && bannerSection?.visible !== false;
+  const bannerImageUrl =
+    cfg.bannerImageUrl?.trim() ||
+    bannerSection?.mediaUrl?.trim() ||
+    '/images/calliro/pendants-discount-banner.png';
   const bannerHeightPx =
-    typeof cfg.bannerHeightPx === 'number' && cfg.bannerHeightPx >= 140
-      ? Math.min(420, cfg.bannerHeightPx)
-      : 210;
+    typeof cfg.bannerHeightPx === 'number' && cfg.bannerHeightPx >= 160
+      ? Math.min(480, cfg.bannerHeightPx)
+      : 240;
   const bannerOverlayOpacity =
     typeof cfg.bannerOverlayOpacity === 'number'
-      ? Math.max(0, Math.min(80, cfg.bannerOverlayOpacity))
-      : 0;
+      ? Math.max(0, Math.min(85, cfg.bannerOverlayOpacity))
+      : 55;
   const bannerAlignCenter = cfg.bannerTextAlign === 'center';
   const desktopColsCls = cfg.desktopCols === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4';
   const mobileColsCls = cfg.mobileCols === 1 ? 'grid-cols-1' : 'grid-cols-2';
@@ -228,10 +190,6 @@ export function PendantsCollectionView({
   const emptyCtaLabel = cfg.emptyCtaLabel || 'Clear All Filters';
 
   const isAllJewellery = !category || category.trim() === '';
-  const resolvedCategoryLabel = isAllJewellery
-    ? ''
-    : categoryName ||
-      category.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
   const displayTitle =
     cfg.bannerHeadingOverride?.trim() ||
@@ -244,7 +202,6 @@ export function PendantsCollectionView({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedFilters, setSelectedFilters] = useState<Record<string, string[]>>(() => ({
-    ...(resolvedCategoryLabel ? { productCategory: [resolvedCategoryLabel] } : {}),
     ...(initialPurity ? { metalPurity: [initialPurity.toUpperCase()] } : {}),
     ...(initialShape ? { diamondShapes: [initialShape] } : {}),
   }));
@@ -259,13 +216,45 @@ export function PendantsCollectionView({
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const filterBarRef = useRef<HTMLDivElement | null>(null);
+  const heroBannerRef = useRef<HTMLElement | null>(null);
+  const heroImgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
-    setSelectedFilters((prev) => ({
-      ...prev,
-      productCategory: resolvedCategoryLabel ? [resolvedCategoryLabel] : [],
-    }));
-  }, [resolvedCategoryLabel]);
+    if (typeof window === 'undefined') return;
+    const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let rafId = 0;
+
+    const applyParallax = () => {
+      rafId = 0;
+      const section = heroBannerRef.current;
+      const img = heroImgRef.current;
+      if (!section || !img || mqReduce.matches) {
+        if (img) img.style.transform = '';
+        return;
+      }
+      const rect = section.getBoundingClientRect();
+      const vh = window.innerHeight || 1;
+      const centerDist = vh * 0.5 - (rect.top + rect.height * 0.5);
+      const maxRange = (vh + rect.height) * 0.5;
+      const normalized = Math.max(-1, Math.min(1, centerDist / Math.max(1, maxRange)));
+      const y = normalized * 14;
+      img.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) scale(1.06)`;
+    };
+
+    const schedule = () => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(applyParallax);
+    };
+
+    applyParallax();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+    };
+  }, [showBanner, bannerImageUrl]);
 
   useEffect(() => {
     let cancelled = false;
@@ -379,44 +368,6 @@ export function PendantsCollectionView({
       });
     }
 
-    const categories = selectedFilters.productCategory || [];
-    if (categories.length > 0) {
-      list = list.filter((p) => {
-        const catName = (p.category?.name || '').toLowerCase();
-        const colName = (p.collection?.name || '').toLowerCase();
-        return categories.some((c) => {
-          const target = c.toLowerCase().replace(/'s/g, '');
-          return catName.includes(target) || colName.includes(target) || target.includes(catName);
-        });
-      });
-    }
-
-    const subCategories = selectedFilters.subCategory || [];
-    if (subCategories.length > 0) {
-      list = list.filter((p) => {
-        const text = getProductSearchText(p);
-        return subCategories.some((sub) => {
-          const keyword = sub.toLowerCase().replace(/pendants?/g, '').trim();
-          return text.includes(sub.toLowerCase()) || (keyword.length > 0 && text.includes(keyword));
-        });
-      });
-    }
-
-    const weights = selectedFilters.weight || [];
-    if (weights.length > 0) {
-      list = list.filter((p) => {
-        const minW = p.weightRange?.min ?? p.defaultVariant?.metalWeightGrams ?? null;
-        const maxW = p.weightRange?.max ?? p.defaultVariant?.metalWeightGrams ?? null;
-        if (minW === null || maxW === null) return false;
-        return weights.some((range) => {
-          if (range === 'Under 2g') return minW < 2;
-          if (range === '2g - 5g') return maxW >= 2 && minW <= 5;
-          if (range === 'Above 5g') return maxW > 5;
-          return true;
-        });
-      });
-    }
-
     const caratRanges = selectedFilters.caratRange || [];
     if (caratRanges.length > 0) {
       list = list.filter((p) => {
@@ -444,14 +395,6 @@ export function PendantsCollectionView({
       });
     }
 
-    const gemShapes = selectedFilters.gemstoneShapes || [];
-    if (gemShapes.length > 0) {
-      list = list.filter((p) => {
-        const text = `${(p.availableShapes || []).join(' ')} ${getProductSearchText(p)}`.toLowerCase();
-        return gemShapes.some((gs) => text.includes(gs.toLowerCase()));
-      });
-    }
-
     const purities = selectedFilters.metalPurity || [];
     if (purities.length > 0) {
       list = list.filter((p) => {
@@ -461,22 +404,6 @@ export function PendantsCollectionView({
           const norm = val.toUpperCase().replace(/KT$/, 'K');
           return available.includes(norm) || defPurity === norm;
         });
-      });
-    }
-
-    const designTypes = selectedFilters.designType || [];
-    if (designTypes.length > 0) {
-      list = list.filter((p) => {
-        const text = getProductSearchText(p);
-        return designTypes.some((dt) => text.includes(dt.toLowerCase()));
-      });
-    }
-
-    const finishings = selectedFilters.finishing || [];
-    if (finishings.length > 0) {
-      list = list.filter((p) => {
-        const text = getProductSearchText(p);
-        return finishings.some((fn) => text.includes(fn.toLowerCase()));
       });
     }
 
@@ -560,9 +487,13 @@ export function PendantsCollectionView({
   const firstRowCards = filteredItems.slice(0, 4);
   const remainingCards = filteredItems.slice(4);
 
-  const bannerHeading = bannerSection?.heading?.trim() || displayTitle;
-  const bannerBody = bannerSection?.body?.trim() || '';
-  const bannerImage = bannerSection?.mediaUrl?.trim() || '/images/calliro/pendants-discount-banner.png';
+  const rawBannerHeading = bannerSection?.heading?.trim() || '';
+  const isGenericSeedHeading = rawBannerHeading.toLowerCase() === 'collection showcase';
+  const bannerHeading =
+    cfg.bannerHeadingOverride?.trim() ||
+    (!isGenericSeedHeading && rawBannerHeading ? rawBannerHeading : displayTitle);
+  const bannerBody = cfg.bannerSubtitle?.trim() || bannerSection?.body?.trim() || '';
+  const bannerImage = bannerImageUrl;
   const bannerBg = bannerSection?.style?.backgroundColor || undefined;
   const bannerHeadingColor = bannerSection?.style?.headingColor || undefined;
 
@@ -711,49 +642,85 @@ export function PendantsCollectionView({
   );
 
   return (
-    <div className="overflow-x-clip bg-[#FFFFFF] font-sans text-[#003049]">
-      {/* 1. Split Collection Hero Banner (directly editable in Theme Customizer) */}
-      {bannerSection?.visible !== false && (
+    <div className="bg-[#FFFFFF] font-sans text-[#003049]">
+      {/* 1. Edge-to-Edge Full-Width Collection Hero Banner with Black Overlay */}
+      {showBanner && (
         <section
+          ref={heroBannerRef}
           data-section-id={bannerSection?.id || 'col-hero'}
           data-section-type={bannerSection?.type || 'editorial_banner'}
           data-section-label={bannerSection?.label || 'Collection Banner'}
-          style={bannerBg ? { backgroundColor: bannerBg } : undefined}
-          className="mb-7 grid overflow-hidden rounded-[12px] border border-[color:var(--color-hairline)] bg-[var(--color-surface-soft)] md:grid-cols-[1.2fr_0.8fr]"
+          style={{
+            minHeight: `${bannerHeightPx}px`,
+            ...(bannerBg ? { backgroundColor: bannerBg } : {}),
+          }}
+          className="group relative left-1/2 -mt-8 mb-7 flex w-screen -translate-x-1/2 items-center overflow-hidden rounded-none bg-black"
         >
-          <div className="flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-10">
+          {/* Full-bleed background image with gentle scroll parallax & slow scale drift */}
+          <div className="pointer-events-none absolute inset-0 overflow-hidden transition-transform duration-[2600ms] ease-out group-hover:scale-[1.04] motion-reduce:transition-none">
+            <img
+              ref={heroImgRef}
+              src={bannerImage}
+              alt={bannerHeading}
+              className="absolute inset-0 h-full w-full object-cover object-center will-change-transform"
+            />
+          </div>
+
+          {/* Configurable black overlay + subtle directional gradient for crisp text contrast */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-black"
+            style={{ opacity: bannerOverlayOpacity / 100 }}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/15 to-transparent"
+          />
+
+          {/* Top hairline accent */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 z-10 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent"
+          />
+
+          {/* Foreground text & trust badges aligned inside normal max-width container */}
+          <div
+            className={`relative z-10 mx-auto flex w-full max-w-7xl flex-col justify-center px-4 py-10 sm:px-6 sm:py-12 lg:px-10 ${
+              bannerAlignCenter ? 'items-center text-center' : 'items-start text-left'
+            }`}
+          >
+            <p className="mb-2.5 text-[11px] font-medium uppercase tracking-[0.22em] text-white/70">
+              {isAllJewellery ? 'Certified Lab-Grown' : 'Collection'}
+            </p>
             <h1
               style={bannerHeadingColor ? { color: bannerHeadingColor } : undefined}
-              className="font-display text-[32px] font-normal leading-tight text-[#003049] sm:text-[40px]"
+              className="font-display text-[32px] font-normal leading-tight text-white sm:text-[40px]"
             >
               {bannerHeading}
             </h1>
             {bannerBody && (
-              <p className="mt-2 max-w-2xl text-[13.5px] leading-relaxed text-[#527283]">
+              <p className="mt-2 max-w-2xl text-[13.5px] leading-relaxed text-white/85">
                 {bannerBody}
               </p>
             )}
-            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-[12.5px] text-[#003049]">
-              <span className="inline-flex items-center gap-2">
-                <Truck className="h-4 w-4 text-[#003049]" />
+            <div
+              className={`mt-5 flex flex-wrap items-center gap-2.5 text-[12px] text-white/95 sm:gap-3 ${
+                bannerAlignCenter ? 'justify-center' : ''
+              }`}
+            >
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 backdrop-blur-sm transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none">
+                <Truck className="h-3.5 w-3.5 text-white" />
                 Free &amp; secure shipping
               </span>
-              <span className="inline-flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-[#003049]" />
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 backdrop-blur-sm transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none">
+                <ShieldCheck className="h-3.5 w-3.5 text-white" />
                 100% value guarantee
               </span>
-              <span className="inline-flex items-center gap-2">
-                <Undo2 className="h-4 w-4 text-[#003049]" />
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 backdrop-blur-sm transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none">
+                <Undo2 className="h-3.5 w-3.5 text-white" />
                 15-day Money Back Guarantee
               </span>
             </div>
-          </div>
-          <div className="relative hidden h-[210px] overflow-hidden md:block">
-            <img
-              src={bannerImage}
-              alt={bannerHeading}
-              className="h-full w-full object-cover object-center"
-            />
           </div>
         </section>
       )}
