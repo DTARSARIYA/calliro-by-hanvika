@@ -67,7 +67,7 @@ function cleanDisplayTitle(name: string): string {
 const SCATTER_SLOTS_BOLD = [
   {
     desktopAspect: 'lg:aspect-[4/5]',
-    mobileImgHeight: 'h-[clamp(146px,21svh,215px)] sm:h-[clamp(190px,24svh,250px)]',
+    mobileImgHeight: 'h-[clamp(200px,28svh,265px)] sm:h-[clamp(220px,28svh,280px)]',
     isTall: true,
     floatCls: 'calliro-card-float-a',
     dur: '6.4s',
@@ -75,7 +75,7 @@ const SCATTER_SLOTS_BOLD = [
   },
   {
     desktopAspect: 'lg:aspect-square',
-    mobileImgHeight: 'h-[clamp(118px,17svh,176px)] sm:h-[clamp(155px,20svh,205px)]',
+    mobileImgHeight: 'h-[clamp(165px,23svh,220px)] sm:h-[clamp(185px,24svh,235px)]',
     isTall: false,
     floatCls: 'calliro-card-float-b',
     dur: '7.1s',
@@ -83,7 +83,7 @@ const SCATTER_SLOTS_BOLD = [
   },
   {
     desktopAspect: 'lg:aspect-[4/5]',
-    mobileImgHeight: 'h-[clamp(146px,21svh,215px)] sm:h-[clamp(190px,24svh,250px)]',
+    mobileImgHeight: 'h-[clamp(200px,28svh,265px)] sm:h-[clamp(220px,28svh,280px)]',
     isTall: true,
     floatCls: 'calliro-card-float-a',
     dur: '5.9s',
@@ -91,7 +91,7 @@ const SCATTER_SLOTS_BOLD = [
   },
   {
     desktopAspect: 'lg:aspect-square',
-    mobileImgHeight: 'h-[clamp(118px,17svh,176px)] sm:h-[clamp(155px,20svh,205px)]',
+    mobileImgHeight: 'h-[clamp(165px,23svh,220px)] sm:h-[clamp(185px,24svh,235px)]',
     isTall: false,
     floatCls: 'calliro-card-float-b',
     dur: '7.5s',
@@ -99,7 +99,7 @@ const SCATTER_SLOTS_BOLD = [
   },
   {
     desktopAspect: 'lg:aspect-[4/5]',
-    mobileImgHeight: 'h-[clamp(146px,21svh,215px)] sm:h-[clamp(190px,24svh,250px)]',
+    mobileImgHeight: 'h-[clamp(200px,28svh,265px)] sm:h-[clamp(220px,28svh,280px)]',
     isTall: true,
     floatCls: 'calliro-card-float-a',
     dur: '6.7s',
@@ -107,7 +107,7 @@ const SCATTER_SLOTS_BOLD = [
   },
   {
     desktopAspect: 'lg:aspect-square',
-    mobileImgHeight: 'h-[clamp(118px,17svh,176px)] sm:h-[clamp(155px,20svh,205px)]',
+    mobileImgHeight: 'h-[clamp(165px,23svh,220px)] sm:h-[clamp(185px,24svh,235px)]',
     isTall: false,
     floatCls: 'calliro-card-float-b',
     dur: '6.1s',
@@ -118,7 +118,7 @@ const SCATTER_SLOTS_BOLD = [
 const SCATTER_SLOTS_SUBTLE = [
   {
     desktopAspect: 'lg:aspect-[4/5]',
-    mobileImgHeight: 'h-[clamp(142px,20svh,205px)] sm:h-[clamp(185px,23svh,240px)]',
+    mobileImgHeight: 'h-[clamp(195px,27svh,255px)] sm:h-[clamp(215px,27svh,270px)]',
     isTall: true,
     floatCls: 'calliro-card-float-a',
     dur: '6.4s',
@@ -126,7 +126,7 @@ const SCATTER_SLOTS_SUBTLE = [
   },
   {
     desktopAspect: 'lg:aspect-[10/11]',
-    mobileImgHeight: 'h-[clamp(126px,18svh,188px)] sm:h-[clamp(165px,21svh,215px)]',
+    mobileImgHeight: 'h-[clamp(172px,24svh,230px)] sm:h-[clamp(192px,24svh,245px)]',
     isTall: false,
     floatCls: 'calliro-card-float-b',
     dur: '7.1s',
@@ -291,7 +291,7 @@ function ScatteredProductCard({
             ? '0 20px 42px rgba(0, 48, 73, 0.16)'
             : '0 10px 28px rgba(0, 48, 73, 0.07)',
         }}
-        className={`flex flex-col border border-[var(--color-hairline)] bg-[#FFFFFF] p-2 transition-[transform,box-shadow] duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003049]/35 lg:p-2.5 ${outerRadius} ${
+        className={`flex flex-col border border-[var(--color-hairline)] bg-[#FFFFFF] p-2.5 transition-[transform,box-shadow] duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003049]/35 lg:p-2.5 ${outerRadius} ${
           floatCls || ''
         }`}
       >
@@ -324,7 +324,7 @@ function ScatteredProductCard({
             disabled={wishBusy}
             aria-label={wishlisted ? `Remove ${title} from wishlist` : `Save ${title} to wishlist`}
             aria-pressed={wishlisted}
-            className="absolute right-2 top-2 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-[#003049]/15 bg-white/92 text-[#003049] backdrop-blur-sm transition-all duration-200 hover:bg-white lg:h-8 lg:w-8 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
+            className="absolute right-2.5 top-2.5 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#003049]/15 bg-white/92 text-[#003049] backdrop-blur-sm transition-all duration-200 hover:bg-white lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
           >
             {wishBusy ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin stroke-[1.75]" />
@@ -339,12 +339,12 @@ function ScatteredProductCard({
         </div>
 
         {/* Readable Title + INR Price + Quick-Add Bag */}
-        <div className="flex flex-1 flex-col px-0.5 pb-0.5 pt-2 sm:px-1 sm:pt-2.5">
-          <h3 className="line-clamp-2 font-sans text-[12px] font-semibold leading-snug text-[#000000] transition-colors group-hover:text-[#003049] sm:text-[13px] lg:text-[13.5px]">
+        <div className="flex flex-1 flex-col px-1 pb-0.5 pt-2.5 sm:px-1 sm:pt-2.5">
+          <h3 className="line-clamp-2 font-sans text-[13.5px] font-semibold leading-snug text-[#000000] transition-colors group-hover:text-[#003049] sm:text-[14px] lg:text-[13.5px]">
             {title}
           </h3>
-          <div className="mt-auto flex items-center justify-between gap-2 pt-1.5 sm:pt-2">
-            <span className="tabular-nums font-sans text-[12.5px] font-bold leading-none text-[#000000] sm:text-[13.5px] lg:text-[14px]">
+          <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+            <span className="tabular-nums font-sans text-[14px] font-bold leading-none text-[#000000] sm:text-[14.5px] lg:text-[14px]">
               {hasPrice ? formatInrFromPaise(pricePaise) : 'Price on request'}
             </span>
             <button
@@ -352,7 +352,7 @@ function ScatteredProductCard({
               onClick={handleQuickAdd}
               disabled={adding}
               aria-label={`Add ${title} to bag`}
-              className={`flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border transition-colors duration-200 lg:h-8 lg:w-8 lg:rounded-[9px] ${
+              className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[9px] border transition-colors duration-200 ${
                 added
                   ? 'border-[#003049] bg-[#FFFFFF] text-[#003049]'
                   : 'border-[#003049] bg-[#003049] text-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#003049]'
@@ -801,7 +801,7 @@ export function PinnedHorizontalProducts({
           {/* TOP BANNER on Mobile/Tablet (<1024px) | LEFT PROMO CARD on Desktop (>=1024px) */}
           <div className="relative w-full shrink-0 lg:w-[30%] xl:w-[31%]">
             <div
-              className={`relative h-[clamp(140px,20svh,200px)] w-full overflow-hidden bg-[#002235] shadow-[0_14px_38px_rgba(0,48,73,0.12)] sm:h-[clamp(172px,22svh,235px)] lg:h-[clamp(440px,62svh,590px)] ${promoCardRadius}`}
+              className={`relative h-[clamp(185px,24svh,240px)] w-full overflow-hidden bg-[#002235] shadow-[0_14px_38px_rgba(0,48,73,0.12)] sm:h-[clamp(210px,25svh,265px)] lg:h-[clamp(440px,62svh,590px)] ${promoCardRadius}`}
             >
               <img
                 src={sideImageUrl}
@@ -815,15 +815,15 @@ export function PinnedHorizontalProducts({
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(0,28,46,0.90)_0%,rgba(0,28,46,0.52)_52%,rgba(0,28,46,0.16)_100%)] lg:bg-[linear-gradient(to_top,rgba(0,28,46,0.88)_0%,rgba(0,28,46,0.38)_46%,transparent_76%)]"
               />
-              <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-5 lg:p-7 xl:p-8">
-                <p className="font-sans text-[10px] font-medium uppercase leading-none tracking-[0.16em] text-white/82 sm:text-[11px]">
+              <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 lg:p-7 xl:p-8">
+                <p className="font-sans text-[10.5px] font-medium uppercase leading-none tracking-[0.16em] text-white/82 sm:text-[11px]">
                   {eyebrow} <span aria-hidden="true">&middot;</span> {pieceCountLabel}
                 </p>
-                <h2 className="mt-1.5 font-display text-[25px] font-normal uppercase leading-[1.02] tracking-[0.025em] text-white sm:mt-2 sm:text-[32px] lg:text-[38px] xl:text-[44px]">
+                <h2 className="mt-1.5 font-display text-[28px] font-normal uppercase leading-[1.02] tracking-[0.025em] text-white sm:mt-2 sm:text-[34px] lg:text-[38px] xl:text-[44px]">
                   {heading}
                 </h2>
                 {subtitle && (
-                  <p className="mt-1.5 max-w-[96%] font-sans text-[11px] leading-snug text-white/88 sm:mt-2 sm:max-w-[82%] sm:text-[13px] sm:leading-relaxed lg:max-w-[300px] lg:text-[13.5px]">
+                  <p className="mt-1.5 max-w-[96%] font-sans text-[12.5px] leading-snug text-white/88 sm:mt-2 sm:max-w-[82%] sm:text-[13.5px] sm:leading-relaxed lg:max-w-[300px] lg:text-[13.5px]">
                     {subtitle}
                   </p>
                 )}
@@ -879,7 +879,7 @@ export function PinnedHorizontalProducts({
                         role="tab"
                         aria-selected={isSelected}
                         onClick={() => handleTabClick(t.slug)}
-                        className={`inline-flex min-h-[34px] shrink-0 cursor-pointer items-end whitespace-nowrap pb-2 pt-1 font-sans text-[12.5px] leading-tight tracking-[0.01em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003049]/30 sm:min-h-[42px] sm:pb-3 sm:text-[14.5px] lg:min-h-[46px] lg:pb-3.5 lg:text-[16px] ${
+                        className={`inline-flex min-h-[38px] shrink-0 cursor-pointer items-end whitespace-nowrap pb-2.5 pt-1 font-sans text-[13.5px] leading-tight tracking-[0.01em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003049]/30 sm:min-h-[42px] sm:pb-3 sm:text-[15px] lg:min-h-[46px] lg:pb-3.5 lg:text-[16px] ${
                           isSelected
                             ? 'font-semibold text-[#003049]'
                             : 'font-medium text-[#003049]/60 hover:text-[#003049]'
@@ -902,7 +902,7 @@ export function PinnedHorizontalProducts({
                     className="pointer-events-none absolute bottom-0 left-0 h-[2.5px] rounded-full bg-[#003049] sm:h-[3px]"
                   />
                 </div>
-                <span className="inline-flex shrink-0 pb-2 font-sans text-[10px] font-medium uppercase tracking-[0.12em] tabular-nums text-[#003049]/60 sm:pb-3 sm:text-[11px] lg:pb-3.5 lg:text-[12px]">
+                <span className="inline-flex shrink-0 pb-2.5 font-sans text-[11px] font-medium uppercase tracking-[0.12em] tabular-nums text-[#003049]/60 sm:pb-3 sm:text-[11px] lg:pb-3.5 lg:text-[12px]">
                   {products.length} {products.length === 1 ? 'PIECE' : 'PIECES'}
                 </span>
               </div>
@@ -919,14 +919,14 @@ export function PinnedHorizontalProducts({
                 {Array.from({ length: 4 }).map((_, idx) => (
                   <div
                     key={idx}
-                    className="w-[clamp(152px,44vw,210px)] shrink-0 rounded-[14px] border border-[var(--color-hairline)] bg-white p-2 sm:w-[215px] lg:w-[250px] lg:p-2.5"
+                    className="w-[clamp(205px,58vw,250px)] shrink-0 rounded-[14px] border border-[var(--color-hairline)] bg-white p-2.5 sm:w-[240px] lg:w-[250px] lg:p-2.5"
                   >
                     <Skeleton
                       rounded="md"
                       className={
                         idx % 2 === 0
-                          ? 'h-[clamp(146px,21svh,215px)] w-full lg:h-auto lg:aspect-[4/5]'
-                          : 'h-[clamp(118px,17svh,176px)] w-full lg:h-auto lg:aspect-square'
+                          ? 'h-[clamp(200px,28svh,265px)] w-full lg:h-auto lg:aspect-[4/5]'
+                          : 'h-[clamp(165px,23svh,220px)] w-full lg:h-auto lg:aspect-square'
                       }
                     />
                     <Skeleton className="mt-2.5 h-3.5 w-3/4" />
@@ -982,7 +982,7 @@ export function PinnedHorizontalProducts({
                           <div
                             key={p.id}
                             data-carousel-card
-                            className={`w-[clamp(152px,44vw,210px)] shrink-0 snap-start sm:w-[215px] md:w-[228px] lg:w-[242px] xl:w-[260px] ${
+                            className={`w-[clamp(205px,58vw,250px)] shrink-0 snap-start sm:w-[240px] md:w-[248px] lg:w-[242px] xl:w-[260px] ${
                               slot.isTall ? 'mt-0' : 'mt-3 sm:mt-4 lg:mt-6'
                             }`}
                           >
@@ -1007,7 +1007,7 @@ export function PinnedHorizontalProducts({
                         <div
                           key={p.id}
                           data-carousel-card
-                          style={{ width: `clamp(156px, 46vw, ${cardWidthPx}px)` }}
+                          style={{ width: `clamp(205px, 58vw, ${cardWidthPx}px)` }}
                           className="shrink-0 snap-start"
                         >
                           <ProductCard
@@ -1052,18 +1052,18 @@ export function PinnedHorizontalProducts({
                       onClick={() => stepCarousel(-1)}
                       disabled={!edgeState.canLeft}
                       aria-label="Previous products"
-                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-[var(--color-hairline)] bg-white text-[#003049] transition-colors hover:border-[#003049] hover:bg-[#003049] hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-[var(--color-hairline)] disabled:hover:bg-white disabled:hover:text-[#003049] lg:h-8 lg:w-8"
+                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[var(--color-hairline)] bg-white text-[#003049] transition-colors hover:border-[#003049] hover:bg-[#003049] hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-[var(--color-hairline)] disabled:hover:bg-white disabled:hover:text-[#003049]"
                     >
-                      <ChevronLeft className="h-3.5 w-3.5 stroke-[1.7] lg:h-4 lg:w-4" />
+                      <ChevronLeft className="h-4 w-4 stroke-[1.7]" />
                     </button>
                     <button
                       type="button"
                       onClick={() => stepCarousel(1)}
                       disabled={!edgeState.canRight}
                       aria-label="Next products"
-                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-[var(--color-hairline)] bg-white text-[#003049] transition-colors hover:border-[#003049] hover:bg-[#003049] hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-[var(--color-hairline)] disabled:hover:bg-white disabled:hover:text-[#003049] lg:h-8 lg:w-8"
+                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[var(--color-hairline)] bg-white text-[#003049] transition-colors hover:border-[#003049] hover:bg-[#003049] hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-[var(--color-hairline)] disabled:hover:bg-white disabled:hover:text-[#003049]"
                     >
-                      <ChevronRight className="h-3.5 w-3.5 stroke-[1.7] lg:h-4 lg:w-4" />
+                      <ChevronRight className="h-4 w-4 stroke-[1.7]" />
                     </button>
                   </div>
                 )}
@@ -1074,7 +1074,7 @@ export function PinnedHorizontalProducts({
                 className={buttonClasses(
                   'primary',
                   'sm',
-                  'shrink-0 whitespace-nowrap !min-h-[34px] !px-3 !py-1.5 !text-[9.5px] sm:!min-h-[38px] sm:!px-5 sm:!py-2 sm:!text-[11px] lg:!px-6'
+                  'shrink-0 whitespace-nowrap !min-h-[38px] !px-4 !py-2 !text-[10.5px] sm:!min-h-[40px] sm:!px-5 sm:!text-[11px] lg:!px-6'
                 )}
               >
                 {ctaLabel}
