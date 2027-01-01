@@ -1311,7 +1311,7 @@ function RelatedCollectionSpotlight({
 
         <div
           onMouseLeave={() => setHoveredIndex(null)}
-          className="grid grid-cols-1 items-stretch gap-5 pt-8 pb-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-7"
+          className="grid grid-cols-1 items-stretch gap-5 pt-8 pb-12 sm:grid-cols-2 lg:grid-cols-4 lg:gap-7"
         >
           {relatedProducts.map((rp, idx) => {
             const title = cleanDisplayTitle(rp.name);
@@ -1326,6 +1326,7 @@ function RelatedCollectionSpotlight({
             const isAdded = addedId === rp.id;
 
             const entranceStart = RELATED_ENTRANCE_POSES[idx % RELATED_ENTRANCE_POSES.length];
+            const isStaggered = idx % 2 === 1;
             const isHovered = hoveredIndex === idx;
             const isDimmed = hoveredIndex !== null && hoveredIndex !== idx;
 
@@ -1336,6 +1337,8 @@ function RelatedCollectionSpotlight({
                   transitionDelay: reducedMotion ? '0ms' : `${(idx % 4) * 100}ms`,
                 }}
                 className={`h-full transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                  isStaggered ? 'lg:mt-8' : 'lg:mb-8'
+                } ${
                   isInView ? 'translate-y-0 scale-100 opacity-100' : entranceStart
                 }`}
               >
