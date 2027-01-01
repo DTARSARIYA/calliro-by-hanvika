@@ -12,12 +12,15 @@ export interface CartItemView {
   slug: string;
   sku: string;
   title: string;
+  imageUrl?: string | null;
   metalPurity: string;
   metalType: string;
   ringSize: string | null;
+  engravingText?: string | null;
   quantity: number;
   isDemo: boolean;
   stockQty: number;
+  unitPricePaise?: number | null;
   lineTotalPaise: number | null;
 }
 
@@ -63,7 +66,13 @@ interface CartContextValue {
   closeCartDrawer: () => void;
   showCartToast: (message: string) => void;
   refreshCart: () => Promise<void>;
-  addItem: (productId: number, variantId: number, quantity?: number) => Promise<void>;
+  addItem: (
+    productId: number,
+    variantId: number,
+    quantity?: number,
+    engravingText?: string,
+    options?: { openDrawer?: boolean }
+  ) => Promise<void>;
   addMultipleToCart: (items: BatchCartItemInput[]) => Promise<BatchCartResult>;
   addCustomItem: (item: {
     title: string;
@@ -181,7 +190,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
     navigate('/login');
   }, [navigate, showCartToast]);
 
-  async function addItem(productId: number, variantId: number, quantity = 1) {
+  async function addItem(
+    productId: number,
+    variantId: number,
+    quantity = 1,
+    engravingText = '',
+    options?: { openDrawer?: boolean }
+  ) {
     if (!token) {
       requireLoginForCart();
       return;
@@ -189,11 +204,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const res = await apiFetch<CartState>('/cart/items', {
       method: 'POST',
       headers: buildHeaders(),
-      body: JSON.stringify({ productId, variantId, quantity }),
+      body: JSON.stringify({
+        productId,
+        variantId,
+        quantity,
+        engravingText: engravingText.trim().slice(0, 18),
+      }),
     });
     applyResponse(res.data);
-    openCartDrawer();
-    showCartToast('Item Added Into Bag');
+    if (options?.openDrawer !== false) {
+      openCartDrawer();
+      showCartToast('Item Added Into Bag');
+    }
   }
 
   /**

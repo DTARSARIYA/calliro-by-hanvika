@@ -29,7 +29,9 @@ export async function buildCheckoutQuote(db, cart, options = {}) {
       `SELECT
          ci.id AS cartItemId,
          ci.quantity,
+         ci.engraving_text AS engravingText,
          p.*,
+         (SELECT url FROM product_images img WHERE img.product_id = p.id ORDER BY img.display_order ASC, img.id ASC LIMIT 1) AS imageUrl,
          v.id AS variant_id,
          v.sku,
          v.metal_type,
@@ -126,13 +128,16 @@ export async function buildCheckoutQuote(db, cart, options = {}) {
       slug: row.slug,
       sku: row.sku,
       title: row.name,
+      imageUrl: row.imageUrl || null,
       metalPurity: row.metal_purity,
       metalType: row.metal_type,
       ringSize: row.ring_size,
+      engravingText: row.engravingText || null,
       quantity: row.quantity,
       isDemo: row.is_demo === 1,
       stockQty: row.stock_qty,
       unitBreakup: breakup,
+      unitPricePaise: breakup.status === 'calculated' ? breakup.finalTotalPaise : null,
       lineTotalPaise:
         breakup.status === 'calculated' ? breakup.finalTotalPaise * row.quantity : null,
     });

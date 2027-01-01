@@ -156,9 +156,8 @@ function AccordionBody({ open, children }: { open: boolean; children: React.Reac
   return (
     <div
       aria-hidden={!open}
-      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none ${
-        open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-      }`}
+      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+        }`}
     >
       <div className="overflow-hidden">{children}</div>
     </div>
@@ -207,13 +206,13 @@ const STEP_SCROLL_WINDOWS: ReadonlyArray<{
   hairline: readonly [number, number];
   connector: readonly [number, number] | null;
 }> = [
-  { content: [0.06, 0.13], hairline: [0.08, 0.14], connector: [0.13, 0.22] },
-  { content: [0.22, 0.29], hairline: [0.24, 0.3], connector: [0.29, 0.38] },
-  { content: [0.38, 0.45], hairline: [0.4, 0.46], connector: [0.45, 0.54] },
-  { content: [0.54, 0.61], hairline: [0.56, 0.62], connector: [0.61, 0.7] },
-  { content: [0.7, 0.77], hairline: [0.72, 0.78], connector: [0.77, 0.86] },
-  { content: [0.86, 0.95], hairline: [0.9, 0.98], connector: null },
-];
+    { content: [0.06, 0.13], hairline: [0.08, 0.14], connector: [0.13, 0.22] },
+    { content: [0.22, 0.29], hairline: [0.24, 0.3], connector: [0.29, 0.38] },
+    { content: [0.38, 0.45], hairline: [0.4, 0.46], connector: [0.45, 0.54] },
+    { content: [0.54, 0.61], hairline: [0.56, 0.62], connector: [0.61, 0.7] },
+    { content: [0.7, 0.77], hairline: [0.72, 0.78], connector: [0.77, 0.86] },
+    { content: [0.86, 0.95], hairline: [0.9, 0.98], connector: null },
+  ];
 
 function smoothSeg(p: number, start: number, end: number): number {
   const t = Math.min(1, Math.max(0, (p - start) / (end - start)));
@@ -587,9 +586,8 @@ function DiamondComparisonSection({
         {/* Eyebrow & Heading */}
         <div
           style={{ transitionDuration: reducedMotion ? '0ms' : '500ms' }}
-          className={`mb-10 transition-[opacity,transform] ease-out sm:mb-12 ${
-            isVisible ? 'translate-y-0 opacity-100' : 'translate-y-2.5 opacity-0'
-          }`}
+          className={`mb-10 transition-[opacity,transform] ease-out sm:mb-12 ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-2.5 opacity-0'
+            }`}
         >
           <p className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.16em] text-white/70">
             Diamond Guide
@@ -615,9 +613,8 @@ function DiamondComparisonSection({
                 ? 'none'
                 : 'opacity 650ms cubic-bezier(0.22, 1, 0.36, 1), transform 650ms cubic-bezier(0.22, 1, 0.36, 1)',
             }}
-            className={`pointer-events-none relative col-start-2 row-start-1 row-end-9 z-0 overflow-hidden rounded-2xl border border-white/80 bg-white shadow-2xl shadow-black/25 ${
-              isVisible ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-6 scale-[0.985] opacity-0'
-            }`}
+            className={`pointer-events-none relative col-start-2 row-start-1 row-end-9 z-0 overflow-hidden rounded-2xl border border-white/80 bg-white shadow-2xl shadow-black/25 ${isVisible ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-6 scale-[0.985] opacity-0'
+              }`}
           >
             {/* Subtle Ambient Pearl Sheen Sweep */}
             {isVisible && !reducedMotion && (
@@ -643,9 +640,8 @@ function DiamondComparisonSection({
                   ? 'none'
                   : 'transform 420ms ease-out 260ms',
               }}
-              className={`h-1 w-10 rounded-full bg-[var(--color-primary)] ${
-                isVisible ? 'scale-x-100' : 'scale-x-0'
-              }`}
+              className={`h-1 w-10 rounded-full bg-[var(--color-primary)] ${isVisible ? 'scale-x-100' : 'scale-x-0'
+                }`}
             />
           </div>
 
@@ -674,18 +670,16 @@ function DiamondComparisonSection({
                 <div
                   onMouseEnter={() => setHoveredRow(idx)}
                   onMouseLeave={() => setHoveredRow(null)}
-                  className={`relative z-10 col-start-1 ${rowStart} flex items-center px-4 py-4 font-sans text-xs font-medium transition-colors delay-0 duration-200 lg:px-6 lg:py-5 lg:text-sm ${
-                    !isLast ? 'border-b border-white/15' : ''
-                  } ${isHovered ? 'bg-white/[0.05]' : ''}`}
+                  className={`relative z-10 col-start-1 ${rowStart} flex items-center px-4 py-4 font-sans text-xs font-medium transition-colors delay-0 duration-200 lg:px-6 lg:py-5 lg:text-sm ${!isLast ? 'border-b border-white/15' : ''
+                    } ${isHovered ? 'bg-white/[0.05]' : ''}`}
                 >
                   <div
                     style={{
                       transitionDuration: reducedMotion ? '0ms' : '420ms',
                       transitionDelay: enterDelay,
                     }}
-                    className={`text-white/95 transition-[opacity,transform] ease-out ${
-                      isVisible ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
-                    }`}
+                    className={`text-white/95 transition-[opacity,transform] ease-out ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
+                      }`}
                   >
                     {row.feature}
                   </div>
@@ -695,24 +689,21 @@ function DiamondComparisonSection({
                 <div
                   onMouseEnter={() => setHoveredRow(idx)}
                   onMouseLeave={() => setHoveredRow(null)}
-                  className={`relative z-10 col-start-2 ${rowStart} flex items-center px-6 py-4 font-sans text-xs transition-colors delay-0 duration-200 lg:px-8 lg:py-5 lg:text-sm ${
-                    !isLast ? 'border-b border-slate-200/80' : ''
-                  } ${isHovered ? 'bg-slate-50/90' : ''}`}
+                  className={`relative z-10 col-start-2 ${rowStart} flex items-center px-6 py-4 font-sans text-xs transition-colors delay-0 duration-200 lg:px-8 lg:py-5 lg:text-sm ${!isLast ? 'border-b border-slate-200/80' : ''
+                    } ${isHovered ? 'bg-slate-50/90' : ''}`}
                 >
                   <div
                     style={{
                       transitionDuration: reducedMotion ? '0ms' : '420ms',
                       transitionDelay: enterDelay,
                     }}
-                    className={`flex items-center gap-3.5 text-[var(--color-primary)] transition-[opacity,transform] ease-out ${
-                      isVisible ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
-                    }`}
+                    className={`flex items-center gap-3.5 text-[var(--color-primary)] transition-[opacity,transform] ease-out ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
+                      }`}
                   >
                     <span
                       aria-hidden="true"
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)] transition-transform delay-0 duration-200 ${
-                        isHovered ? 'scale-110' : 'scale-100'
-                      }`}
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)] transition-transform delay-0 duration-200 ${isHovered ? 'scale-110' : 'scale-100'
+                        }`}
                     >
                       <svg viewBox="0 0 16 16" fill="none" className="h-3 w-3 text-white">
                         <path
@@ -740,18 +731,16 @@ function DiamondComparisonSection({
                 <div
                   onMouseEnter={() => setHoveredRow(idx)}
                   onMouseLeave={() => setHoveredRow(null)}
-                  className={`relative z-10 col-start-3 ${rowStart} flex items-center px-4 py-4 font-sans text-xs transition-colors delay-0 duration-200 lg:px-6 lg:py-5 lg:text-sm ${
-                    !isLast ? 'border-b border-white/15' : ''
-                  } ${isHovered ? 'bg-white/[0.05]' : ''}`}
+                  className={`relative z-10 col-start-3 ${rowStart} flex items-center px-4 py-4 font-sans text-xs transition-colors delay-0 duration-200 lg:px-6 lg:py-5 lg:text-sm ${!isLast ? 'border-b border-white/15' : ''
+                    } ${isHovered ? 'bg-white/[0.05]' : ''}`}
                 >
                   <div
                     style={{
                       transitionDuration: reducedMotion ? '0ms' : '420ms',
                       transitionDelay: enterDelay,
                     }}
-                    className={`leading-snug text-white/65 transition-[opacity,transform] ease-out ${
-                      isVisible ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
-                    }`}
+                    className={`leading-snug text-white/65 transition-[opacity,transform] ease-out ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
+                      }`}
                   >
                     {row.mined}
                   </div>
@@ -770,9 +759,8 @@ function DiamondComparisonSection({
                 transitionDuration: reducedMotion ? '0ms' : '420ms',
                 transitionDelay: reducedMotion ? '0ms' : `${160 + idx * 80}ms`,
               }}
-              className={`overflow-hidden rounded-2xl bg-white shadow-lg shadow-black/15 transition-[opacity,transform] ease-out ${
-                isVisible ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
-              }`}
+              className={`overflow-hidden rounded-2xl bg-white shadow-lg shadow-black/15 transition-[opacity,transform] ease-out ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
+                }`}
             >
               <div className="border-b border-slate-200/75 px-4 py-3">
                 <p className="font-sans text-xs font-semibold leading-snug text-[var(--color-primary)]">
@@ -929,9 +917,8 @@ function CustomerReviewsLedger({
           <div className="lg:sticky lg:top-28">
             <div
               style={{ transitionDuration: reducedMotion ? '0ms' : '500ms' }}
-              className={`transition-[opacity,transform] ease-out ${
-                isVisible ? 'translate-y-0 opacity-100' : 'translate-y-2.5 opacity-0'
-              }`}
+              className={`transition-[opacity,transform] ease-out ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-2.5 opacity-0'
+                }`}
             >
               <h2 className="font-display text-2xl font-normal text-[var(--color-primary)] sm:text-3xl">
                 Customer Reviews
@@ -1046,9 +1033,8 @@ function CustomerReviewsLedger({
                           ? 'none'
                           : `opacity 500ms cubic-bezier(0.22, 1, 0.36, 1) ${rowDelay}, transform 500ms cubic-bezier(0.22, 1, 0.36, 1) ${rowDelay}`,
                       }}
-                      className={`group relative py-6 first:pt-0 sm:py-7 ${
-                        isVisible ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
-                      }`}
+                      className={`group relative py-6 first:pt-0 sm:py-7 ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
+                        }`}
                     >
                       {/* Top Meta Row */}
                       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1057,11 +1043,10 @@ function CustomerReviewsLedger({
                             {[1, 2, 3, 4, 5].map((starIdx) => (
                               <Star
                                 key={starIdx}
-                                className={`h-3.5 w-3.5 ${
-                                  starIdx <= ratingVal
-                                    ? 'fill-[var(--color-primary)] text-[var(--color-primary)]'
-                                    : 'text-slate-200'
-                                }`}
+                                className={`h-3.5 w-3.5 ${starIdx <= ratingVal
+                                  ? 'fill-[var(--color-primary)] text-[var(--color-primary)]'
+                                  : 'text-slate-200'
+                                  }`}
                               />
                             ))}
                           </div>
@@ -1098,9 +1083,8 @@ function CustomerReviewsLedger({
                             </h3>
                           )}
                           <p
-                            className={`${
-                              rev.title && rev.title.trim() ? 'mt-1.5' : ''
-                            } font-sans text-sm leading-relaxed text-slate-600`}
+                            className={`${rev.title && rev.title.trim() ? 'mt-1.5' : ''
+                              } font-sans text-sm leading-relaxed text-slate-600`}
                           >
                             {rev.body}
                           </p>
@@ -1350,86 +1334,84 @@ function RelatedCollectionSpotlight({
                 >
                   <div
                     onMouseEnter={() => setHoveredIndex(idx)}
-                    className={`group relative h-full rounded-2xl transition-all delay-0 duration-300 ease-out motion-reduce:transition-none ${
-                      isHovered
-                        ? 'z-20 opacity-100 blur-0 lg:scale-[1.03] lg:shadow-2xl lg:shadow-black/35'
-                        : isDimmed
-                          ? 'lg:scale-[0.96] lg:opacity-55 lg:blur-[0.6px]'
-                          : 'opacity-100'
-                    }`}
+                    className={`group relative h-full rounded-2xl transition-all delay-0 duration-300 ease-out motion-reduce:transition-none ${isHovered
+                      ? 'z-20 opacity-100 blur-0 lg:scale-[1.03] lg:shadow-2xl lg:shadow-black/35'
+                      : isDimmed
+                        ? 'lg:scale-[0.96] lg:opacity-55 lg:blur-[0.6px]'
+                        : 'opacity-100'
+                      }`}
                   >
-                  <Link
-                    href={href}
-                    className="flex h-full flex-col rounded-2xl bg-white p-3.5 shadow-lg shadow-black/15 sm:p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-                  >
-                    <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-slate-50/70">
-                      {imgSrc ? (
-                        <img
-                          src={imgSrc}
-                          alt={rp.primaryImage?.altText || title}
-                          loading="lazy"
-                          decoding="async"
-                          className={`h-full w-full transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none ${
-                            isCutout ? 'object-contain p-3' : 'object-cover object-center'
-                          }`}
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center font-sans text-xs uppercase tracking-[0.12em] text-slate-400">
-                          Calliro
-                        </div>
-                      )}
+                    <Link
+                      href={href}
+                      className="flex h-full flex-col rounded-2xl bg-white p-3.5 shadow-lg shadow-black/15 sm:p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                    >
+                      <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-slate-50/70">
+                        {imgSrc ? (
+                          <img
+                            src={imgSrc}
+                            alt={rp.primaryImage?.altText || title}
+                            loading="lazy"
+                            decoding="async"
+                            className={`h-full w-full transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none ${isCutout ? 'object-contain p-3' : 'object-cover object-center'
+                              }`}
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center font-sans text-xs uppercase tracking-[0.12em] text-slate-400">
+                            Calliro
+                          </div>
+                        )}
 
-                      {rp.isReadyToShip && (
-                        <span className="absolute left-2.5 top-2.5 rounded-full border border-slate-200/70 bg-white/95 px-2.5 py-1 font-sans text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--color-primary)] shadow-sm backdrop-blur-sm">
-                          Ready to Ship
-                        </span>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={(e) => handleCardWishlist(e, rp.id, variantId)}
-                        aria-label={
-                          wishlisted ? `Remove ${title} from wishlist` : `Save ${title} to wishlist`
-                        }
-                        aria-pressed={wishlisted}
-                        className="absolute right-2.5 top-2.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-slate-200/70 bg-white/95 text-[var(--color-primary)] shadow-sm backdrop-blur-sm transition-transform duration-200 hover:scale-105"
-                      >
-                        <Heart
-                          className={`h-3.5 w-3.5 stroke-[1.7] ${wishlisted ? 'fill-current' : ''}`}
-                        />
-                      </button>
-                    </div>
-
-                    <div className="flex flex-1 flex-col px-0.5 pt-3.5">
-                      <h3 className="line-clamp-2 font-sans text-sm font-semibold leading-snug text-[var(--color-primary)]">
-                        {title}
-                      </h3>
-                      <p className="mt-1 font-sans text-xs text-slate-500">
-                        {rp.category?.name || 'Fine Jewellery'}
-                      </p>
-
-                      <div className="mt-auto pt-3.5">
-                        <div className="flex items-center justify-between gap-2 border-t border-slate-200/80 pt-3">
-                          <span className="font-sans text-sm font-semibold tabular-nums text-[var(--color-primary)] sm:text-[15px]">
-                            {hasPrice ? formatInrFromPaise(pricePaise) : 'Price on request'}
+                        {rp.isReadyToShip && (
+                          <span className="absolute left-2.5 top-2.5 rounded-full border border-slate-200/70 bg-white/95 px-2.5 py-1 font-sans text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--color-primary)] shadow-sm backdrop-blur-sm">
+                            Ready to Ship
                           </span>
-                          <button
-                            type="button"
-                            disabled={isAdding}
-                            onClick={(e) => handleCardQuickAdd(e, rp.id, rp.slug, variantId)}
-                            aria-label={`Add ${title} to bag`}
-                            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[var(--color-primary)] text-white transition-opacity hover:opacity-90 disabled:opacity-60"
-                          >
-                            {isAdded ? (
-                              <Check className="h-4 w-4 stroke-[2.2]" />
-                            ) : (
-                              <ShoppingBag className="h-4 w-4 stroke-[1.75]" />
-                            )}
-                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={(e) => handleCardWishlist(e, rp.id, variantId)}
+                          aria-label={
+                            wishlisted ? `Remove ${title} from wishlist` : `Save ${title} to wishlist`
+                          }
+                          aria-pressed={wishlisted}
+                          className="absolute right-2.5 top-2.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-slate-200/70 bg-white/95 text-[var(--color-primary)] shadow-sm backdrop-blur-sm transition-transform duration-200 hover:scale-105"
+                        >
+                          <Heart
+                            className={`h-3.5 w-3.5 stroke-[1.7] ${wishlisted ? 'fill-current' : ''}`}
+                          />
+                        </button>
+                      </div>
+
+                      <div className="flex flex-1 flex-col px-0.5 pt-3.5">
+                        <h3 className="line-clamp-2 font-sans text-sm font-semibold leading-snug text-[var(--color-primary)]">
+                          {title}
+                        </h3>
+                        <p className="mt-1 font-sans text-xs text-slate-500">
+                          {rp.category?.name || 'Fine Jewellery'}
+                        </p>
+
+                        <div className="mt-auto pt-3.5">
+                          <div className="flex items-center justify-between gap-2 border-t border-slate-200/80 pt-3">
+                            <span className="font-sans text-sm font-semibold tabular-nums text-[var(--color-primary)] sm:text-[15px]">
+                              {hasPrice ? formatInrFromPaise(pricePaise) : 'Price on request'}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={isAdding}
+                              onClick={(e) => handleCardQuickAdd(e, rp.id, rp.slug, variantId)}
+                              aria-label={`Add ${title} to bag`}
+                              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[var(--color-primary)] text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+                            >
+                              {isAdded ? (
+                                <Check className="h-4 w-4 stroke-[2.2]" />
+                              ) : (
+                                <ShoppingBag className="h-4 w-4 stroke-[1.75]" />
+                              )}
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </Link>
+                    </Link>
                   </div>
                 </div>
               </div>
@@ -1489,20 +1471,21 @@ export function PdpView({
   const [openCertAcc, setOpenCertAcc] = useState(true);
   const [openFaqId, setOpenFaqId] = useState<number | null>(null);
 
-  // Engraving
+  // Engraving & Quantity
   const [engravingOpen, setEngravingOpen] = useState(false);
   const [engravingText, setEngravingText] = useState('');
   const [engravingApplied, setEngravingApplied] = useState(false);
+  const [quantity, setQuantity] = useState(1);
 
   // Interactive States
   const { isWishlisted: checkWishlisted, toggleWishlist } = useWishlist();
   const wishlisted = checkWishlisted(product.id);
-  const isInBag = cart.items.some((item) => item.productId === product.id);
   const [copied, setCopied] = useState(false);
   const [adding, setAdding] = useState(false);
   const [buyingNow, setBuyingNow] = useState(false);
   const [addedFeedback, setAddedFeedback] = useState(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const urlInitializedRef = useRef(false);
 
   // Pincode
   const [pincode, setPincode] = useState('');
@@ -1522,8 +1505,30 @@ export function PdpView({
   const mainCtaRef = useRef<HTMLDivElement>(null);
   const breakupRef = useRef<HTMLDivElement>(null);
 
+  // Independent selection state for Metal Type, Metal Color, and Ring Size
+  const [selectedPurity, setSelectedPurity] = useState<string>(defaultVariant?.metalPurity || '');
+  const [selectedMetalColor, setSelectedMetalColor] = useState<string>(defaultVariant?.metalType || '');
+  const [selectedRingSize, setSelectedRingSize] = useState<string>(defaultVariant?.ringSize || '');
+
+  // Keep selectedVariant derived from independent choices — prioritizing the selected Metal Type (Purity)
   const selectedVariant =
-    product.variants.find((v) => v.id === selectedVariantId) || defaultVariant;
+    product.variants.find(
+      (v) =>
+        (!selectedPurity || v.metalPurity.toLowerCase() === selectedPurity.toLowerCase()) &&
+        (!selectedMetalColor || v.metalType === selectedMetalColor) &&
+        (!selectedRingSize || (v.ringSize || '') === selectedRingSize)
+    ) ||
+    product.variants.find(
+      (v) =>
+        (!selectedPurity || v.metalPurity.toLowerCase() === selectedPurity.toLowerCase()) &&
+        (!selectedMetalColor || v.metalType === selectedMetalColor)
+    ) ||
+    product.variants.find(
+      (v) =>
+        !selectedPurity || v.metalPurity.toLowerCase() === selectedPurity.toLowerCase()
+    ) ||
+    product.variants.find((v) => v.id === selectedVariantId) ||
+    defaultVariant;
   const priceBreakup = selectedVariant?.priceBreakup;
   const isCalculated =
     priceBreakup?.status === 'calculated' &&
@@ -1550,14 +1555,18 @@ export function PdpView({
     product.certifications.hasSglCert ||
     Boolean(product.certifications.bisHallmarkCode);
 
-  const uniqueMetalPurities = useMemo(() => {
-    const seen = new Map<string, typeof product.variants[number]>();
-    for (const v of product.variants) {
-      const k = `${v.metalType}__${v.metalPurity}`;
-      if (!seen.has(k)) seen.set(k, v);
-    }
-    return [...seen.values()];
-  }, [product.variants]);
+  const uniquePurities = useMemo(
+    () =>
+      ([...new Set(product.variants.map((v) => v.metalPurity).filter(Boolean))] as string[]).sort(
+        (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
+      ),
+    [product.variants]
+  );
+
+  const uniqueMetalColors = useMemo(
+    () => [...new Set(product.variants.map((v) => v.metalType).filter(Boolean))] as string[],
+    [product.variants]
+  );
 
   const variantSizes = useMemo(
     () =>
@@ -1574,18 +1583,88 @@ export function PdpView({
     selectedVariant && !selectedVariant.isReadyToShip && selectedVariant.stockQty === 0 && !product.isDemo
   );
 
-  // Sync saved engraving draft if present
+  // Restore variant, quantity, and engraving from URL parameters (or localStorage draft)
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(`calliro_engraving_${product.id}`);
-      if (saved) {
-        setEngravingText(saved);
-        setEngravingApplied(true);
-      }
-    } catch {
-      // ignore storage errors
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const paramMetalType = params.get('metalType')?.trim() || '';
+    const paramMetalColor = params.get('metalColor')?.trim() || '';
+    const paramRingSize = params.get('ringSize')?.trim() || '';
+    const paramQty = Number(params.get('quantity') || '1');
+    const paramEngraving = params.get('engraving');
+
+    if (paramMetalType || paramMetalColor || paramRingSize) {
+      const normColor = (c: string) =>
+        formatMetalType(c).toLowerCase().replace(/\s+/g, '-');
+      const match =
+        product.variants.find(
+          (v) =>
+            (!paramMetalType || v.metalPurity.toLowerCase() === paramMetalType.toLowerCase()) &&
+            (!paramMetalColor ||
+              v.metalType.toLowerCase() === paramMetalColor.toLowerCase() ||
+              normColor(v.metalType) === paramMetalColor.toLowerCase()) &&
+            (!paramRingSize || (v.ringSize || '').toLowerCase() === paramRingSize.toLowerCase())
+        ) ||
+        product.variants.find(
+          (v) =>
+            (!paramMetalType || v.metalPurity.toLowerCase() === paramMetalType.toLowerCase()) &&
+            (!paramMetalColor ||
+              v.metalType.toLowerCase() === paramMetalColor.toLowerCase() ||
+              normColor(v.metalType) === paramMetalColor.toLowerCase())
+        );
+      if (match) setSelectedVariantId(match.id);
     }
-  }, [product.id]);
+
+    if (Number.isInteger(paramQty) && paramQty >= 1 && paramQty <= 10) {
+      setQuantity(paramQty);
+    }
+
+    if (paramEngraving !== null) {
+      const cleaned = paramEngraving.slice(0, 18);
+      setEngravingText(cleaned);
+      setEngravingApplied(Boolean(cleaned.trim()));
+      if (cleaned.trim()) setEngravingOpen(true);
+    } else {
+      try {
+        const saved = localStorage.getItem(`calliro_engraving_${product.id}`);
+        if (saved) {
+          setEngravingText(saved);
+          setEngravingApplied(true);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+    urlInitializedRef.current = true;
+  }, [product.id, product.variants]);
+
+  // Keep browser URL synchronized with customer's selections without reloading
+  useEffect(() => {
+    if (!urlInitializedRef.current || typeof window === 'undefined' || !selectedVariant) return;
+    const params = new URLSearchParams(window.location.search);
+    if (selectedVariant.metalPurity) {
+      params.set('metalType', selectedVariant.metalPurity);
+    }
+    if (selectedVariant.metalType && !/^(platinum|silver)$/i.test(String(selectedVariant.metalPurity || '').trim())) {
+      params.set('metalColor', formatMetalType(selectedVariant.metalType).replace(/\s+/g, '-'));
+    } else {
+      params.delete('metalColor');
+    }
+    if (selectedVariant.ringSize) {
+      params.set('ringSize', selectedVariant.ringSize);
+    } else {
+      params.delete('ringSize');
+    }
+    params.set('quantity', String(quantity));
+    const trimmedEngraving = engravingText.trim().slice(0, 18);
+    if (trimmedEngraving) {
+      params.set('engraving', trimmedEngraving);
+    } else {
+      params.delete('engraving');
+    }
+    const nextUrl = `${window.location.pathname}?${params.toString()}${window.location.hash || ''}`;
+    window.history.replaceState(null, '', nextUrl);
+  }, [selectedVariant, quantity, engravingText]);
 
   // Load approved reviews & FAQs from real backend APIs
   useEffect(() => {
@@ -1597,7 +1676,7 @@ export function PdpView({
         setReviewCount(res.data.reviewCount || 0);
         setAverageRating(res.data.averageRating || 0);
       })
-      .catch(() => {});
+      .catch(() => { });
 
     apiFetch<PublicFaq[]>('/cms/faqs')
       .then((res) => {
@@ -1605,7 +1684,7 @@ export function PdpView({
         const relevant = list.filter((f) => !f.productId || f.productId === product.id);
         if (relevant.length > 0) setFaqs(relevant);
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [product.id]);
 
   // Record recently viewed
@@ -1680,22 +1759,19 @@ export function PdpView({
   }
 
   async function handleAddToBag() {
-    if (isInBag) {
-      openCartDrawer();
-      return;
-    }
     if (!selectedVariant || adding || isOutOfStock) return;
     setAdding(true);
     setActionNotice(null);
+    const engraving = engravingText.trim().slice(0, 18);
     try {
-      await addItem(product.id, selectedVariant.id, 1);
+      await addItem(product.id, selectedVariant.id, quantity, engraving, { openDrawer: true });
       setAddedFeedback(true);
       setActionNotice(
-        engravingApplied && engravingText
-          ? `Added to bag with complimentary engraving "${engravingText}".`
+        engraving
+          ? `Added to bag with complimentary engraving "${engraving}".`
           : 'Added to your shopping bag.'
       );
-      window.setTimeout(() => setAddedFeedback(false), 1800);
+      window.setTimeout(() => setAddedFeedback(false), 2000);
     } catch (err) {
       setActionNotice(err instanceof Error ? err.message : 'Unable to add item to bag.');
     } finally {
@@ -1707,8 +1783,9 @@ export function PdpView({
     if (!selectedVariant || buyingNow || isOutOfStock) return;
     setBuyingNow(true);
     setActionNotice(null);
+    const engraving = engravingText.trim().slice(0, 18);
     try {
-      await addItem(product.id, selectedVariant.id, 1);
+      await addItem(product.id, selectedVariant.id, quantity, engraving, { openDrawer: false });
       navigate(token ? '/checkout' : '/login?next=/checkout');
     } catch (err) {
       setActionNotice(err instanceof Error ? err.message : 'Unable to start checkout.');
@@ -1771,30 +1848,45 @@ export function PdpView({
     }
   }
 
-  function selectMetalPurity(metalType: string, metalPurity: string) {
-    const exactWithSize = product.variants.find(
+  function selectMetalPurity(metalPurity: string) {
+    // Only change Metal Type — never automatically reset Metal Color or Ring Size
+    setSelectedPurity(metalPurity);
+    const exactMatch = product.variants.find(
       (v) =>
-        v.metalType === metalType &&
         v.metalPurity === metalPurity &&
-        v.ringSize === selectedVariant?.ringSize
+        v.metalType === selectedMetalColor &&
+        (v.ringSize || '') === selectedRingSize
     );
-    const fallback = product.variants.find(
-      (v) => v.metalType === metalType && v.metalPurity === metalPurity
+    if (exactMatch) setSelectedVariantId(exactMatch.id);
+  }
+
+  function selectMetalColor(metalType: string) {
+    // Only change Metal Color — never automatically reset Metal Type or Ring Size
+    setSelectedMetalColor(metalType);
+    const exactMatch = product.variants.find(
+      (v) =>
+        v.metalPurity === selectedPurity &&
+        v.metalType === metalType &&
+        (v.ringSize || '') === selectedRingSize
     );
-    if (exactWithSize) setSelectedVariantId(exactWithSize.id);
-    else if (fallback) setSelectedVariantId(fallback.id);
+    if (exactMatch) setSelectedVariantId(exactMatch.id);
   }
 
   function selectRingSize(size: string) {
-    const match =
-      product.variants.find(
-        (v) =>
-          v.ringSize === size &&
-          v.metalType === selectedVariant?.metalType &&
-          v.metalPurity === selectedVariant?.metalPurity
-      ) || product.variants.find((v) => v.ringSize === size);
-    if (match) setSelectedVariantId(match.id);
+    // Only change Ring Size — never automatically reset Metal Type or Metal Color
+    setSelectedRingSize(size);
+    const exactMatch = product.variants.find(
+      (v) =>
+        v.metalPurity === selectedPurity &&
+        v.metalType === selectedMetalColor &&
+        (v.ringSize || '') === size
+    );
+    if (exactMatch) setSelectedVariantId(exactMatch.id);
   }
+
+  const isPlatinumOrSilver = /^(platinum|silver)$/i.test(
+    String(selectedPurity || selectedVariant?.metalPurity || '').trim()
+  );
 
   const quickSpecSummary = [
     selectedVariant?.diamondClarity && selectedVariant?.diamondColor
@@ -1802,7 +1894,9 @@ export function PdpView({
       : selectedVariant?.diamondClarity || selectedVariant?.diamondColor || null,
     selectedVariant?.diamondCarat ? `${selectedVariant.diamondCarat} ct` : null,
     selectedVariant
-      ? `${selectedVariant.metalPurity} ${formatMetalType(selectedVariant.metalType)}`
+      ? isPlatinumOrSilver
+        ? selectedVariant.metalPurity
+        : `${selectedVariant.metalPurity} ${formatMetalType(selectedVariant.metalType)}`
       : null,
   ]
     .filter(Boolean)
@@ -1810,7 +1904,8 @@ export function PdpView({
 
   const metalDetails = [
     selectedVariant && { label: 'Metal Purity', value: selectedVariant.metalPurity },
-    selectedVariant && { label: 'Metal Color', value: formatMetalType(selectedVariant.metalType) },
+    selectedVariant &&
+      !isPlatinumOrSilver && { label: 'Metal Color', value: formatMetalType(selectedVariant.metalType) },
     selectedVariant?.metalWeightGrams && {
       label: 'Net Metal Weight',
       value: `${selectedVariant.metalWeightGrams} g`,
@@ -1932,19 +2027,18 @@ export function PdpView({
                   {/* Top-Right Gallery Actions: Wishlist & Share */}
                   <div className="absolute right-4 top-4 z-10 flex flex-col gap-2">
                     {showWishlist && (
-                    <button
-                      type="button"
-                      onClick={handleWishlist}
-                      aria-label={wishlisted ? 'Saved to wishlist' : 'Save to wishlist'}
-                      aria-pressed={wishlisted}
-                      className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-colors ${
-                        wishlisted
+                      <button
+                        type="button"
+                        onClick={handleWishlist}
+                        aria-label={wishlisted ? 'Saved to wishlist' : 'Save to wishlist'}
+                        aria-pressed={wishlisted}
+                        className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-colors ${wishlisted
                           ? 'border-[#003049] bg-[#003049] text-[#FFFFFF]'
                           : 'border-[#DBE2E6]/80 bg-white/90 text-[#002235] hover:bg-white hover:text-[#003049]'
-                      }`}
-                    >
-                      <Heart className={`h-4 w-4 stroke-[1.5] ${wishlisted ? 'fill-current' : ''}`} />
-                    </button>
+                          }`}
+                      >
+                        <Heart className={`h-4 w-4 stroke-[1.5] ${wishlisted ? 'fill-current' : ''}`} />
+                      </button>
                     )}
                     <button
                       type="button"
@@ -1970,14 +2064,14 @@ export function PdpView({
                   </Link>
 
                   {showZoom && (
-                  <button
-                    type="button"
-                    onClick={() => setLightboxOpen(true)}
-                    aria-label="Zoom image"
-                    className="absolute bottom-4 right-4 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#DBE2E6]/80 bg-white/92 px-3 py-1.5 font-sans text-[11px] font-medium text-[#002235] backdrop-blur-md transition-colors hover:bg-white"
-                  >
-                    <Maximize2 className="h-3.5 w-3.5 stroke-[1.5]" /> Zoom
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => setLightboxOpen(true)}
+                      aria-label="Zoom image"
+                      className="absolute bottom-4 right-4 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#DBE2E6]/80 bg-white/92 px-3 py-1.5 font-sans text-[11px] font-medium text-[#002235] backdrop-blur-md transition-colors hover:bg-white"
+                    >
+                      <Maximize2 className="h-3.5 w-3.5 stroke-[1.5]" /> Zoom
+                    </button>
                   )}
                 </div>
 
@@ -2004,9 +2098,8 @@ export function PdpView({
                             onClick={() => setActiveImageIdx(idx)}
                             aria-label={`View media ${idx + 1}`}
                             aria-pressed={active}
-                            className={`relative aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-[6px] border bg-[#FFFFFF] transition-all ${
-                              active ? 'border-[#003049] ring-2 ring-[#003049] ring-offset-2' : 'border-[#DBE2E6] hover:border-[#527283]'
-                            }`}
+                            className={`relative aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-[6px] border bg-[#FFFFFF] transition-all ${active ? 'border-[#003049] ring-2 ring-[#003049] ring-offset-2' : 'border-[#DBE2E6] hover:border-[#527283]'
+                              }`}
                           >
                             {isVid ? (
                               <>
@@ -2072,11 +2165,10 @@ export function PdpView({
                     type="button"
                     onClick={handleWishlist}
                     aria-label="Save to wishlist"
-                    className={`flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-sm ${
-                      wishlisted
-                        ? 'border-[#003049] bg-[#003049] text-[#FFFFFF]'
-                        : 'border-[#DBE2E6]/80 bg-white/90 text-[#002235]'
-                    }`}
+                    className={`flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-sm ${wishlisted
+                      ? 'border-[#003049] bg-[#003049] text-[#FFFFFF]'
+                      : 'border-[#DBE2E6]/80 bg-white/90 text-[#002235]'
+                      }`}
                   >
                     <Heart className={`h-4 w-4 stroke-[1.5] ${wishlisted ? 'fill-current' : ''}`} />
                   </button>
@@ -2113,9 +2205,8 @@ export function PdpView({
                     {product.images.map((_, idx) => (
                       <span
                         key={idx}
-                        className={`h-1.5 rounded-full transition-all ${
-                          idx === activeImageIdx ? 'w-5 bg-[#003049]' : 'w-1.5 bg-[#D8CFC4]'
-                        }`}
+                        className={`h-1.5 rounded-full transition-all ${idx === activeImageIdx ? 'w-5 bg-[#003049]' : 'w-1.5 bg-[#D8CFC4]'
+                          }`}
                       />
                     ))}
                   </div>
@@ -2220,15 +2311,13 @@ export function PdpView({
                 Customize Your Piece
               </p>
 
-              {/* Metal Purity & Color Swatches */}
-              {uniqueMetalPurities.length > 0 && (
+              {/* A. Metal Type (Purity) */}
+              {uniquePurities.length > 0 && (
                 <div>
                   <p className="mb-2.5 font-sans text-xs text-[#527283]">
-                    Metal:{' '}
+                    Metal Type:{' '}
                     <span className="font-medium text-[#002235]">
-                      {selectedVariant
-                        ? `${selectedVariant.metalPurity} ${formatMetalType(selectedVariant.metalType)}`
-                        : ''}
+                      {selectedPurity || selectedVariant?.metalPurity || ''}
                     </span>
                     {selectedVariant?.metalWeightGrams ? (
                       <span className="ml-2 tabular-nums text-[#527283]">
@@ -2237,36 +2326,77 @@ export function PdpView({
                     ) : null}
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    {uniqueMetalPurities.map((v) => {
-                      const active =
-                        v.metalType === selectedVariant?.metalType &&
-                        v.metalPurity === selectedVariant?.metalPurity;
+                    {uniquePurities.map((purity) => {
+                      const active = selectedPurity === purity;
                       return (
                         <button
-                          key={`${v.metalType}-${v.metalPurity}`}
+                          key={purity}
                           type="button"
-                          onClick={() => selectMetalPurity(v.metalType, v.metalPurity)}
+                          onClick={() => selectMetalPurity(purity)}
                           aria-pressed={active}
+                          className={`h-9 min-w-[54px] cursor-pointer rounded-full border px-4 font-sans text-xs font-medium transition-colors ${active
+                            ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white'
+                            : 'border-[var(--color-hairline)] bg-[var(--color-secondary)] text-[var(--color-primary)]/85 hover:border-[var(--color-primary)]/60'
+                            }`}
+                        >
+                          {purity}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* B. Metal Color (hidden when Platinum or Silver is selected) */}
+              {!isPlatinumOrSilver && uniqueMetalColors.length > 0 && (
+                <div>
+                  <p className="mb-2.5 font-sans text-xs text-[#527283]">
+                    Metal Color:{' '}
+                    <span className="font-medium text-[#002235]">
+                      {selectedMetalColor ? formatMetalType(selectedMetalColor) : selectedVariant ? formatMetalType(selectedVariant.metalType) : ''}
+                    </span>
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {uniqueMetalColors.map((color) => {
+                      const active = selectedMetalColor === color;
+                      const availableForPurity = product.variants.some(
+                        (v) =>
+                          v.metalType === color &&
+                          (!selectedVariant?.metalPurity ||
+                            v.metalPurity === selectedVariant.metalPurity)
+                      );
+                      return (
+                        <button
+                          key={color}
+                          type="button"
+                          onClick={() => selectMetalColor(color)}
+                          aria-pressed={active}
+                          title={
+                            availableForPurity
+                              ? formatMetalType(color)
+                              : `Available in another metal purity — click to switch`
+                          }
                           style={
                             active
                               ? {
-                                  backgroundColor:
-                                    'color-mix(in srgb, var(--color-primary) 6%, var(--color-secondary))',
-                                }
+                                backgroundColor:
+                                  'color-mix(in srgb, var(--color-primary) 6%, var(--color-secondary))',
+                              }
                               : undefined
                           }
-                          className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 font-sans text-xs transition-colors ${
-                            active
-                              ? 'border-[var(--color-primary)] ring-1 ring-[var(--color-primary)]/20 font-medium text-[var(--color-primary)]'
-                              : 'border-[var(--color-hairline)] bg-[var(--color-secondary)] text-[var(--color-primary)]/85 hover:border-[var(--color-primary)]/60'
-                          }`}
+                          className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 font-sans text-xs transition-colors ${active
+                            ? 'border-[var(--color-primary)] font-medium text-[var(--color-primary)] ring-1 ring-[var(--color-primary)]/20'
+                            : availableForPurity
+                              ? 'border-[var(--color-hairline)] bg-[var(--color-secondary)] text-[var(--color-primary)]/85 hover:border-[var(--color-primary)]/60'
+                              : 'border-dashed border-[var(--color-hairline)] bg-[var(--color-secondary)]/60 text-[#527283] opacity-70 hover:opacity-100'
+                            }`}
                         >
                           <span
                             className="h-3.5 w-3.5 rounded-full border border-black/15"
-                            style={{ background: METAL_SWATCH[v.metalType] || METAL_SWATCH.yellow_gold }}
+                            style={{ background: METAL_SWATCH[color] || METAL_SWATCH.yellow_gold }}
                             aria-hidden="true"
                           />
-                          {v.metalPurity} {formatMetalType(v.metalType).replace(' Gold', '')}
+                          {formatMetalType(color)}
                         </button>
                       );
                     })}
@@ -2296,18 +2426,17 @@ export function PdpView({
                   {variantSizes.length > 0 ? (
                     <div className="flex flex-wrap gap-2">
                       {variantSizes.map((size) => {
-                        const active = selectedVariant?.ringSize === size;
+                        const active = selectedRingSize === size;
                         return (
                           <button
                             key={size}
                             type="button"
                             onClick={() => selectRingSize(size)}
                             aria-pressed={active}
-                            className={`tabular-nums h-9 min-w-[42px] cursor-pointer rounded-[4px] border px-2.5 font-sans text-xs font-medium transition-colors ${
-                              active
-                                ? 'border-[#003049] bg-[#003049] text-[#FFFFFF]'
-                                : 'border-[#DBE2E6] bg-white text-[#002235] hover:border-[#003049]'
-                            }`}
+                            className={`tabular-nums h-9 min-w-[42px] cursor-pointer rounded-[4px] border px-2.5 font-sans text-xs font-medium transition-colors ${active
+                              ? 'border-[#003049] bg-[#003049] text-[#FFFFFF]'
+                              : 'border-[#DBE2E6] bg-white text-[#002235] hover:border-[#003049]'
+                              }`}
                           >
                             {size}
                           </button>
@@ -2382,6 +2511,33 @@ export function PdpView({
               </div>
             </div>
 
+            {/* Quantity Selector */}
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <span className="font-sans text-xs font-medium text-[#527283]">Quantity</span>
+              <div className="inline-flex items-center rounded-full border border-[#DBE2E6] bg-white">
+                <button
+                  type="button"
+                  disabled={quantity <= 1}
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  aria-label="Decrease quantity"
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#003049] transition-colors hover:bg-[var(--color-surface-soft)] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  −
+                </button>
+                <span className="tabular-nums w-8 text-center font-sans text-xs font-semibold text-[#002235]">
+                  {quantity}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => Math.min(10, q + 1))}
+                  aria-label="Increase quantity"
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#003049] transition-colors hover:bg-[var(--color-surface-soft)]"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
             {/* Primary CTA Stack */}
             <div ref={mainCtaRef} className="space-y-3 pt-1">
               {!isCalculated ? (
@@ -2396,30 +2552,37 @@ export function PdpView({
                   <Button
                     variant="outline"
                     size="lg"
-                    className="w-full"
-                    disabled={(!selectedVariant && !isInBag) || adding || buyingNow || (isOutOfStock && !isInBag)}
+                    className="w-full cursor-pointer"
+                    disabled={!selectedVariant || adding || buyingNow || isOutOfStock}
                     onClick={handleAddToBag}
                   >
-                    <ShoppingBag className="h-4 w-4" />
-                    {isInBag
-                      ? 'Go To Bag'
-                      : isOutOfStock
-                        ? 'Out of Stock'
-                        : adding
-                          ? 'Adding…'
-                          : addToBagLabel}
+                    {addedFeedback ? (
+                      <>
+                        <Check className="h-4 w-4" />
+                        Added to Bag
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingBag className="h-4 w-4" />
+                        {isOutOfStock
+                          ? 'Out of Stock'
+                          : adding
+                            ? 'Adding…'
+                            : addToBagLabel}
+                      </>
+                    )}
                   </Button>
 
                   {showBuyNow && (
-                  <Button
-                    variant="primary"
-                    size="lg"
-                    className="w-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 motion-reduce:transform-none"
-                    disabled={!selectedVariant || adding || buyingNow || isOutOfStock}
-                    onClick={handleBuyNow}
-                  >
-                    {isOutOfStock ? 'Out of Stock' : buyingNow ? 'Starting…' : buyNowLabel}
-                  </Button>
+                    <Button
+                      variant="primary"
+                      size="lg"
+                      className="w-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 motion-reduce:transform-none"
+                      disabled={!selectedVariant || adding || buyingNow || isOutOfStock}
+                      onClick={handleBuyNow}
+                    >
+                      {isOutOfStock ? 'Out of Stock' : buyingNow ? 'Starting…' : buyNowLabel}
+                    </Button>
                   )}
                 </div>
               )}
@@ -2471,76 +2634,76 @@ export function PdpView({
 
             {/* 4-Item Brand Trust Strip */}
             {showTrustBadges && (
-            <div
-              data-block-id="pdp-b-trust"
-              data-block-label="Trust Strip"
-              style={{
-                backgroundColor: 'color-mix(in srgb, var(--color-primary) 4%, var(--color-secondary))',
-              }}
-              className="grid grid-cols-2 gap-x-4 gap-y-3.5 rounded-xl border border-[var(--color-hairline)] p-4 font-sans text-[11px] text-[var(--color-primary)] sm:p-5"
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-secondary)] text-[var(--color-primary)]">
-                  <Truck className="h-3.5 w-3.5 stroke-[1.5]" />
-                </span>
-                <span>Free &amp; Insured Shipping</span>
+              <div
+                data-block-id="pdp-b-trust"
+                data-block-label="Trust Strip"
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--color-primary) 4%, var(--color-secondary))',
+                }}
+                className="grid grid-cols-2 gap-x-4 gap-y-3.5 rounded-xl border border-[var(--color-hairline)] p-4 font-sans text-[11px] text-[var(--color-primary)] sm:p-5"
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-secondary)] text-[var(--color-primary)]">
+                    <Truck className="h-3.5 w-3.5 stroke-[1.5]" />
+                  </span>
+                  <span>Free &amp; Insured Shipping</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-secondary)] text-[var(--color-primary)]">
+                    <Gem className="h-3.5 w-3.5 stroke-[1.5]" />
+                  </span>
+                  <span>Certified Lab-Grown</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-secondary)] text-[var(--color-primary)]">
+                    <IndianRupee className="h-3.5 w-3.5 stroke-[1.5]" />
+                  </span>
+                  <span>Transparent INR Breakup</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-secondary)] text-[var(--color-primary)]">
+                    <RefreshCw className="h-3.5 w-3.5 stroke-[1.5]" />
+                  </span>
+                  <span>15-Day Return &amp; Exchange</span>
+                </div>
               </div>
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-secondary)] text-[var(--color-primary)]">
-                  <Gem className="h-3.5 w-3.5 stroke-[1.5]" />
-                </span>
-                <span>Certified Lab-Grown</span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-secondary)] text-[var(--color-primary)]">
-                  <IndianRupee className="h-3.5 w-3.5 stroke-[1.5]" />
-                </span>
-                <span>Transparent INR Breakup</span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-secondary)] text-[var(--color-primary)]">
-                  <RefreshCw className="h-3.5 w-3.5 stroke-[1.5]" />
-                </span>
-                <span>15-Day Return &amp; Exchange</span>
-              </div>
-            </div>
             )}
 
             {/* Pincode Delivery Check */}
             {showPincode && (
-            <div
-              data-block-id="pdp-b-pincode"
-              data-block-label="Pincode Checker"
-              className="border-t border-[#DBE2E6] pt-5"
-            >
-              <p className="mb-2 flex items-center gap-2 font-sans text-[11px] font-medium uppercase tracking-[0.12em] text-[#002235]">
-                <Truck className="h-4 w-4 stroke-[1.5] text-[#003049]" />
-                Check Delivery Pincode
-              </p>
-              <form onSubmit={handleCheckPincode} className="flex gap-2">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={pincode}
-                  onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))}
-                  placeholder="Enter 6-digit pincode"
-                  className="flex-1 rounded-[4px] border border-[#DBE2E6] bg-[#FFFFFF] px-3.5 py-2 text-xs text-[#002235] focus:border-[#003049] focus:outline-none"
-                />
-                <Button type="submit" variant="outline" size="sm" disabled={pincodeLoading}>
-                  {pincodeLoading ? 'Checking…' : 'Check'}
-                </Button>
-              </form>
-              {pincodeError && <p className="mt-2 text-xs text-[#8C2F39]">{pincodeError}</p>}
-              {pincodeResult && (
-                <p className="mt-2 text-xs text-[#527283]">
-                  {pincodeResult.message}
-                  {pincodeResult.serviceable && pincodeResult.etaDaysMin && pincodeResult.etaDaysMax
-                    ? ` (Est. ${pincodeResult.etaDaysMin}–${pincodeResult.etaDaysMax} business days)`
-                    : ''}
+              <div
+                data-block-id="pdp-b-pincode"
+                data-block-label="Pincode Checker"
+                className="border-t border-[#DBE2E6] pt-5"
+              >
+                <p className="mb-2 flex items-center gap-2 font-sans text-[11px] font-medium uppercase tracking-[0.12em] text-[#002235]">
+                  <Truck className="h-4 w-4 stroke-[1.5] text-[#003049]" />
+                  Check Delivery Pincode
                 </p>
-              )}
-            </div>
+                <form onSubmit={handleCheckPincode} className="flex gap-2">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={pincode}
+                    onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))}
+                    placeholder="Enter 6-digit pincode"
+                    className="flex-1 rounded-[4px] border border-[#DBE2E6] bg-[#FFFFFF] px-3.5 py-2 text-xs text-[#002235] focus:border-[#003049] focus:outline-none"
+                  />
+                  <Button type="submit" variant="outline" size="sm" disabled={pincodeLoading}>
+                    {pincodeLoading ? 'Checking…' : 'Check'}
+                  </Button>
+                </form>
+                {pincodeError && <p className="mt-2 text-xs text-[#8C2F39]">{pincodeError}</p>}
+                {pincodeResult && (
+                  <p className="mt-2 text-xs text-[#527283]">
+                    {pincodeResult.message}
+                    {pincodeResult.serviceable && pincodeResult.etaDaysMin && pincodeResult.etaDaysMax
+                      ? ` (Est. ${pincodeResult.etaDaysMin}–${pincodeResult.etaDaysMax} business days)`
+                      : ''}
+                  </p>
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -2563,9 +2726,8 @@ export function PdpView({
                   Product Details
                 </h2>
                 <ChevronDown
-                  className={`h-4 w-4 shrink-0 text-[var(--color-primary)] opacity-60 transition-transform duration-200 ${
-                    openDetails ? 'rotate-180' : ''
-                  }`}
+                  className={`h-4 w-4 shrink-0 text-[var(--color-primary)] opacity-60 transition-transform duration-200 ${openDetails ? 'rotate-180' : ''
+                    }`}
                 />
               </button>
               <AccordionBody open={openDetails}>
@@ -2635,9 +2797,8 @@ export function PdpView({
                     Price &amp; Tax Breakup
                   </h2>
                   <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-[var(--color-primary)] opacity-60 transition-transform duration-200 ${
-                      breakupOpen ? 'rotate-180' : ''
-                    }`}
+                    className={`h-4 w-4 shrink-0 text-[var(--color-primary)] opacity-60 transition-transform duration-200 ${breakupOpen ? 'rotate-180' : ''
+                      }`}
                   />
                 </button>
                 <AccordionBody open={breakupOpen}>
@@ -2724,9 +2885,8 @@ export function PdpView({
                     Certified Quality &amp; Hallmarking
                   </h2>
                   <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-[var(--color-primary)] opacity-60 transition-transform duration-200 ${
-                      openCertAcc ? 'rotate-180' : ''
-                    }`}
+                    className={`h-4 w-4 shrink-0 text-[var(--color-primary)] opacity-60 transition-transform duration-200 ${openCertAcc ? 'rotate-180' : ''
+                      }`}
                   />
                 </button>
                 <AccordionBody open={openCertAcc}>
@@ -2794,64 +2954,64 @@ export function PdpView({
 
       {/* 4. What's In The Package (Full-Width Pure White Band) */}
       <ScrollReveal variant="fade-up">
-      <section className="relative left-1/2 w-screen -translate-x-1/2 overflow-x-clip bg-white">
-        <div className="mx-auto max-w-[1440px] px-6 py-14 sm:px-10 sm:py-16 lg:px-12 lg:py-20 xl:px-16">
-          <div className="mb-8 text-center">
-            <p className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[var(--color-primary)]/60">
-              Unboxing Experience
-            </p>
-            <h2 className="mt-1.5 font-display text-2xl font-normal text-[var(--color-primary)] sm:text-3xl">
-              What&apos;s In The Package
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-3 lg:gap-7">
-            {[
-              {
-                icon: Package,
-                title: 'Signature Calliro Jewellery Box',
-                desc: 'Cushioned keepsake box built for safekeeping and effortless gifting.',
-              },
-              {
-                icon: Feather,
-                title: 'Soft Velvet Polishing Cloth',
-                desc: 'Lint-free cloth to preserve lab-grown diamond sparkle and gold luster.',
-              },
-              {
-                icon: Award,
-                title: 'Authenticity Certificate & Care Card',
-                desc: 'Documented grading record along with everyday care instructions.',
-              },
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.title}
-                  className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/75 bg-white p-6 shadow-[0_2px_12px_rgba(0,0,0,0.03)] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[var(--color-primary)]/25 hover:shadow-xl hover:shadow-slate-900/[0.06] sm:p-7 lg:p-8 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-                >
-                  <span
-                    style={{
-                      backgroundColor: 'color-mix(in srgb, var(--color-primary) 7%, var(--color-secondary))',
-                    }}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--color-primary)] transition-transform duration-300 ease-out group-hover:-translate-y-0.5 group-hover:scale-110 motion-reduce:transform-none motion-reduce:transition-none"
+        <section className="relative left-1/2 w-screen -translate-x-1/2 overflow-x-clip bg-white">
+          <div className="mx-auto max-w-[1440px] px-6 py-14 sm:px-10 sm:py-16 lg:px-12 lg:py-20 xl:px-16">
+            <div className="mb-8 text-center">
+              <p className="font-sans text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[var(--color-primary)]/60">
+                Unboxing Experience
+              </p>
+              <h2 className="mt-1.5 font-display text-2xl font-normal text-[var(--color-primary)] sm:text-3xl">
+                What&apos;s In The Package
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-3 lg:gap-7">
+              {[
+                {
+                  icon: Package,
+                  title: 'Signature Calliro Jewellery Box',
+                  desc: 'Cushioned keepsake box built for safekeeping and effortless gifting.',
+                },
+                {
+                  icon: Feather,
+                  title: 'Soft Velvet Polishing Cloth',
+                  desc: 'Lint-free cloth to preserve lab-grown diamond sparkle and gold luster.',
+                },
+                {
+                  icon: Award,
+                  title: 'Authenticity Certificate & Care Card',
+                  desc: 'Documented grading record along with everyday care instructions.',
+                },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.title}
+                    className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/75 bg-white p-6 shadow-[0_2px_12px_rgba(0,0,0,0.03)] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[var(--color-primary)]/25 hover:shadow-xl hover:shadow-slate-900/[0.06] sm:p-7 lg:p-8 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                   >
-                    <Icon className="h-5 w-5 stroke-[1.5] transition-transform duration-300 ease-out group-hover:rotate-3 motion-reduce:transform-none motion-reduce:transition-none" />
-                  </span>
-                  <h3 className="mt-6 font-display text-xl font-normal text-[var(--color-primary)]">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2.5 font-sans text-xs leading-relaxed text-[var(--color-primary)]/70 sm:text-[13px]">
-                    {item.desc}
-                  </p>
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left scale-x-0 bg-[var(--color-primary)]/75 transition-transform duration-300 ease-out group-hover:scale-x-100 motion-reduce:hidden"
-                  />
-                </div>
-              );
-            })}
+                    <span
+                      style={{
+                        backgroundColor: 'color-mix(in srgb, var(--color-primary) 7%, var(--color-secondary))',
+                      }}
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--color-primary)] transition-transform duration-300 ease-out group-hover:-translate-y-0.5 group-hover:scale-110 motion-reduce:transform-none motion-reduce:transition-none"
+                    >
+                      <Icon className="h-5 w-5 stroke-[1.5] transition-transform duration-300 ease-out group-hover:rotate-3 motion-reduce:transform-none motion-reduce:transition-none" />
+                    </span>
+                    <h3 className="mt-6 font-display text-xl font-normal text-[var(--color-primary)]">
+                      {item.title}
+                    </h3>
+                    <p className="mt-2.5 font-sans text-xs leading-relaxed text-[var(--color-primary)]/70 sm:text-[13px]">
+                      {item.desc}
+                    </p>
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left scale-x-0 bg-[var(--color-primary)]/75 transition-transform duration-300 ease-out group-hover:scale-x-100 motion-reduce:hidden"
+                    />
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
       </ScrollReveal>
 
       {/* 5. Story Behind The Design (Dark Primary 2-Column Split with Spotlight Product Photo) */}
@@ -2890,9 +3050,8 @@ export function PdpView({
               className="relative left-1/2 w-screen -translate-x-1/2 overflow-x-clip bg-[var(--color-primary)]"
             >
               <div
-                className={`mx-auto grid max-w-[1440px] grid-cols-1 items-center gap-10 px-6 py-12 sm:px-10 sm:py-16 md:gap-14 lg:gap-20 lg:px-12 xl:px-16 ${
-                  storyImgSrc ? 'md:grid-cols-[1.15fr_0.85fr]' : ''
-                }`}
+                className={`mx-auto grid max-w-[1440px] grid-cols-1 items-center gap-10 px-6 py-12 sm:px-10 sm:py-16 md:gap-14 lg:gap-20 lg:px-12 xl:px-16 ${storyImgSrc ? 'md:grid-cols-[1.15fr_0.85fr]' : ''
+                  }`}
               >
                 {/* Left Column: Rich Admin-Editable Story + Craftsmanship Highlights */}
                 <div className={storyImgSrc ? 'max-w-[680px] text-left' : 'mx-auto max-w-3xl text-center'}>
@@ -2901,9 +3060,8 @@ export function PdpView({
                   </p>
                   <div
                     aria-hidden="true"
-                    className={`my-3.5 h-px w-12 bg-[var(--color-secondary)]/35 ${
-                      storyImgSrc ? 'mx-0' : 'mx-auto'
-                    }`}
+                    className={`my-3.5 h-px w-12 bg-[var(--color-secondary)]/35 ${storyImgSrc ? 'mx-0' : 'mx-auto'
+                      }`}
                   />
                   <h2 className="text-balance font-display text-3xl font-normal text-[var(--color-secondary)] sm:text-4xl">
                     {storySection?.heading || 'Story Behind The Design'}
@@ -2919,9 +3077,8 @@ export function PdpView({
 
                   {storyBullets.length > 0 && (
                     <ul
-                      className={`mt-5 space-y-2 border-t border-[var(--color-secondary)]/15 pt-4 text-sm text-[var(--color-secondary)]/80 ${
-                        storyImgSrc ? '' : 'inline-block text-left'
-                      }`}
+                      className={`mt-5 space-y-2 border-t border-[var(--color-secondary)]/15 pt-4 text-sm text-[var(--color-secondary)]/80 ${storyImgSrc ? '' : 'inline-block text-left'
+                        }`}
                     >
                       {storyBullets.map((item, idx) => (
                         <li key={idx} className="flex items-start gap-2.5">
@@ -2940,18 +3097,16 @@ export function PdpView({
                 {storyImgSrc && (
                   <div className="mx-auto w-full max-w-[260px] rounded-b-2xl rounded-t-[160px] border border-[var(--color-secondary)]/25 p-2.5 sm:max-w-[300px] sm:p-3 md:justify-self-end lg:max-w-[370px] xl:max-w-[390px]">
                     <div
-                      className={`aspect-[4/5] w-full overflow-hidden rounded-b-xl rounded-t-[148px] bg-[var(--color-secondary)] shadow-[0_22px_48px_rgba(0,0,0,0.32)] ${
-                        isChainOrCutout ? 'p-5 sm:p-7' : ''
-                      }`}
+                      className={`aspect-[4/5] w-full overflow-hidden rounded-b-xl rounded-t-[148px] bg-[var(--color-secondary)] shadow-[0_22px_48px_rgba(0,0,0,0.32)] ${isChainOrCutout ? 'p-5 sm:p-7' : ''
+                        }`}
                     >
                       <img
                         src={storyImgSrc}
                         alt={storyImage?.altText || displayTitle}
                         loading="lazy"
                         decoding="async"
-                        className={`h-full w-full object-center transition-transform duration-700 ease-out hover:scale-[1.04] motion-reduce:transform-none motion-reduce:transition-none ${
-                          isChainOrCutout ? 'object-contain' : 'object-cover'
-                        }`}
+                        className={`h-full w-full object-center transition-transform duration-700 ease-out hover:scale-[1.04] motion-reduce:transform-none motion-reduce:transition-none ${isChainOrCutout ? 'object-contain' : 'object-cover'
+                          }`}
                       />
                     </div>
                   </div>
@@ -3036,11 +3191,10 @@ export function PdpView({
                     return (
                       <div
                         key={faq.id}
-                        className={`border-b border-[var(--color-hairline)] border-l-2 transition-colors duration-300 ${
-                          isOpen
-                            ? 'border-l-[var(--color-primary)] bg-[var(--color-primary)]/[0.03]'
-                            : 'border-l-transparent hover:bg-[var(--color-primary)]/[0.02]'
-                        }`}
+                        className={`border-b border-[var(--color-hairline)] border-l-2 transition-colors duration-300 ${isOpen
+                          ? 'border-l-[var(--color-primary)] bg-[var(--color-primary)]/[0.03]'
+                          : 'border-l-transparent hover:bg-[var(--color-primary)]/[0.02]'
+                          }`}
                       >
                         <button
                           type="button"
@@ -3050,11 +3204,10 @@ export function PdpView({
                           className="group flex w-full cursor-pointer items-center gap-4 px-3 py-5 text-left transition-colors sm:gap-6 sm:px-5 sm:py-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-primary)]/30"
                         >
                           <span
-                            className={`w-6 shrink-0 font-display text-sm tabular-nums transition-colors duration-200 sm:w-7 sm:text-[15px] ${
-                              isOpen
-                                ? 'text-[var(--color-primary)]'
-                                : 'text-[var(--color-primary)]/40 group-hover:text-[var(--color-primary)]/75'
-                            }`}
+                            className={`w-6 shrink-0 font-display text-sm tabular-nums transition-colors duration-200 sm:w-7 sm:text-[15px] ${isOpen
+                              ? 'text-[var(--color-primary)]'
+                              : 'text-[var(--color-primary)]/40 group-hover:text-[var(--color-primary)]/75'
+                              }`}
                           >
                             {faqNumber}
                           </span>
@@ -3065,17 +3218,15 @@ export function PdpView({
 
                           <span
                             aria-hidden="true"
-                            className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-all duration-300 sm:h-9 sm:w-9 ${
-                              isOpen
-                                ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-secondary)]'
-                                : 'border-[var(--color-hairline)] bg-[var(--color-secondary)] text-[var(--color-primary)] group-hover:border-[var(--color-primary)]/45'
-                            }`}
+                            className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-all duration-300 sm:h-9 sm:w-9 ${isOpen
+                              ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-secondary)]'
+                              : 'border-[var(--color-hairline)] bg-[var(--color-secondary)] text-[var(--color-primary)] group-hover:border-[var(--color-primary)]/45'
+                              }`}
                           >
                             <span className="absolute h-[1.5px] w-3 rounded-full bg-current transition-transform duration-300" />
                             <span
-                              className={`absolute h-3 w-[1.5px] rounded-full bg-current transition-all duration-300 ${
-                                isOpen ? 'rotate-90 scale-y-0 opacity-0' : 'rotate-0 scale-y-100 opacity-100'
-                              }`}
+                              className={`absolute h-3 w-[1.5px] rounded-full bg-current transition-all duration-300 ${isOpen ? 'rotate-90 scale-y-0 opacity-0' : 'rotate-0 scale-y-100 opacity-100'
+                                }`}
                             />
                           </span>
                         </button>
@@ -3147,9 +3298,8 @@ export function PdpView({
                 </p>
                 <p className="truncate font-sans text-[11px] text-[#527283]">
                   {selectedVariant
-                    ? `${selectedVariant.metalPurity} ${formatMetalType(selectedVariant.metalType)}${
-                        selectedVariant.ringSize ? ` · Size ${selectedVariant.ringSize}` : ''
-                      }`
+                    ? `${selectedVariant.metalPurity} ${formatMetalType(selectedVariant.metalType)}${selectedVariant.ringSize ? ` · Size ${selectedVariant.ringSize}` : ''
+                    }`
                     : ''}
                 </p>
               </div>
@@ -3162,21 +3312,25 @@ export function PdpView({
               <Button
                 variant="outline"
                 size="sm"
-                className="hidden sm:inline-flex"
-                disabled={(!selectedVariant && !isInBag) || adding || buyingNow || (isOutOfStock && !isInBag)}
+                className="hidden cursor-pointer sm:inline-flex"
+                disabled={!selectedVariant || adding || buyingNow || isOutOfStock}
                 onClick={handleAddToBag}
               >
-                {isInBag ? 'Go To Bag' : addToBagLabel}
+                {addedFeedback
+                  ? 'Added to Bag'
+                  : adding
+                    ? 'Adding…'
+                    : addToBagLabel}
               </Button>
               {showBuyNow && (
-              <Button
-                variant="primary"
-                size="sm"
-                disabled={!selectedVariant || adding || buyingNow || isOutOfStock}
-                onClick={handleBuyNow}
-              >
-                {isOutOfStock ? 'Sold Out' : buyingNow ? 'Starting…' : buyNowLabel}
-              </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  disabled={!selectedVariant || adding || buyingNow || isOutOfStock}
+                  onClick={handleBuyNow}
+                >
+                  {isOutOfStock ? 'Sold Out' : buyingNow ? 'Starting…' : buyNowLabel}
+                </Button>
               )}
             </div>
           </div>

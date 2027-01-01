@@ -210,11 +210,10 @@ export function Header({ minimal = false }: { minimal?: boolean } = {}) {
             >
               <Heart className="h-[19px] w-[19px] stroke-[1.6]" />
             </Link>
-            <button
-              type="button"
-              onClick={openCartDrawer}
+            <Link
+              href="/cart"
               aria-label="Open Bag"
-              className="relative p-1 text-ink hover:text-heritage"
+              className="relative cursor-pointer p-1 text-ink hover:text-heritage"
             >
               <ShoppingBag className="h-[19px] w-[19px] stroke-[1.6]" />
               {cart.itemCount > 0 && (
@@ -222,7 +221,7 @@ export function Header({ minimal = false }: { minimal?: boolean } = {}) {
                   {cart.itemCount}
                 </span>
               )}
-            </button>
+            </Link>
           </div>
         </Container>
       </div>
