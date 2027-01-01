@@ -59,7 +59,7 @@ export function createApp() {
       },
       credentials: true,
       methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization', 'x-cart-token'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'x-cart-token', 'x-concierge-session-id'],
     })
   );
 
