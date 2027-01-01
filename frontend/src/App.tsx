@@ -80,6 +80,7 @@ const AdminNavigationPage = lazy(() => import('@/app/admin/navigation/page'));
 const AdminMediaLibraryPage = lazy(() => import('@/app/admin/media/page'));
 const AdminReviewsFaqsPage = lazy(() => import('@/app/admin/reviews-faqs/page'));
 const AdminInventoryPage = lazy(() => import('@/app/admin/inventory/page'));
+const AdminConciergeLogsPage = lazy(() => import('@/app/admin/concierge/page'));
 
 function RouteLoadingFallback() {
   return (
@@ -197,6 +198,7 @@ export default function App() {
               <Route path="media" element={<AdminMediaLibraryPage />} />
               <Route path="reviews-faqs" element={<AdminReviewsFaqsPage />} />
               <Route path="inventory" element={<AdminInventoryPage />} />
+              <Route path="concierge" element={<AdminConciergeLogsPage />} />
             </Route>
 
             {/* Route Aliases (prevent 404s from British/alternate CMS links) */}

@@ -70,6 +70,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: 'Video Appointments', href: '/admin/appointments', icon: Calendar, roles: ['super_admin', 'order_manager', 'support'] },
       { label: 'Custom Studio', href: '/admin/custom-rings', icon: PenTool, roles: ALL_ROLES },
       { label: 'Reviews & FAQs', href: '/admin/reviews-faqs', icon: MessageSquare, roles: ['super_admin', 'catalog_manager'] },
+      { label: 'Concierge Logs', href: '/admin/concierge', icon: MessageSquare, roles: ['super_admin', 'order_manager', 'support'] },
     ],
   },
   {

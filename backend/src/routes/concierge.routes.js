@@ -1,13 +1,64 @@
+import crypto from 'node:crypto';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
+import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { getDb } from '../config/db.js';
+import { env } from '../config/env.js';
+import { requireAdminAuth } from '../middleware/auth.js';
 
 function getVisibilitySql(alias = 'p') {
   return `${alias}.status = 'active' AND ${alias}.is_demo = 0`;
 }
 
+const GUEST_MESSAGE_LIMIT = 3;
+
 const router = Router();
+
+let tablesReadyPromise = null;
+
+async function ensureConciergeTables(db) {
+  if (!tablesReadyPromise) {
+    tablesReadyPromise = (async () => {
+      await db.exec(`
+        CREATE TABLE IF NOT EXISTS concierge_sessions (
+          session_id TEXT PRIMARY KEY,
+          user_id INTEGER,
+          customer_name TEXT,
+          customer_email TEXT,
+          customer_phone TEXT,
+          is_guest INTEGER NOT NULL DEFAULT 1,
+          guest_message_count INTEGER NOT NULL DEFAULT 0,
+          message_count INTEGER NOT NULL DEFAULT 0,
+          last_query TEXT,
+          detected_language TEXT,
+          detected_need TEXT,
+          mode TEXT,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+      `);
+      await db.exec(`
+        CREATE TABLE IF NOT EXISTS concierge_logs (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          session_id TEXT NOT NULL,
+          role TEXT NOT NULL,
+          content TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          FOREIGN KEY (session_id) REFERENCES concierge_sessions(session_id) ON DELETE CASCADE
+        );
+      `);
+      await db.exec(`
+        CREATE INDEX IF NOT EXISTS idx_concierge_logs_session
+        ON concierge_logs(session_id, id);
+      `);
+    })().catch((err) => {
+      tablesReadyPromise = null;
+      throw err;
+    });
+  }
+  return tablesReadyPromise;
+}
 
 const conciergeLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -25,6 +76,7 @@ const conciergeLimiter = rateLimit({
 
 const requestSchema = z.object({
   message: z.string().trim().min(1).max(800),
+  sessionId: z.string().trim().min(4).max(120).optional(),
   history: z
     .array(
       z.object({
@@ -51,6 +103,51 @@ const SHOPPING_INTENT_RE =
 const EDUCATIONAL_ONLY_RE =
   /\b(difference|farq|fark|kya hai|vs\.?|versus|compare|meaning|care|clean|maintain|policy|shipping|delivery|return|refund|exchange|size guide|measure|4c|4cs|clarity|cut|color|colour|carat|igi|sgl|hallmark|huid|how to|kaise|kevi rite)\b/i;
 
+function sanitizeSessionId(raw) {
+  const cleaned = String(raw || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]/g, '');
+  if (cleaned.length >= 6 && cleaned.length <= 120) return cleaned;
+  return `guest_${crypto.randomUUID()}`;
+}
+
+async function resolveOptionalCustomer(req, db) {
+  if (!env.jwtSecret) return null;
+  const header = req.headers.authorization;
+  if (!header || !header.startsWith('Bearer ')) return null;
+  const token = header.slice(7).trim();
+  if (!token) return null;
+  try {
+    const payload = jwt.verify(token, env.jwtSecret);
+    if (payload.scope !== 'customer' || !payload.sub) return null;
+    const userId = Number(payload.sub);
+    if (!Number.isFinite(userId)) return null;
+    try {
+      const user = await db
+        .prepare('SELECT id, full_name, email, phone FROM users WHERE id = ? LIMIT 1')
+        .get(userId);
+      if (user) {
+        return {
+          id: user.id,
+          name: user.full_name || null,
+          email: user.email || null,
+          phone: user.phone || null,
+        };
+      }
+    } catch {
+      // Fallback to JWT claims if users lookup fails
+    }
+    return {
+      id: userId,
+      name: payload.name || null,
+      email: payload.email || null,
+      phone: payload.phone || null,
+    };
+  } catch {
+    return null;
+  }
+}
+
 function parseIntent(raw) {
   const lower = String(raw || '').toLowerCase();
   let maxPriceInr = null;
@@ -73,10 +170,44 @@ function parseIntent(raw) {
   return { terms, maxPriceInr };
 }
 
+function extractNeedSummary(raw, maxPriceInr) {
+  const lower = String(raw || '').toLowerCase();
+  const tags = [];
+
+  if (/\bsolitaires?\b/.test(lower)) tags.push('Solitaires');
+  else if (/\b(rings?|bands?)\b/.test(lower)) tags.push('Rings');
+  if (/\b(earrings?|studs?|hoops?)\b/.test(lower)) tags.push('Earrings');
+  if (/\bpendants?\b/.test(lower)) tags.push('Pendants');
+  if (/\bnecklaces?\b/.test(lower)) tags.push('Necklaces');
+  if (/\bbracelets?\b/.test(lower)) tags.push('Bracelets');
+  if (/\bmangalsutras?\b/.test(lower)) tags.push('Mangalsutra');
+
+  const purityMatch = lower.match(/\b(9kt|9k|14k|18k|22k)\b/i);
+  if (purityMatch) tags.push(purityMatch[1].toUpperCase().replace('KT', 'K'));
+  if (/\brose\s*gold\b/.test(lower)) tags.push('Rose Gold');
+  else if (/\bwhite\s*gold\b/.test(lower)) tags.push('White Gold');
+  else if (/\byellow\s*gold\b/.test(lower)) tags.push('Yellow Gold');
+  else if (/\bplatinum\b/.test(lower)) tags.push('Platinum');
+
+  if (maxPriceInr !== null) {
+    tags.push(`Under ₹${Math.round(maxPriceInr).toLocaleString('en-IN')}`);
+  }
+
+  if (/\bengagement\b/.test(lower)) tags.push('Engagement');
+  else if (/\b(wedding|bridal)\b/.test(lower)) tags.push('Wedding');
+  else if (/\banniversary\b/.test(lower)) tags.push('Anniversary');
+  else if (/\b(everyday|daily)\b/.test(lower)) tags.push('Everyday');
+  else if (/\bgift\b/.test(lower)) tags.push('Gifting');
+
+  return tags.length > 0 ? tags.join(' · ') : 'General Inquiry';
+}
+
 function shouldAttachProductCards(message, maxPriceInr) {
   if (maxPriceInr !== null) return true;
   const hasShoppingIntent = SHOPPING_INTENT_RE.test(message);
-  const looksPureEducational = EDUCATIONAL_ONLY_RE.test(message) && !/\b(show|suggest|recommend|buy|shop|under|below|budget|dikhao|batavo|batao)\b/i.test(message);
+  const looksPureEducational =
+    EDUCATIONAL_ONLY_RE.test(message) &&
+    !/\b(show|suggest|recommend|buy|shop|under|below|budget|dikhao|batavo|batao)\b/i.test(message);
   return hasShoppingIntent && !looksPureEducational;
 }
 
@@ -179,7 +310,8 @@ async function fetchGroundedCatalogProducts(query) {
 
   const strip = ({ _haystack, ...pub }) => pub;
   const matchedProducts = filtered.slice(0, 3).map(({ item }) => strip(item));
-  const contextProducts = (matchedProducts.length > 0 ? matchedProducts : allMapped.slice(0, 8).map(strip));
+  const contextProducts =
+    matchedProducts.length > 0 ? matchedProducts : allMapped.slice(0, 8).map(strip);
 
   return {
     products: attachCards ? matchedProducts : [],
@@ -228,7 +360,7 @@ function detectTargetLanguage(message) {
   return 'English';
 }
 
-async function callGeminiStylist({ message, history, contextProducts }) {
+async function callGeminiStylist({ message, history, contextProducts, targetLanguage }) {
   const apiKey = cleanEnvValue(process.env.GEMINI_API_KEY);
   if (!apiKey) {
     console.warn('[Calliro Concierge] fallback: missing_api_key (GEMINI_API_KEY not set)');
@@ -250,8 +382,6 @@ async function callGeminiStylist({ message, history, contextProducts }) {
           )
           .join('\n')
       : 'No active products returned.';
-
-  const targetLanguage = detectTargetLanguage(message);
 
   const systemInstruction = [
     'You are the Calliro by Hanvika AI Jewellery Stylist — a warm, knowledgeable luxury diamond & fine jewellery specialist for India.',
@@ -372,34 +502,135 @@ router.post('/concierge/chat', conciergeLimiter, async (req, res) => {
     });
   }
 
+  const db = getDb();
   const { message, history } = parsed.data;
+  const sessionId = sanitizeSessionId(
+    req.headers['x-concierge-session-id'] || parsed.data.sessionId
+  );
+
+  let customer = null;
+  let existingSession = null;
 
   try {
+    await ensureConciergeTables(db);
+    customer = await resolveOptionalCustomer(req, db);
+    existingSession = await db
+      .prepare('SELECT session_id, guest_message_count, message_count FROM concierge_sessions WHERE session_id = ? LIMIT 1')
+      .get(sessionId);
+
+    // 3-Message Guest Gate (enforced BEFORE calling Gemini)
+    if (!customer && existingSession && Number(existingSession.guest_message_count) >= GUEST_MESSAGE_LIMIT) {
+      return res.status(403).json({
+        success: false,
+        error: {
+          code: 'LOGIN_REQUIRED',
+          message: 'Please sign in to continue chatting with Calliro Concierge.',
+        },
+        guestMessagesUsed: Number(existingSession.guest_message_count),
+        limit: GUEST_MESSAGE_LIMIT,
+      });
+    }
+  } catch (err) {
+    console.warn(`[Calliro Concierge] session init warning: ${err?.message || 'unknown'}`);
+  }
+
+  try {
+    const targetLanguage = detectTargetLanguage(message);
     const { products, contextProducts, maxPriceInr } = await fetchGroundedCatalogProducts(message);
+    const detectedNeed = extractNeedSummary(message, maxPriceInr);
     const { text: aiReply, reason } = await callGeminiStylist({
       message,
       history,
       contextProducts,
+      targetLanguage,
     });
 
-    if (aiReply) {
-      return res.json({
-        success: true,
-        data: {
-          reply: aiReply,
-          products,
-          mode: 'ai',
-        },
-      });
+    const mode = aiReply ? 'ai' : 'fallback';
+    const finalReply = aiReply || buildFallbackReply(message, products, maxPriceInr);
+
+    let nextGuestCount = Number(existingSession?.guest_message_count || 0);
+    if (!customer) nextGuestCount += 1;
+    const nextMsgCount = Number(existingSession?.message_count || 0) + 1;
+
+    try {
+      if (existingSession) {
+        await db
+          .prepare(
+            `UPDATE concierge_sessions
+             SET user_id = COALESCE(?, user_id),
+                 customer_name = COALESCE(?, customer_name),
+                 customer_email = COALESCE(?, customer_email),
+                 customer_phone = COALESCE(?, customer_phone),
+                 is_guest = ?,
+                 guest_message_count = ?,
+                 message_count = ?,
+                 last_query = ?,
+                 detected_language = ?,
+                 detected_need = ?,
+                 mode = ?,
+                 updated_at = datetime('now')
+             WHERE session_id = ?`
+          )
+          .run(
+            customer?.id ?? null,
+            customer?.name ?? null,
+            customer?.email ?? null,
+            customer?.phone ?? null,
+            customer ? 0 : 1,
+            nextGuestCount,
+            nextMsgCount,
+            message,
+            targetLanguage,
+            detectedNeed,
+            mode,
+            sessionId
+          );
+      } else {
+        await db
+          .prepare(
+            `INSERT INTO concierge_sessions (
+               session_id, user_id, customer_name, customer_email, customer_phone,
+               is_guest, guest_message_count, message_count, last_query,
+               detected_language, detected_need, mode
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+          .run(
+            sessionId,
+            customer?.id ?? null,
+            customer?.name ?? null,
+            customer?.email ?? null,
+            customer?.phone ?? null,
+            customer ? 0 : 1,
+            nextGuestCount,
+            nextMsgCount,
+            message,
+            targetLanguage,
+            detectedNeed,
+            mode
+          );
+      }
+
+      await db
+        .prepare('INSERT INTO concierge_logs (session_id, role, content) VALUES (?, ?, ?)')
+        .run(sessionId, 'user', message);
+      await db
+        .prepare('INSERT INTO concierge_logs (session_id, role, content) VALUES (?, ?, ?)')
+        .run(sessionId, 'assistant', finalReply);
+    } catch (logErr) {
+      console.warn(`[Calliro Concierge] log persist warning: ${logErr?.message || 'unknown'}`);
     }
 
     return res.json({
       success: true,
       data: {
-        reply: buildFallbackReply(message, products, maxPriceInr),
+        reply: finalReply,
         products,
-        mode: 'fallback',
-        ...(reason ? { reason } : {}),
+        mode,
+        sessionId,
+        isGuest: !customer,
+        guestMessagesUsed: nextGuestCount,
+        guestLimit: GUEST_MESSAGE_LIMIT,
+        ...(reason && mode === 'fallback' ? { reason } : {}),
       },
     });
   } catch (err) {
@@ -414,6 +645,127 @@ router.post('/concierge/chat', conciergeLimiter, async (req, res) => {
         reason: 'server_error',
       },
     });
+  }
+});
+
+// Admin endpoints: Concierge Search Tracking & Full Transcripts
+router.get('/admin/concierge/logs', requireAdminAuth, async (req, res, next) => {
+  try {
+    const db = getDb();
+    await ensureConciergeTables(db);
+
+    const q = String(req.query.q || '').trim().toLowerCase();
+    const type = String(req.query.type || 'all').toLowerCase();
+    const limitNum = Math.min(200, Math.max(1, parseInt(String(req.query.limit || '50'), 10) || 50));
+
+    const conditions = [];
+    const params = [];
+
+    if (type === 'guest') {
+      conditions.push('is_guest = 1');
+    } else if (type === 'customer') {
+      conditions.push('is_guest = 0');
+    }
+
+    if (q) {
+      const like = `%${q}%`;
+      conditions.push(
+        '(LOWER(session_id) LIKE ? OR LOWER(COALESCE(customer_name, \'\')) LIKE ? OR LOWER(COALESCE(customer_email, \'\')) LIKE ? OR LOWER(COALESCE(last_query, \'\')) LIKE ? OR LOWER(COALESCE(detected_need, \'\')) LIKE ?)'
+      );
+      params.push(like, like, like, like, like);
+    }
+
+    const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const rows = await db
+      .prepare(
+        `SELECT
+           session_id AS sessionId,
+           user_id AS userId,
+           customer_name AS customerName,
+           customer_email AS customerEmail,
+           customer_phone AS customerPhone,
+           is_guest AS isGuest,
+           guest_message_count AS guestMessageCount,
+           message_count AS messageCount,
+           last_query AS lastQuery,
+           detected_language AS detectedLanguage,
+           detected_need AS detectedNeed,
+           mode,
+           created_at AS createdAt,
+           updated_at AS updatedAt
+         FROM concierge_sessions
+         ${where}
+         ORDER BY updated_at DESC
+         LIMIT ?`
+      )
+      .all(...params, limitNum);
+
+    return res.json({
+      success: true,
+      data: (rows || []).map((r) => ({
+        ...r,
+        isGuest: Boolean(r.isGuest),
+      })),
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.get('/admin/concierge/logs/:sessionId', requireAdminAuth, async (req, res, next) => {
+  try {
+    const db = getDb();
+    await ensureConciergeTables(db);
+
+    const sessionId = sanitizeSessionId(req.params.sessionId);
+    const session = await db
+      .prepare(
+        `SELECT
+           session_id AS sessionId,
+           user_id AS userId,
+           customer_name AS customerName,
+           customer_email AS customerEmail,
+           customer_phone AS customerPhone,
+           is_guest AS isGuest,
+           guest_message_count AS guestMessageCount,
+           message_count AS messageCount,
+           last_query AS lastQuery,
+           detected_language AS detectedLanguage,
+           detected_need AS detectedNeed,
+           mode,
+           created_at AS createdAt,
+           updated_at AS updatedAt
+         FROM concierge_sessions
+         WHERE session_id = ?
+         LIMIT 1`
+      )
+      .get(sessionId);
+
+    if (!session) {
+      return res.status(404).json({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Concierge session not found.' },
+      });
+    }
+
+    const messages = await db
+      .prepare(
+        `SELECT id, role, content, created_at AS createdAt
+         FROM concierge_logs
+         WHERE session_id = ?
+         ORDER BY id ASC`
+      )
+      .all(sessionId);
+
+    return res.json({
+      success: true,
+      data: {
+        session: { ...session, isGuest: Boolean(session.isGuest) },
+        messages: messages || [],
+      },
+    });
+  } catch (err) {
+    return next(err);
   }
 });
 

@@ -12,8 +12,49 @@ import Link from '@/compat/link';
 import { apiFetch, resolveMediaUrl } from '@/lib/api';
 import { formatInrFromPaise } from '@/lib/format';
 import { useCmsBootstrap } from '@/context/CmsBootstrapContext';
+import { useAuth } from '@/context/AuthContext';
 import { IndianRingSizeGuideModal } from '@/components/ui/IndianRingSizeGuideModal';
 import type { ProductListItem } from '@/types';
+
+const CONCIERGE_SESSION_KEY = 'calliro_concierge_session_id';
+const CONCIERGE_GUEST_COUNT_KEY = 'calliro_concierge_guest_count';
+const GUEST_CHAT_LIMIT = 3;
+
+function loadStoredGuestCount(): number {
+  if (typeof window === 'undefined') return 0;
+  try {
+    const raw = window.localStorage.getItem(CONCIERGE_GUEST_COUNT_KEY);
+    const n = raw ? Number(raw) : 0;
+    return Number.isFinite(n) && n >= 0 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveStoredGuestCount(count: number) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(CONCIERGE_GUEST_COUNT_KEY, String(count));
+  } catch {
+    // ignore storage failures
+  }
+}
+
+function getOrCreateSessionId(): string {
+  if (typeof window === 'undefined') return 'guest_ssr';
+  try {
+    const existing = window.localStorage.getItem(CONCIERGE_SESSION_KEY);
+    if (existing && existing.length >= 6) return existing;
+    const generated =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? `guest_${crypto.randomUUID()}`
+        : `guest_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    window.localStorage.setItem(CONCIERGE_SESSION_KEY, generated);
+    return generated;
+  } catch {
+    return `guest_${Date.now()}`;
+  }
+}
 
 export interface ConciergeLink {
   label: string;
@@ -37,6 +78,9 @@ export interface ConciergeReply {
   links?: ConciergeLink[];
   quickReplies?: string[];
   mode?: 'ai' | 'fallback';
+  loginRequired?: boolean;
+  guestMessagesUsed?: number;
+  guestLimit?: number;
 }
 
 interface ChatMessage {
@@ -161,6 +205,8 @@ export async function sendConciergeMessage(
   options?: {
     whatsappUrl?: string | null;
     history?: Array<{ role: 'user' | 'model'; text: string }>;
+    sessionId?: string;
+    token?: string | null;
   }
 ): Promise<ConciergeReply> {
   const trimmed = input.trim();
@@ -177,17 +223,25 @@ export async function sendConciergeMessage(
     return QUICK_REPLY_ANSWERS['track order'];
   }
 
-  // 2. Call Phase 2 backend AI Jewellery Stylist endpoint (grounded in live catalog)
+  // 2. Call Phase 2 backend AI Jewellery Stylist endpoint (grounded in live catalog + 3-msg guest gate)
   try {
+    const headers: Record<string, string> = {};
+    if (options?.sessionId) headers['x-concierge-session-id'] = options.sessionId;
+    if (options?.token) headers.Authorization = `Bearer ${options.token}`;
+
     const aiRes = await apiFetch<{
       reply: string;
       products: ConciergeProductCard[];
       mode: 'ai' | 'fallback';
       reason?: string;
+      guestMessagesUsed?: number;
+      guestLimit?: number;
     }>('/concierge/chat', {
       method: 'POST',
+      headers,
       body: JSON.stringify({
         message: trimmed,
+        sessionId: options?.sessionId,
         history: (options?.history || []).slice(-10),
       }),
     });
@@ -219,9 +273,24 @@ export async function sendConciergeMessage(
         quickReplies:
           products.length === 0 && aiRes.data.mode !== 'ai' ? [...QUICK_REPLY_PILLS] : undefined,
         mode: aiRes.data.mode,
+        guestMessagesUsed: aiRes.data.guestMessagesUsed,
+        guestLimit: aiRes.data.guestLimit,
       };
     }
-  } catch {
+  } catch (err) {
+    const errCode = (err as { code?: string; status?: number } | null)?.code;
+    const errStatus = (err as { status?: number } | null)?.status;
+    if (
+      errCode === 'LOGIN_REQUIRED' ||
+      (errStatus === 403 && err instanceof Error && /sign in/i.test(err.message))
+    ) {
+      return {
+        text: 'Please sign in to continue chatting with Calliro Concierge.',
+        loginRequired: true,
+        guestMessagesUsed: GUEST_CHAT_LIMIT,
+        guestLimit: GUEST_CHAT_LIMIT,
+      };
+    }
     // Fall through to local smart catalog search if backend endpoint is unavailable
   }
 
@@ -290,10 +359,16 @@ function createInitialMessages(): ChatMessage[] {
 export function CalliroConcierge() {
   const { pathname } = useLocation();
   const { publicSettings } = useCmsBootstrap();
+  const { token } = useAuth();
   const [open, setOpen] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [sessionId] = useState<string>(getOrCreateSessionId);
+  const [guestMessagesUsed, setGuestMessagesUsed] = useState<number>(loadStoredGuestCount);
+  const [loginLocked, setLoginLocked] = useState<boolean>(
+    () => loadStoredGuestCount() >= GUEST_CHAT_LIMIT
+  );
   const [messages, setMessages] = useState<ChatMessage[]>(createInitialMessages);
   const listEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -307,6 +382,15 @@ export function CalliroConcierge() {
   const whatsappUrl = rawWhatsapp
     ? `https://wa.me/${rawWhatsapp.replace(/[^0-9]/g, '')}`
     : null;
+  const remainingGuestChats = Math.max(0, GUEST_CHAT_LIMIT - guestMessagesUsed);
+
+  useEffect(() => {
+    if (token) {
+      setLoginLocked(false);
+    } else if (guestMessagesUsed >= GUEST_CHAT_LIMIT) {
+      setLoginLocked(true);
+    }
+  }, [token, guestMessagesUsed]);
 
   useEffect(() => {
     if (!open) return;
@@ -329,6 +413,12 @@ export function CalliroConcierge() {
     const clean = text.trim();
     if (!clean || sending) return;
 
+    // Strict client-side gate for guests after 3 messages (covers quick-replies too)
+    if (!token && (loginLocked || guestMessagesUsed >= GUEST_CHAT_LIMIT)) {
+      setLoginLocked(true);
+      return;
+    }
+
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       sender: 'user',
@@ -346,13 +436,44 @@ export function CalliroConcierge() {
           role: (m.sender === 'user' ? 'user' : 'model') as 'user' | 'model',
           text: m.text,
         }));
-      const reply = await sendConciergeMessage(clean, { whatsappUrl, history });
-      const botMsg: ChatMessage = {
-        id: `b-${Date.now() + 1}`,
-        sender: 'bot',
-        ...reply,
-      };
-      setMessages((prev) => [...prev, botMsg]);
+      const reply = await sendConciergeMessage(clean, {
+        whatsappUrl,
+        history,
+        sessionId,
+        token,
+      });
+
+      if (!token) {
+        const nextCount =
+          typeof reply.guestMessagesUsed === 'number'
+            ? Math.max(guestMessagesUsed + 1, reply.guestMessagesUsed)
+            : guestMessagesUsed + 1;
+        setGuestMessagesUsed(nextCount);
+        saveStoredGuestCount(nextCount);
+        if (reply.loginRequired || nextCount >= GUEST_CHAT_LIMIT) {
+          if (!reply.loginRequired) {
+            const botMsg: ChatMessage = {
+              id: `b-${Date.now() + 1}`,
+              sender: 'bot',
+              ...reply,
+            };
+            setMessages((prev) => [...prev, botMsg]);
+          }
+          setLoginLocked(true);
+          return;
+        }
+      }
+
+      if (reply.loginRequired && !token) {
+        setLoginLocked(true);
+      } else {
+        const botMsg: ChatMessage = {
+          id: `b-${Date.now() + 1}`,
+          sender: 'bot',
+          ...reply,
+        };
+        setMessages((prev) => [...prev, botMsg]);
+      }
     } finally {
       setSending(false);
     }
@@ -562,31 +683,66 @@ export function CalliroConcierge() {
               <div ref={listEndRef} />
             </div>
 
-            {/* Composer */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleSend(input);
-              }}
-              className="flex items-center gap-2 border-t border-slate-200 bg-white px-3 py-2.5"
-            >
-              <input
-                ref={inputRef}
-                type="text"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask about rings, pricing, shipping…"
-                className="min-w-0 flex-1 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-2 font-sans text-[13px] text-[var(--color-primary)] placeholder:text-slate-400 focus:border-[var(--color-primary)] focus:bg-white focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={!input.trim() || sending}
-                aria-label="Send message"
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--color-primary)] text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+            {/* Guest Quota Badge or Login Gate Card + Composer */}
+            {!token && !loginLocked && (
+              <div className="flex items-center justify-between border-t border-slate-200/80 bg-slate-50 px-3.5 py-1.5 font-sans text-[11px] text-slate-600">
+                <span className="tabular-nums">
+                  {remainingGuestChats}/{GUEST_CHAT_LIMIT} free chats left
+                </span>
+                <Link
+                  href="/login"
+                  onClick={() => setOpen(false)}
+                  className="font-medium text-[var(--color-primary)] underline underline-offset-2"
+                >
+                  Sign in for unlimited
+                </Link>
+              </div>
+            )}
+
+            {loginLocked && !token ? (
+              <div className="space-y-2.5 border-t border-slate-200 bg-white px-4 py-3.5 text-center">
+                <p className="font-sans text-[12.5px] font-medium text-[var(--color-primary)]">
+                  You&apos;ve used your 3 free guest chats.
+                </p>
+                <p className="font-sans text-[11.5px] text-slate-500">
+                  Sign in or create an account to continue chatting with Calliro by Hanvika.
+                </p>
+                <div className="flex items-center justify-center gap-2 pt-0.5">
+                  <Link
+                    href="/login"
+                    onClick={() => setOpen(false)}
+                    className="inline-flex items-center justify-center rounded-full bg-[var(--color-primary)] px-4 py-2 font-sans text-[12px] font-medium text-white transition-opacity hover:opacity-90"
+                  >
+                    Sign In / Create Account
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSend(input);
+                }}
+                className="flex items-center gap-2 border-t border-slate-200 bg-white px-3 py-2.5"
               >
-                <Send className="h-4 w-4" />
-              </button>
-            </form>
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder="Ask about rings, pricing, shipping…"
+                  className="min-w-0 flex-1 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-2 font-sans text-[13px] text-[var(--color-primary)] placeholder:text-slate-400 focus:border-[var(--color-primary)] focus:bg-white focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={!input.trim() || sending}
+                  aria-label="Send message"
+                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--color-primary)] text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <Send className="h-4 w-4" />
+                </button>
+              </form>
+            )}
           </section>
         </>
       )}
