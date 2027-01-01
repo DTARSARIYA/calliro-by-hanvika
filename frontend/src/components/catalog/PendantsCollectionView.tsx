@@ -8,7 +8,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, resolveMediaUrl } from '@/lib/api';
 import { ProductCard } from '@/components/catalog/ProductCard';
 import { ProductGridSkeleton } from '@/components/ui/Skeletons';
 import type { ProductListItem } from '@/types';
@@ -621,7 +621,7 @@ export function PendantsCollectionView({
             <div className="overflow-hidden rounded-[12px] border border-[color:var(--color-hairline)] bg-[var(--color-surface-soft)]">
               <Link href={promoBannerHref} className="block">
                 <img
-                  src={promoBannerImage}
+                  src={resolveMediaUrl(promoBannerImage)}
                   alt={promoBannerAlt}
                   className="h-[180px] w-full object-cover object-center sm:h-[220px]"
                 />
@@ -660,7 +660,7 @@ export function PendantsCollectionView({
           <div className="pointer-events-none absolute inset-0 overflow-hidden transition-transform duration-[2600ms] ease-out group-hover:scale-[1.04] motion-reduce:transition-none">
             <img
               ref={heroImgRef}
-              src={bannerImage}
+              src={resolveMediaUrl(bannerImage)}
               alt={bannerHeading}
               className="absolute inset-0 h-full w-full object-cover object-center will-change-transform"
             />

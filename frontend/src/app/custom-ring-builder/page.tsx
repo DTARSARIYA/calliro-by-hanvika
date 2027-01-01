@@ -450,7 +450,7 @@ export default function CustomRingBuilderPage() {
                                     ? `Deselect ${charm.name}`
                                     : charm.name
                               }
-                              className="flex h-20 w-full items-center justify-center rounded-[6px] bg-[#FFFFFF] p-2 text-2xl font-semibold text-[#5A413F] transition-transform hover:scale-105"
+                              className="flex h-20 w-full items-center justify-center rounded-[6px] bg-[#FFFFFF] p-2 text-2xl font-semibold text-[var(--color-primary)] transition-transform hover:scale-105"
                             >
                               {charm.image ? (
                                 <img

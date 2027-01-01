@@ -3136,7 +3136,7 @@ export function PdpView({
             <div className="flex min-w-0 items-center gap-3">
               {product.images[0]?.url && (
                 <img
-                  src={product.images[0].url}
+                  src={resolveMediaUrl(product.images[0].url)}
                   alt={displayTitle}
                   className="hidden h-11 w-11 shrink-0 rounded-[4px] bg-[#FFFFFF] object-cover sm:block"
                 />
