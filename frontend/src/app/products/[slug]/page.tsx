@@ -61,9 +61,7 @@ export default function ProductDetailPage() {
           excludeTypes={['product_information', 'faq_accordion']}
         />
       </main>
-      <div className="bg-[var(--color-primary)] pb-[76px]">
-        <Footer />
-      </div>
+      <Footer />
     </div>
   );
 }

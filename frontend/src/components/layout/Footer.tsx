@@ -54,7 +54,7 @@ export function Footer() {
       }}
       className="bg-heritage text-white"
     >
-      <Container className="py-10 sm:py-14">
+      <Container className="pt-10 pb-6 sm:pt-12 sm:pb-6">
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-3 lg:grid-cols-6">
           <div className="col-span-2 md:col-span-3 lg:col-span-1">
             <BrandLogo href="/" tone="ivory" size="md" />
