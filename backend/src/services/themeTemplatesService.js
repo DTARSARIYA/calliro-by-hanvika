@@ -108,8 +108,8 @@ const DEFAULT_TEMPLATES_SEED = [
         label: 'Collection Banner',
         group: 'body',
         visible: true,
-        heading: 'Collection Showcase',
-        body: 'Explore certified lab-grown diamond silhouettes crafted for modern India.',
+        heading: '',
+        body: '',
         blocks: [],
       },
       {

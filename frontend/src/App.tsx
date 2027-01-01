@@ -10,6 +10,7 @@ import { PageTransition } from '@/components/ui/PageTransition';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { ThemePreviewInspector } from '@/components/editor/ThemePreviewInspector';
 import { TextOverridesApplier } from '@/components/editor/TextOverridesApplier';
+import { CalliroConcierge } from '@/components/chat/CalliroConcierge';
 
 // Keep core storefront landing route eager for fastest initial paint
 import HomePage from '@/app/page';
@@ -211,6 +212,7 @@ export default function App() {
           </PageTransition>
           <ThemePreviewInspector />
           <TextOverridesApplier />
+          <CalliroConcierge />
         </CartProvider>
         </WishlistProvider>
       </AuthProvider>

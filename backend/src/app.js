@@ -21,6 +21,7 @@ import adminOpsRoutes from './routes/admin/adminOps.routes.js';
 import adminPhase2Routes from './routes/admin/adminPhase2.routes.js';
 import adminMediaRoutes, { UPLOADS_ROOT } from './routes/admin/adminMedia.routes.js';
 import adminCmsSuiteRoutes from './routes/admin/adminCmsSuite.routes.js';
+import conciergeRoutes from './routes/concierge.routes.js';
 
 export function createApp() {
   const app = express();
@@ -126,6 +127,8 @@ export function createApp() {
   );
   app.use('/api', apiLimiter);
 
+  app.use('/api', conciergeRoutes);
+  app.use('/api/v1', conciergeRoutes);
   app.use('/api/v1', metaRoutes);
   app.use('/api/v1', catalogRoutes);
   app.use('/api/v1', cmsRoutes);
