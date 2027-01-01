@@ -67,7 +67,7 @@ function cleanDisplayTitle(name: string): string {
 const SCATTER_SLOTS_BOLD = [
   {
     desktopAspect: 'lg:aspect-[4/5]',
-    mobileImgHeight: 'h-[clamp(200px,28svh,265px)] sm:h-[clamp(220px,28svh,280px)]',
+    mobileImgHeight: 'h-[clamp(162px,23svh,232px)] sm:h-[clamp(205px,26svh,265px)]',
     isTall: true,
     floatCls: 'calliro-card-float-a',
     dur: '6.4s',
@@ -75,7 +75,7 @@ const SCATTER_SLOTS_BOLD = [
   },
   {
     desktopAspect: 'lg:aspect-square',
-    mobileImgHeight: 'h-[clamp(165px,23svh,220px)] sm:h-[clamp(185px,24svh,235px)]',
+    mobileImgHeight: 'h-[clamp(134px,19svh,192px)] sm:h-[clamp(172px,22svh,220px)]',
     isTall: false,
     floatCls: 'calliro-card-float-b',
     dur: '7.1s',
@@ -83,7 +83,7 @@ const SCATTER_SLOTS_BOLD = [
   },
   {
     desktopAspect: 'lg:aspect-[4/5]',
-    mobileImgHeight: 'h-[clamp(200px,28svh,265px)] sm:h-[clamp(220px,28svh,280px)]',
+    mobileImgHeight: 'h-[clamp(162px,23svh,232px)] sm:h-[clamp(205px,26svh,265px)]',
     isTall: true,
     floatCls: 'calliro-card-float-a',
     dur: '5.9s',
@@ -91,7 +91,7 @@ const SCATTER_SLOTS_BOLD = [
   },
   {
     desktopAspect: 'lg:aspect-square',
-    mobileImgHeight: 'h-[clamp(165px,23svh,220px)] sm:h-[clamp(185px,24svh,235px)]',
+    mobileImgHeight: 'h-[clamp(134px,19svh,192px)] sm:h-[clamp(172px,22svh,220px)]',
     isTall: false,
     floatCls: 'calliro-card-float-b',
     dur: '7.5s',
@@ -99,7 +99,7 @@ const SCATTER_SLOTS_BOLD = [
   },
   {
     desktopAspect: 'lg:aspect-[4/5]',
-    mobileImgHeight: 'h-[clamp(200px,28svh,265px)] sm:h-[clamp(220px,28svh,280px)]',
+    mobileImgHeight: 'h-[clamp(162px,23svh,232px)] sm:h-[clamp(205px,26svh,265px)]',
     isTall: true,
     floatCls: 'calliro-card-float-a',
     dur: '6.7s',
@@ -107,7 +107,7 @@ const SCATTER_SLOTS_BOLD = [
   },
   {
     desktopAspect: 'lg:aspect-square',
-    mobileImgHeight: 'h-[clamp(165px,23svh,220px)] sm:h-[clamp(185px,24svh,235px)]',
+    mobileImgHeight: 'h-[clamp(134px,19svh,192px)] sm:h-[clamp(172px,22svh,220px)]',
     isTall: false,
     floatCls: 'calliro-card-float-b',
     dur: '6.1s',
@@ -118,7 +118,7 @@ const SCATTER_SLOTS_BOLD = [
 const SCATTER_SLOTS_SUBTLE = [
   {
     desktopAspect: 'lg:aspect-[4/5]',
-    mobileImgHeight: 'h-[clamp(195px,27svh,255px)] sm:h-[clamp(215px,27svh,270px)]',
+    mobileImgHeight: 'h-[clamp(158px,22svh,224px)] sm:h-[clamp(200px,25svh,255px)]',
     isTall: true,
     floatCls: 'calliro-card-float-a',
     dur: '6.4s',
@@ -126,7 +126,7 @@ const SCATTER_SLOTS_SUBTLE = [
   },
   {
     desktopAspect: 'lg:aspect-[10/11]',
-    mobileImgHeight: 'h-[clamp(172px,24svh,230px)] sm:h-[clamp(192px,24svh,245px)]',
+    mobileImgHeight: 'h-[clamp(140px,20svh,200px)] sm:h-[clamp(180px,23svh,230px)]',
     isTall: false,
     floatCls: 'calliro-card-float-b',
     dur: '7.1s',
@@ -793,7 +793,7 @@ export function PinnedHorizontalProducts({
         }
         className={
           shouldPin
-            ? 'sticky z-10 flex w-full flex-col justify-center overflow-x-clip py-2.5 sm:py-4 lg:py-6'
+            ? 'sticky z-10 flex w-full flex-col justify-center overflow-clip py-3 sm:py-4 lg:py-6'
             : 'relative z-10 flex w-full flex-col justify-center overflow-x-clip py-6 sm:py-10 lg:py-16'
         }
       >
@@ -801,7 +801,7 @@ export function PinnedHorizontalProducts({
           {/* TOP BANNER on Mobile/Tablet (<1024px) | LEFT PROMO CARD on Desktop (>=1024px) */}
           <div className="relative w-full shrink-0 lg:w-[30%] xl:w-[31%]">
             <div
-              className={`relative h-[clamp(185px,24svh,240px)] w-full overflow-hidden bg-[#002235] shadow-[0_14px_38px_rgba(0,48,73,0.12)] sm:h-[clamp(210px,25svh,265px)] lg:h-[clamp(440px,62svh,590px)] ${promoCardRadius}`}
+              className={`relative h-[clamp(150px,21svh,212px)] w-full overflow-hidden bg-[#002235] shadow-[0_14px_38px_rgba(0,48,73,0.12)] sm:h-[clamp(195px,24svh,250px)] lg:h-[clamp(440px,62svh,590px)] ${promoCardRadius}`}
             >
               <img
                 src={sideImageUrl}
@@ -919,14 +919,14 @@ export function PinnedHorizontalProducts({
                 {Array.from({ length: 4 }).map((_, idx) => (
                   <div
                     key={idx}
-                    className="w-[clamp(205px,58vw,250px)] shrink-0 rounded-[14px] border border-[var(--color-hairline)] bg-white p-2.5 sm:w-[240px] lg:w-[250px] lg:p-2.5"
+                    className="w-[clamp(192px,54vw,240px)] shrink-0 rounded-[14px] border border-[var(--color-hairline)] bg-white p-2.5 sm:w-[235px] lg:w-[250px] lg:p-2.5"
                   >
                     <Skeleton
                       rounded="md"
                       className={
                         idx % 2 === 0
-                          ? 'h-[clamp(200px,28svh,265px)] w-full lg:h-auto lg:aspect-[4/5]'
-                          : 'h-[clamp(165px,23svh,220px)] w-full lg:h-auto lg:aspect-square'
+                          ? 'h-[clamp(162px,23svh,232px)] w-full lg:h-auto lg:aspect-[4/5]'
+                          : 'h-[clamp(134px,19svh,192px)] w-full lg:h-auto lg:aspect-square'
                       }
                     />
                     <Skeleton className="mt-2.5 h-3.5 w-3/4" />
@@ -982,8 +982,8 @@ export function PinnedHorizontalProducts({
                           <div
                             key={p.id}
                             data-carousel-card
-                            className={`w-[clamp(205px,58vw,250px)] shrink-0 snap-start sm:w-[240px] md:w-[248px] lg:w-[242px] xl:w-[260px] ${
-                              slot.isTall ? 'mt-0' : 'mt-3 sm:mt-4 lg:mt-6'
+                            className={`w-[clamp(192px,54vw,240px)] shrink-0 snap-start sm:w-[235px] md:w-[244px] lg:w-[242px] xl:w-[260px] ${
+                              slot.isTall ? 'mt-0' : 'mt-2 sm:mt-4 lg:mt-6'
                             }`}
                           >
                             <ScatteredProductCard
@@ -1007,7 +1007,7 @@ export function PinnedHorizontalProducts({
                         <div
                           key={p.id}
                           data-carousel-card
-                          style={{ width: `clamp(205px, 58vw, ${cardWidthPx}px)` }}
+                          style={{ width: `clamp(192px, 54vw, ${cardWidthPx}px)` }}
                           className="shrink-0 snap-start"
                         >
                           <ProductCard
