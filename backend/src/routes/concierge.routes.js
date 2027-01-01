@@ -11,7 +11,7 @@ const router = Router();
 
 const conciergeLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: 20,
+  max: 25,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -24,15 +24,15 @@ const conciergeLimiter = rateLimit({
 });
 
 const requestSchema = z.object({
-  message: z.string().trim().min(1).max(600),
+  message: z.string().trim().min(1).max(800),
   history: z
     .array(
       z.object({
         role: z.enum(['user', 'model', 'assistant', 'bot']),
-        text: z.string().max(1000),
+        text: z.string().max(1200),
       })
     )
-    .max(6)
+    .max(10)
     .optional()
     .default([]),
 });
@@ -41,7 +41,15 @@ const STOP_WORDS = new Set([
   'show', 'me', 'find', 'search', 'looking', 'for', 'a', 'an', 'the', 'in', 'with',
   'any', 'some', 'please', 'can', 'i', 'see', 'want', 'need', 'have', 'do', 'you',
   'price', 'rs', 'inr', 'rupees', 'suggest', 'recommend', 'best', 'good', 'gift',
+  'what', 'is', 'are', 'how', 'why', 'tell', 'about', 'kya', 'hai', 'aur', 'mein',
+  'difference', 'between', 'vs', 'compare', 'should', 'choose', 'better', 'su', 'che',
 ]);
+
+const SHOPPING_INTENT_RE =
+  /\b(ring|rings|solitaire|solitaires|earring|earrings|stud|studs|hoop|hoops|pendant|pendants|necklace|necklaces|bracelet|bracelets|mangalsutra|mangalsutras|band|bands|nose\s*pin|cocktail|engagement|wedding|bridal|anniversary|everyday|gift|under|below|within|upto|budget|₹|rs\.?|inr|\d+k|show|suggest|recommend|buy|shop|pieces?|collection|dikhao|batavo|batao)\b/i;
+
+const EDUCATIONAL_ONLY_RE =
+  /\b(difference|farq|fark|kya hai|vs\.?|versus|compare|meaning|care|clean|maintain|policy|shipping|delivery|return|refund|exchange|size guide|measure|4c|4cs|clarity|cut|color|colour|carat|igi|sgl|hallmark|huid|how to|kaise|kevi rite)\b/i;
 
 function parseIntent(raw) {
   const lower = String(raw || '').toLowerCase();
@@ -65,6 +73,13 @@ function parseIntent(raw) {
   return { terms, maxPriceInr };
 }
 
+function shouldAttachProductCards(message, maxPriceInr) {
+  if (maxPriceInr !== null) return true;
+  const hasShoppingIntent = SHOPPING_INTENT_RE.test(message);
+  const looksPureEducational = EDUCATIONAL_ONLY_RE.test(message) && !/\b(show|suggest|recommend|buy|shop|under|below|budget|dikhao|batavo|batao)\b/i.test(message);
+  return hasShoppingIntent && !looksPureEducational;
+}
+
 function formatInr(paise) {
   if (typeof paise !== 'number' || !Number.isFinite(paise) || paise <= 0) {
     return 'Price on request';
@@ -75,6 +90,7 @@ function formatInr(paise) {
 async function fetchGroundedCatalogProducts(query) {
   const db = getDb();
   const { terms, maxPriceInr } = parseIntent(query);
+  const attachCards = shouldAttachProductCards(query, maxPriceInr);
 
   const rows = await db
     .prepare(
@@ -119,8 +135,16 @@ async function fetchGroundedCatalogProducts(query) {
     )
     .all();
 
-  const scored = (rows || []).map((row) => {
-    const haystack = [
+  const allMapped = (rows || []).map((row) => ({
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    categoryName: row.category_name || 'Fine Jewellery',
+    metalLabel: row.metal_label || null,
+    diamondShape: row.diamond_shape || null,
+    pricePaise: typeof row.price_paise === 'number' ? row.price_paise : null,
+    imageUrl: row.image_url || null,
+    _haystack: [
       row.name || '',
       row.short_description || '',
       row.category_name || '',
@@ -130,45 +154,39 @@ async function fetchGroundedCatalogProducts(query) {
       row.diamond_shape || '',
     ]
       .join(' ')
-      .toLowerCase();
+      .toLowerCase(),
+  }));
 
+  const scored = allMapped.map((item) => {
     let score = 0;
     for (const term of terms) {
       const singular = term.endsWith('s') && term.length > 3 ? term.slice(0, -1) : term;
-      if (haystack.includes(term)) score += 2;
-      else if (singular !== term && haystack.includes(singular)) score += 1.5;
+      if (item._haystack.includes(term)) score += 2;
+      else if (singular !== term && item._haystack.includes(singular)) score += 1.5;
     }
-
-    const pricePaise = typeof row.price_paise === 'number' ? row.price_paise : null;
-    return {
-      row,
-      score,
-      pricePaise,
-    };
+    return { item, score };
   });
 
-  const filtered = scored.filter(({ score, pricePaise }) => {
+  const filtered = scored.filter(({ item, score }) => {
     if (terms.length > 0 && score <= 0) return false;
     if (maxPriceInr !== null) {
-      if (pricePaise === null || pricePaise / 100 > maxPriceInr) return false;
+      if (item.pricePaise === null || item.pricePaise / 100 > maxPriceInr) return false;
     }
     return true;
   });
 
   filtered.sort((a, b) => b.score - a.score);
 
-  const products = filtered.slice(0, 3).map(({ row, pricePaise }) => ({
-    id: row.id,
-    name: row.name,
-    slug: row.slug,
-    categoryName: row.category_name || 'Fine Jewellery',
-    metalLabel: row.metal_label || null,
-    diamondShape: row.diamond_shape || null,
-    pricePaise,
-    imageUrl: row.image_url || null,
-  }));
+  const strip = ({ _haystack, ...pub }) => pub;
+  const matchedProducts = filtered.slice(0, 3).map(({ item }) => strip(item));
+  const contextProducts = (matchedProducts.length > 0 ? matchedProducts : allMapped.slice(0, 8).map(strip));
 
-  return { products, maxPriceInr, totalCatalog: (rows || []).length };
+  return {
+    products: attachCards ? matchedProducts : [],
+    contextProducts,
+    maxPriceInr,
+    attachCards,
+  };
 }
 
 function buildFallbackReply(query, products, maxPriceInr) {
@@ -176,80 +194,138 @@ function buildFallbackReply(query, products, maxPriceInr) {
     const budgetNote = maxPriceInr ? ` under ₹${maxPriceInr.toLocaleString('en-IN')}` : '';
     return `Here ${products.length === 1 ? 'is a piece' : 'are pieces'} from our live collection matching "${query}"${budgetNote}.`;
   }
-  return "I couldn't find an exact piece for that right now. Try asking about rings, earrings, pendants, or solitaire pieces — or connect with our jewellery specialists.";
+  return "I couldn't find an exact match for that right now. Try asking about rings, earrings, pendants, or solitaire pieces — or connect with our jewellery specialists.";
 }
 
-async function callGeminiStylist({ message, history, products }) {
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  if (!apiKey) return null;
+function cleanEnvValue(value) {
+  return String(value || '')
+    .replace(/\r/g, '')
+    .trim()
+    .replace(/^['"]|['"]$/g, '')
+    .trim();
+}
 
-  const model = (process.env.CONCIERGE_MODEL || 'gemini-2.0-flash').trim();
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+async function callGeminiStylist({ message, history, contextProducts }) {
+  const apiKey = cleanEnvValue(process.env.GEMINI_API_KEY);
+  if (!apiKey) {
+    console.warn('[Calliro Concierge] fallback: missing_api_key (GEMINI_API_KEY not set)');
+    return { text: null, reason: 'missing_api_key' };
+  }
+
+  const rawModel = cleanEnvValue(process.env.CONCIERGE_MODEL) || 'gemini-3.5-flash-lite';
+  const cleanModel = rawModel.replace(/^models\//i, '').trim() || 'gemini-3.5-flash-lite';
+  const candidates = Array.from(
+    new Set([cleanModel, 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-flash-latest'])
+  );
 
   const catalogLines =
-    products.length > 0
-      ? products
+    contextProducts.length > 0
+      ? contextProducts
           .map(
             (p) =>
               `- ${p.name} | Category: ${p.categoryName} | Metal: ${p.metalLabel || 'N/A'} | Shape: ${p.diamondShape || 'N/A'} | Price: ${formatInr(p.pricePaise)} | Link: /products/${p.slug}`
           )
           .join('\n')
-      : 'No exact matching products found for this query.';
+      : 'No active products returned.';
 
   const systemInstruction = [
-    'You are the Calliro by Hanvika AI Jewellery Stylist for an Indian lab-grown diamond fine jewellery boutique.',
-    'Rules:',
-    '1. Be warm, concise, refined, and helpful (2-4 short sentences max).',
-    '2. NEVER invent product names, SKUs, prices, discounts, certificates, or delivery dates.',
-    '3. ONLY reference the grounded live Calliro products listed below when suggesting pieces.',
-    '4. Verified Calliro policy facts:',
-    '   - Free, insured delivery across serviceable Indian pincodes in tamper-evident packaging.',
-    '   - 15-day return & exchange policy for eligible unworn pieces with original packaging & certificates.',
-    '   - Lab-grown diamonds (10 Mohs hardness), accompanied by verified IGI / SGL certificates where applicable and hallmarked gold.',
-    '   - Indian ring sizes use inner diameter (e.g., 08 ≈ 15.3 mm, 10 ≈ 15.9 mm, 12 ≈ 16.5 mm, 14 ≈ 17.2 mm, 16 ≈ 17.8 mm).',
-    '5. If no products matched below, warmly invite the shopper to adjust their budget/style or contact our concierge.',
+    'You are the Calliro by Hanvika AI Jewellery Stylist — a warm, knowledgeable luxury diamond & fine jewellery specialist for India.',
     '',
-    'Grounded live Calliro catalog matches:',
+    'CONVERSATION & LANGUAGE RULES:',
+    '1. ALWAYS reply fluently in the EXACT language, script, and tone the user uses (English, Hindi, Hinglish, or Gujarati). Never switch languages unprompted.',
+    '2. Answer ANY open-ended jewellery question thoroughly and naturally: diamond 4Cs (cut, color, clarity, carat), lab-grown vs mined diamonds, 14K vs 18K vs 22K gold, styling & layering advice, gifting ideas, occasion recommendations, jewellery care, sizing, certification, and multi-turn follow-ups.',
+    '3. Keep replies crisp, refined, and readable (typically 2–5 short sentences or concise bullet points when comparing options). No robotic templates.',
+    '',
+    'CATALOG GROUNDING & ACCURACY RULES:',
+    '4. NEVER invent Calliro product names, SKUs, prices, discounts, certificates, or delivery dates.',
+    '5. When recommending specific Calliro pieces, ONLY reference items listed in the live catalog context below.',
+    '6. Verified Calliro policy facts:',
+    '   - Free, insured delivery across serviceable Indian pincodes in tamper-evident packaging.',
+    '   - 15-day return & exchange policy for eligible unworn pieces in original packaging with certificates.',
+    '   - Lab-grown diamonds (identical crystalline carbon & 10 Mohs hardness to mined diamonds), with verified IGI / SGL certificates where applicable and hallmarked gold.',
+    '   - Indian ring sizes use inner diameter (08 ≈ 15.3 mm, 10 ≈ 15.9 mm, 12 ≈ 16.5 mm, 14 ≈ 17.2 mm, 16 ≈ 17.8 mm).',
+    '',
+    'Live Calliro catalog context (for accurate grounding only — mention items naturally when relevant):',
     catalogLines,
   ].join('\n');
 
   const contents = [
-    ...history.slice(-6).map((h) => ({
+    ...history.slice(-10).map((h) => ({
       role: h.role === 'user' ? 'user' : 'model',
       parts: [{ text: h.text }],
     })),
     { role: 'user', parts: [{ text: message }] },
   ];
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 9000);
-  try {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: systemInstruction }] },
-        contents,
-        generationConfig: {
-          temperature: 0.45,
-          maxOutputTokens: 240,
-        },
-      }),
-      signal: controller.signal,
-    });
+  const payload = JSON.stringify({
+    system_instruction: { parts: [{ text: systemInstruction }] },
+    contents,
+    generationConfig: {
+      temperature: 0.65,
+      maxOutputTokens: 512,
+    },
+  });
 
-    if (!response.ok) return null;
-    const json = await response.json();
-    const text = json?.candidates?.[0]?.content?.parts
-      ?.map((part) => part?.text || '')
-      .join('')
-      .trim();
-    return text || null;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timeout);
+  let lastReason = 'http_404';
+  for (const candidate of candidates) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${candidate}:generateContent`;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: payload,
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        lastReason = `http_${response.status}`;
+        let errDetail = '';
+        try {
+          const rawBody = await response.text();
+          const parsedErr = JSON.parse(rawBody);
+          errDetail = parsedErr?.error?.message || parsedErr?.error?.status || rawBody.slice(0, 240);
+        } catch {
+          errDetail = 'unable to parse error body';
+        }
+        console.warn(
+          `[Calliro Concierge] Gemini ${response.status} on ${endpoint} (key=***): ${errDetail}`
+        );
+        if (response.status === 404) {
+          continue;
+        }
+        return { text: null, reason: lastReason };
+      }
+
+      const json = await response.json();
+      const text = json?.candidates?.[0]?.content?.parts
+        ?.map((part) => part?.text || '')
+        .join('')
+        .trim();
+
+      if (!text) {
+        console.warn(`[Calliro Concierge] fallback: empty_response on ${endpoint}`);
+        return { text: null, reason: 'empty_response' };
+      }
+
+      return { text, reason: null };
+    } catch (err) {
+      const isAbort = err && err.name === 'AbortError';
+      lastReason = isAbort ? 'timeout' : 'network_error';
+      console.warn(
+        `[Calliro Concierge] fallback: ${lastReason} on ${endpoint} (${err?.message || 'unknown'})`
+      );
+      return { text: null, reason: lastReason };
+    } finally {
+      clearTimeout(timeout);
+    }
   }
+
+  return { text: null, reason: lastReason };
 }
 
 router.post('/concierge/chat', conciergeLimiter, async (req, res) => {
@@ -268,8 +344,12 @@ router.post('/concierge/chat', conciergeLimiter, async (req, res) => {
   const { message, history } = parsed.data;
 
   try {
-    const { products, maxPriceInr } = await fetchGroundedCatalogProducts(message);
-    const aiReply = await callGeminiStylist({ message, history, products });
+    const { products, contextProducts, maxPriceInr } = await fetchGroundedCatalogProducts(message);
+    const { text: aiReply, reason } = await callGeminiStylist({
+      message,
+      history,
+      contextProducts,
+    });
 
     if (aiReply) {
       return res.json({
@@ -288,9 +368,11 @@ router.post('/concierge/chat', conciergeLimiter, async (req, res) => {
         reply: buildFallbackReply(message, products, maxPriceInr),
         products,
         mode: 'fallback',
+        ...(reason ? { reason } : {}),
       },
     });
-  } catch {
+  } catch (err) {
+    console.warn(`[Calliro Concierge] fallback: server_error (${err?.message || 'unknown'})`);
     return res.json({
       success: true,
       data: {
@@ -298,6 +380,7 @@ router.post('/concierge/chat', conciergeLimiter, async (req, res) => {
           "I'm having trouble checking the collection right now. Please try a quick topic below or reach out to our concierge team.",
         products: [],
         mode: 'fallback',
+        reason: 'server_error',
       },
     });
   }

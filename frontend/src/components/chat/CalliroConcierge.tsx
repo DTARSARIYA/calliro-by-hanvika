@@ -34,6 +34,7 @@ export interface ConciergeReply {
   products?: ConciergeProductCard[];
   links?: ConciergeLink[];
   quickReplies?: string[];
+  mode?: 'ai' | 'fallback';
 }
 
 interface ChatMessage {
@@ -43,6 +44,7 @@ interface ChatMessage {
   products?: ConciergeProductCard[];
   links?: ConciergeLink[];
   quickReplies?: string[];
+  mode?: 'ai' | 'fallback';
 }
 
 export const QUICK_REPLY_PILLS = [
@@ -178,11 +180,12 @@ export async function sendConciergeMessage(
       reply: string;
       products: ConciergeProductCard[];
       mode: 'ai' | 'fallback';
+      reason?: string;
     }>('/concierge/chat', {
       method: 'POST',
       body: JSON.stringify({
         message: trimmed,
-        history: (options?.history || []).slice(-6),
+        history: (options?.history || []).slice(-10),
       }),
     });
 
@@ -196,8 +199,10 @@ export async function sendConciergeMessage(
       const handoffLinks: ConciergeLink[] =
         products.length > 0
           ? [{ label: 'Explore All Jewellery', href: '/jewelry' }]
-          : [{ label: 'Contact Us', href: '/contact' }];
-      if (products.length === 0 && options?.whatsappUrl) {
+          : aiRes.data.mode === 'ai'
+            ? []
+            : [{ label: 'Contact Us', href: '/contact' }];
+      if (products.length === 0 && aiRes.data.mode !== 'ai' && options?.whatsappUrl) {
         handoffLinks.push({
           label: 'Chat on WhatsApp',
           href: options.whatsappUrl,
@@ -207,8 +212,10 @@ export async function sendConciergeMessage(
       return {
         text: aiRes.data.reply,
         products: products.length > 0 ? products : undefined,
-        links: handoffLinks,
-        quickReplies: products.length === 0 ? [...QUICK_REPLY_PILLS] : undefined,
+        links: handoffLinks.length > 0 ? handoffLinks : undefined,
+        quickReplies:
+          products.length === 0 && aiRes.data.mode !== 'ai' ? [...QUICK_REPLY_PILLS] : undefined,
+        mode: aiRes.data.mode,
       };
     }
   } catch {
@@ -330,7 +337,7 @@ export function CalliroConcierge() {
     try {
       const history = messages
         .filter((m) => m.id !== 'welcome')
-        .slice(-6)
+        .slice(-10)
         .map((m) => ({
           role: (m.sender === 'user' ? 'user' : 'model') as 'user' | 'model',
           text: m.text,
@@ -430,7 +437,7 @@ export function CalliroConcierge() {
                     className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}
                   >
                     <div
-                      className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 font-sans text-[13px] leading-relaxed ${
+                      className={`max-w-[88%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 font-sans text-[13px] leading-relaxed ${
                         isUser
                           ? 'rounded-br-sm bg-[var(--color-primary)] text-white'
                           : 'rounded-bl-sm border border-slate-200/80 bg-white text-[var(--color-primary)] shadow-sm'
@@ -438,6 +445,11 @@ export function CalliroConcierge() {
                     >
                       {msg.text}
                     </div>
+                    {!isUser && msg.mode && (
+                      <span className="mt-1 px-1 font-sans text-[10px] font-medium uppercase tracking-[0.12em] text-slate-400">
+                        {msg.mode === 'ai' ? 'AI Stylist' : 'Catalog Match'}
+                      </span>
+                    )}
 
                     {/* Mini Product Cards */}
                     {msg.products && msg.products.length > 0 && (
